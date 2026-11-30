@@ -6,8 +6,8 @@
 SET search_path TO rutasvzla, public, extensions;
 
 -- RR-19, RR-95 a RR-100. Verificación al escribir evaluaciones y sus relaciones.
--- Las mutaciones directas de recorridos históricos requieren coordinación con Sebastián;
--- las rutinas futuras deben conservar el recorrido que respaldó la evaluación.
+-- También se revisan cambios de los recorridos que respaldan evaluaciones.
+-- Cambiar la secuencia de una ruta no altera los pasos históricos registrados.
 CREATE FUNCTION fn_verificar_evaluacion(p_codigo VARCHAR) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -100,3 +100,43 @@ CREATE CONSTRAINT TRIGGER tg_evalua_ruta_evaluacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
 
+-- RR-96 a RR-100: revalidar el respaldo cuando cambia el recorrido, su ruta
+-- o sus pasos históricos. Las cascadas válidas se comprueban al final.
+CREATE FUNCTION tf_recorrido_verificar_evaluaciones() RETURNS trigger
+LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_anterior INTEGER;
+    v_actual INTEGER;
+    v_codigo VARCHAR(30);
+BEGIN
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        v_anterior := OLD.id_recorrido;
+    END IF;
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        v_actual := NEW.id_recorrido;
+    END IF;
+    FOR v_codigo IN
+        SELECT codigo_resena FROM respaldada_por
+        WHERE id_recorrido IN (v_anterior, v_actual)
+        ORDER BY codigo_resena
+    LOOP
+        PERFORM fn_verificar_evaluacion(v_codigo);
+    END LOOP;
+    RETURN NULL;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER tg_recorrido_evaluaciones
+    AFTER UPDATE ON recorrido
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION tf_recorrido_verificar_evaluaciones();
+
+CREATE CONSTRAINT TRIGGER tg_sobre_evaluaciones
+    AFTER UPDATE OR DELETE ON sobre
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION tf_recorrido_verificar_evaluaciones();
+
+CREATE CONSTRAINT TRIGGER tg_transita_evaluaciones
+    AFTER UPDATE OR DELETE ON transita
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION tf_recorrido_verificar_evaluaciones();

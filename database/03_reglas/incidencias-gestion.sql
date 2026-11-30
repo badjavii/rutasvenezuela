@@ -5,9 +5,10 @@
 
 SET search_path TO rutasvzla, public, extensions;
 
--- RR-18, RR-84, RR-85, RR-89 y RR-92.
--- RR-85 se comprueba al modificar los objetivos de la incidencia; queda pendiente
--- verificar cambios posteriores de CONECTA y coordinar las FK y RR de actores.
+-- RR-18, RR-84, RR-85, RR-87/88 (estado y verificación), RR-89 y RR-92.
+-- La pertenencia de las cuentas a los tipos de actor y la competencia institucional
+-- se comprueban al integrar las tablas de identidad. RR-85 también se verifica al
+-- modificar CONECTA.
 CREATE FUNCTION fn_verificar_incidencia(p_reporte INTEGER) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -42,6 +43,20 @@ BEGIN
         )
     ) THEN
         RAISE EXCEPTION 'RR-85: cada tramo afectado debe conectarse con otro afectado' USING ERRCODE = 'check_violation';
+    END IF;
+
+    -- RR-87 y RR-88: parte independiente del tipo de cuenta.
+    IF v_incidencia.estado_operativo = 'preliminar' AND (
+        EXISTS (SELECT 1 FROM verifica WHERE numero_reporte = p_reporte)
+        OR EXISTS (SELECT 1 FROM cierra WHERE numero_reporte = p_reporte)
+    ) THEN
+        RAISE EXCEPTION 'RR-87: una preliminar no puede tener verificación ni cierre'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF v_incidencia.estado_operativo = 'descartada'
+       AND NOT EXISTS (SELECT 1 FROM verifica WHERE numero_reporte = p_reporte) THEN
+        RAISE EXCEPTION 'RR-88: una descartada requiere verificación'
+            USING ERRCODE = 'check_violation';
     END IF;
 
     IF (v_incidencia.estado_operativo = 'resuelta') <> EXISTS (SELECT 1 FROM cierra WHERE numero_reporte = p_reporte) THEN
@@ -99,3 +114,33 @@ CREATE CONSTRAINT TRIGGER tg_prorroga_incidencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+CREATE CONSTRAINT TRIGGER tg_verifica_incidencia
+    AFTER INSERT OR UPDATE OR DELETE ON verifica
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
+
+-- RR-85: eliminar o cambiar una conexión puede quitar el único vecino de un
+-- tramo afectado. Se comprueba el estado final, también durante las cascadas.
+CREATE FUNCTION tf_conecta_verificar_incidencias() RETURNS trigger
+LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_reporte INTEGER;
+BEGIN
+    FOR v_reporte IN
+        SELECT DISTINCT numero_reporte
+        FROM afecta_tramo
+        WHERE (nombre_estado, nombre_municipio, nombre_via, numero_tramo)
+              IN ((OLD.estado_origen, OLD.municipio_origen, OLD.via_origen, OLD.tramo_origen),
+                  (OLD.estado_destino, OLD.municipio_destino, OLD.via_destino, OLD.tramo_destino))
+        ORDER BY numero_reporte
+    LOOP
+        PERFORM fn_verificar_incidencia(v_reporte);
+    END LOOP;
+    RETURN NULL;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER tg_conecta_incidencias
+    AFTER UPDATE OR DELETE ON conecta
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION tf_conecta_verificar_incidencias();
