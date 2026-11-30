@@ -49,3 +49,9 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Definir qué tablas de otras capacidades lee cada consulta o reporte.
+
+## 8. Decisiones de implementación
+
+Requisitos revisados contra la primera entrega; los asuntos abiertos no se consideran aprobaciones académicas.
+
+- Consulta PostgreSQL de HITO, INCIDENCIA, AFECTA_HITO, AFECTA_TRAMO y COMPETENCIA; filtrar por competencia y territorio. Contar incidencias distintas para evitar duplicados por tramos. Promedio de días solo sobre resueltas; no presentar cero como promedio de un conjunto vacío.

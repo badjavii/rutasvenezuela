@@ -191,3 +191,12 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Acordar con Sebastián los datos de prueba de las tablas referidas.
+
+## 8. Decisiones de implementación
+
+Requisitos revisados contra la primera entrega; los asuntos abiertos no se consideran aprobaciones académicas.
+
+- REGISTRA: una ubicación por hito; coordenadas iguales se comparten. HORARIO y UBICACION_GEOGRAFICA son catálogos compartidos con paradas; no borrar filas utilizadas por otros objetos.
+- SE_UBICA_EN es opcional, con un tramo por hito. RR-2 exige columnas no nulas si existe la fila. RR-79 se comprueba al final de la transacción para permitir cascadas territoriales.
+- RR-13, RR-14 y RR-75: triggers diferidos sobre cambios del hito y sus asociaciones; RR-77 permite horarios contiguos, no solapados. Serializar cambios concurrentes del mismo hito.
+- Eliminar hito quita sus asociaciones propias solo si no existen los bloqueos de HU-10.4; la rutina las elimina explícitamente respetando RESTRICT. Eliminar categoría quita CLASIFICA solo si todos los hitos afectados conservan otra. Ficha filtra rutas privadas según identidad.
