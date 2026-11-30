@@ -1,12 +1,13 @@
 # Tareas: patrimonio eventos
 
-El estado de implementación se registra solo aquí. RED estructural observado en `6844d21` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46390692621)): la tabla evento no existe. DDL incorporado; GREEN pendiente de comprobar. Rutinas, permisos, seeds y aplicación pendientes.
+El estado de implementación se registra solo aquí. RED estructural observado en `6844d21` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46390692621)): la tabla evento no existe. GREEN estructural en `d10fb43` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46390868332)): unicidad, dependencia del hito, modificaciones y eliminación aprobadas. Rutinas, permisos, seeds y aplicación pendientes.
 
 ## T-01. Capa de datos
 
-- [ ] Crear `evento` en `database/01_tablas/patrimonio-eventos.sql`.
-- [ ] Agregar sus claves foráneas en `database/02_claves/patrimonio-eventos.sql`.
-- [ ] Escribir las pruebas SQL de los criterios y confirmar RED.
+- [x] Crear `evento` en `database/01_tablas/patrimonio-eventos.sql`.
+- [x] Agregar sus claves foráneas en `database/02_claves/patrimonio-eventos.sql`.
+- [x] Escribir pruebas estructurales y comprobar RED/GREEN.
+- [ ] Escribir pruebas de las rutinas y permisos.
 - [ ] Implementar en `database/03_reglas/patrimonio-eventos.sql` hasta GREEN y refactorizar.
 - [ ] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/patrimonio-eventos.sql`.
 - [ ] Cargar datos de prueba en `database/05_datos/patrimonio-eventos.sql`.

@@ -47,3 +47,7 @@ El PR #7 está integrado y el diseño queda adoptado por el equipo. El PR #10 ap
 ## Iteración de hitos y catálogos compartidos
 
 PR #21: ocho tablas, claves y restricciones simples; RED `36499fb` y GREEN `b9148fb`. Reglas diferidas RR-13, RR-14, RR-75, RR-77 y RR-79: RED `d366309`, GREEN `920bdf3`, en CI PostgreSQL 17. Pendientes referencias entrantes de movilidad, rutinas, autorización, concurrencia y seeds; no se declara completada la capacidad.
+
+## Iteración de eventos culturales
+
+PR #22: EVENTO, clave compuesta por hito, nombre y fecha; FK hacia HITO con RESTRICT y UPDATE CASCADE. RED `6844d21`, GREEN `d10fb43` en CI PostgreSQL 17. Rutinas, autorización, datos y aplicación pendientes.
