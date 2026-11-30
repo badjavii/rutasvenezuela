@@ -2,11 +2,11 @@
 
 <img src="assets/rutasvenezuela-logo.svg" alt="RutasVenezuela" width="700">
 
-Sistema web de gestión de rutas turísticas : UCAB
+*Sistema web de gestión de rutas turísticas (UCAB)*
 
 ![Database](https://img.shields.io/badge/Database-PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Planning-6C7086?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Development-6C7086?style=for-the-badge)
 
 </div>
 
@@ -22,7 +22,7 @@ El núcleo es una base de datos PostgreSQL transaccional (OLTP), desplegada medi
 
 ## Seguridad
 
-El diseño contempla roles de actor en PostgreSQL, transacciones con `SET LOCAL ROLE` y contexto de identidad por cuenta. Las rutinas verificarán propiedad y competencia además de los privilegios del rol. El navegador no accede al gestor. El [contrato transversal de seguridad (PR #7)](https://github.com/badjavii/rutasvenezuela/pull/7) y sus 23 casos TDD se encuentran en revisión; esta descripción no implica que la autenticación o autorización por registro esté implementada. Las [convenciones TypeScript (PR #8)](https://github.com/badjavii/rutasvenezuela/pull/8) se revisan por separado.
+El diseño contempla roles de actor en PostgreSQL, transacciones con `SET LOCAL ROLE` y contexto de identidad por cuenta. Las rutinas verificarán propiedad y competencia además de los privilegios del rol. El navegador no accede al gestor. El [contrato transversal de seguridad](docs/development/security.md) (PR #7) está integrado y aprobado como diseño de trabajo del equipo. El PR #10 incorporó el rol técnico de autenticación, las membresías explícitas y `pgcrypto` en `extensions`. La autenticación de extremo a extremo, la autorización por registro y la política concreta de sesiones aún requieren implementación y pruebas. Los [23 casos de seguridad](docs/testing/security-cases.csv) constituyen el catálogo de verificación. Las [convenciones TypeScript](docs/development/typescript-style-guide.md) (PR #8) están integradas y se aplicarán al inicializar la aplicación.
 
 ## Organización del repositorio
 
@@ -44,7 +44,7 @@ rutasvenezuela/
 
 El desarrollo combina SDD (definir qué debe cumplir cada capacidad mediante las plantillas de especificación) y TDD (derivar pruebas verificables antes de implementar).
 
-La primera entrega documenta 103 historias de usuario, 324 criterios de aceptación, 134 restricciones relacionales y 21 interfaces. Consulta la [matriz detallada HU → especificación](docs/requirements/traceability-detailed.csv) para localizar la especificación SDD asociada. Estas referencias se conectan con especificaciones del dominio y planes de pruebas; todavía no representan funcionalidades implementadas ni pruebas ejecutadas.
+La primera entrega documenta 103 historias de usuario, 324 criterios de aceptación, 134 restricciones relacionales y 21 interfaces. Consulta la [matriz detallada HU → especificación](docs/requirements/traceability-detailed.csv) para localizar la especificación SDD asociada. Estas referencias se conectan con las especificaciones y el catálogo de pruebas planificadas. El avance real y la evidencia de ejecución se registran en los archivos `tasks.md` de cada capacidad.
 
 La puerta de entrada a toda la documentación es [docs/README.md](docs/README.md). Allí encontrarás las guías [SDD](docs/development/sdd-guide.md) y [TDD](docs/development/tdd-guide.md), la [trazabilidad académica](docs/requirements/traceability.md) y las [fuentes originales](references/README.md).
 
@@ -59,7 +59,7 @@ python3 scripts/validar_trazabilidad.py
 python3 scripts/validar_plan_sdd_tdd.py
 ```
 
-La infraestructura de PostgreSQL ya dispone de scripts de construcción y pruebas. La aplicación Next.js aún no está implementada. Consulta [base de datos](database/README.md) para ejecutar las pruebas sobre una instancia local desechable. No ejecutar `build.sql` sobre una base compartida con datos: elimina y recrea el esquema `rutasvzla`.
+La infraestructura PostgreSQL y las primeras estructuras, claves y reglas de territorio y movilidad están integradas, con pruebas SQL ejecutadas. Continúan pendientes las referencias entre módulos, las rutinas de negocio, los permisos por operación, los datos iniciales y la aplicación Next.js. Consulta [base de datos](database/README.md) para ejecutar las pruebas sobre una instancia local desechable. No ejecutar `build.sql` sobre una base compartida con datos: elimina y recrea el esquema `rutasvzla`.
 
 Las especificaciones se mantienen en [specs/README.md](specs/README.md) y se basan en las plantillas de la clase de APIs de Python.
 
@@ -77,6 +77,7 @@ El workflow [Database](.github/workflows/database.yml) construye el esquema dos 
 
 ## Documentación y referencias
 
+- [Guía de implementación](docs/project/implementation-guide.md)
 - [Índice de documentación](docs/README.md)
 - [Informe original de la primera entrega, sin imágenes](references/first-delivery.md)
 - [Repositorio de contexto y referencias externas](references/README.md)

@@ -1,6 +1,6 @@
 # Contrato transversal de seguridad
 
-Estado: propuesta para revisión del equipo. No se añaden capacidades SDD ni se altera el modelo relacional. Las pruebas del [catálogo de seguridad](../testing/security-cases.csv) se encuentran planificadas, no ejecutadas.
+Estado: contrato adoptado por el equipo (PR #7 integrado). La validación académica específica de seguridad no consta como realizada. No se añaden capacidades SDD ni se altera el modelo relacional. El [catálogo de seguridad](../testing/security-cases.csv) conserva los casos planificados; el PR #10 ya aporta pruebas de infraestructura y membresías, sin completar la verificación integral del contrato.
 
 ## 1. Frontera de confianza
 
@@ -12,7 +12,7 @@ No se utiliza Supabase Auth, API automática ni RLS. PostgreSQL confía en el co
 
 Cada operación protegida verifica la firma, expiración y estructura de la cookie en el servidor. La cookie usa HttpOnly, Secure en HTTPS, SameSite y duración limitada; no contiene contraseñas ni secretos del gestor. No aceptar la identidad ni el rol desde formularios. Revalidar la existencia y asociación de la cuenta con el actor; la política de revocación inmediata de sesiones válidas todavía debe acordarse (no inventar atributos del modelo).
 
-Se propone un rol técnico `rol_autenticacion`, NOLOGIN, sin privilegios de tablas. `app_rv` puede asumirlo explícitamente solo mediante un flujo de servidor separado de `conActor`, para verificar credenciales llamando a `fn_iniciar_sesion`. La rutina debe devolver exclusivamente los datos mínimos de identidad y rol, nunca el hash, con error genérico para credenciales inválidas. El servidor limita intentos de autenticación y emite la cookie únicamente después de éxito. El registro público, si lo exige la especificación, tendrá un permiso y una rutina explícitos; no se concede por defecto. Acordar firma, vencimiento y revocación con el equipo antes de implementar.
+El PR #10 incorporó el rol técnico `rol_autenticacion`, NOLOGIN, sin privilegios de tablas. `app_rv` puede asumirlo explícitamente solo mediante un flujo de servidor separado de `conActor`, para verificar credenciales llamando a `fn_iniciar_sesion`. La rutina debe devolver exclusivamente los datos mínimos de identidad y rol, nunca el hash, con error genérico para credenciales inválidas. El servidor limita intentos de autenticación y emite la cookie únicamente después de éxito. El registro público, si lo exige la especificación, tendrá un permiso y una rutina explícitos; no se concede por defecto. Acordar firma, vencimiento y revocación con el equipo antes de implementar.
 
 ## 3. Contexto de ejecución
 
@@ -56,7 +56,7 @@ La comprobación de autorización y la escritura deben ser atómicas: usar un pr
 
 Valeria define autenticación y las funciones de resolución de cuenta/actor en actores-identidades. Cada integrante implementa la autorización por registro en sus rutinas, a partir de las reglas de su capacidad. El equipo revisa conjuntamente la función conActor, la lista blanca de roles y el manejo de sesiones.
 
-Escribir primero las pruebas del [catálogo transversal](../testing/security-cases.csv), verificar RED, implementar y comprobar GREEN. Las pruebas SQL de identidad/privilegios deben ejecutarse como app_rv real o usando SET SESSION AUTHORIZATION en una instancia desechable, no únicamente como superusuario. El catálogo no añade HU ni RR académicas. No se exige terminar el contrato para crear las tablas; sí aprobarlo antes de implementar las rutinas protegidas.
+Escribir primero las pruebas del [catálogo transversal](../testing/security-cases.csv), verificar RED, implementar y comprobar GREEN. Las pruebas SQL de identidad/privilegios deben ejecutarse como app_rv real o usando SET SESSION AUTHORIZATION en una instancia desechable, no únicamente como superusuario. El catálogo no añade HU ni RR académicas. El contrato es la base vigente para implementar las rutinas protegidas; los detalles de sesiones pendientes deben resolverse antes de su implementación.
 
 ## Referencias técnicas
 

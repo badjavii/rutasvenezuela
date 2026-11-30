@@ -69,6 +69,8 @@ El script restaura la versión vigente del README institucional desde `origin/de
 
 El registro central contiene las ramas incorporadas mediante PR; las ramas todavía en trabajo pueden aparecer en la plataforma antes de que su registro se integre. Registrar solo fechas y vínculos verificables.
 
+Después de fusionar un PR, actualizar la fila de la rama en `develop` a `merged` y restaurar el README de trazabilidad en la rama histórica mediante un commit exclusivamente documental, indicando el PR, alcance, verificación y pendientes reales. No integrar ese commit histórico a `develop` ni usar la rama histórica como base para una nueva funcionalidad.
+
 ### Rama de ejemplo
 
 La rama `javier(docs/spec)-branch-readme-preview` sirve para revisar el formato del README. No se utiliza como origen de nuevas ramas ni se fusiona a `develop` sin aprobación.

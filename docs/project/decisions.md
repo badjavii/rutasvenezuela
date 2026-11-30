@@ -10,6 +10,10 @@ Este registro recoge decisiones vigentes y asuntos abiertos. No sustituye al [in
 | Next.js | Adoptado (24/11/2026) | Capa de presentación y capa de aplicación |
 | Supabase solo como PostgreSQL | Adoptado (24/11/2026) | Sin Supabase Auth, API automática ni RLS |
 | Autorización con roles de PostgreSQL | Adoptado (24/11/2026) | Un rol por actor, `GRANT`/`REVOKE` y `SET LOCAL ROLE` |
+| Contrato transversal de seguridad | Adoptado por el equipo; PR #7 integrado | [Identidad, propiedad, competencia y sesiones](../development/security.md); validación académica específica no confirmada |
+| Infraestructura de autenticación | Integrada (PR #10) | `rol_autenticacion`, membresías y `pgcrypto` en `extensions` |
+| Tipos SQL y acciones referenciales | Vigentes (PR #12) | [Convenciones de base de datos](../development/database-conventions.md) |
+| Legibilidad TypeScript | Integrada (PR #8) | [Guía de estilo](../development/typescript-style-guide.md) |
 | Esquema `rutasvzla` y nombres snake_case | Adoptado (24/11/2026) | [Convenciones de base de datos](../development/database-conventions.md) |
 | Modelo relacional de primera entrega | Aceptado, sin cambios solicitados | Fuente de verdad de relaciones, claves y RR |
 | Branching: develop → main | Adoptado en documentación | `develop` integra; `main` publica tags |

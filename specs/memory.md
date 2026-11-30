@@ -1,6 +1,6 @@
 # Estado de especificaciones
 
-Estado: planificación SDD/TDD sin implementación funcional verificada.
+Estado: implementación de la capa de datos en curso, con estructuras y reglas parciales verificadas mediante pruebas SQL.
 
 Se conserva el modelo relacional aceptado de la primera entrega. Arquitectura adoptada el 24/11/2026: Next.js (presentación y aplicación) y PostgreSQL en Supabase (datos), con las reglas y la autorización en el gestor. Esquema `rutasvzla`.
 
@@ -10,7 +10,7 @@ El progreso individual se registra exclusivamente en el `tasks.md` de cada capac
 
 ## Iteración territorial
 
-PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RED (`ef17348`) y GREEN (`fff4984`) en PostgreSQL 17. La propuesta de tipos y acciones referenciales requiere revisión; las rutinas, permisos, datos de prueba persistentes y aplicación siguen pendientes. No se declara completada la capacidad.
+PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RED (`ef17348`) y GREEN (`fff4984`) en PostgreSQL 17. Los tipos y acciones referenciales quedaron vigentes en el PR #12; las rutinas, permisos, datos de prueba persistentes y aplicación siguen pendientes. No se declara completada la capacidad.
 
 ## Iteración de vías y tramos
 
@@ -35,3 +35,7 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 ## Aprobación de specs
 
 27/11/2026: Sebastián aprobó sus 8 especificaciones de `mobility-routes`. Sus 33 historias pasan a `ESPECIFICADO_APROBADO` en la [matriz](../docs/requirements/traceability-detailed.csv), y cada spec registra sus decisiones de implementación en la sección 8. Javier y Valeria aprueban las suyas del mismo modo.
+
+## Contrato transversal de seguridad
+
+El PR #7 está integrado y el diseño queda adoptado por el equipo. El PR #10 aporta la infraestructura de autenticación y membresías. Pendientes: implementación de sesiones, funciones de identidad, rutinas de autorización y verificación integral del catálogo de seguridad. No se registra una aprobación académica de seguridad sin confirmación.

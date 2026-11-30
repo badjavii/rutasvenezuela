@@ -5,8 +5,8 @@ Scripts de PostgreSQL de RutasVenezuela, en el esquema `rutasvzla`. El orden, lo
 ```text
 database/
 ├── 00_esquema.sql     # pgcrypto en extensions, esquema y roles base; común, no crea tablas
-├── 01_tablas/         # CREATE TABLE sin claves foráneas, un archivo por capacidad (ya creados, vacíos)
-├── 02_claves/         # claves foráneas, un archivo por capacidad (ya creados, vacíos)
+├── 01_tablas/         # CREATE TABLE sin claves foráneas, un archivo por capacidad (implementación en curso)
+├── 02_claves/         # claves foráneas, un archivo por capacidad (implementación en curso)
 ├── 03_reglas/         # triggers, funciones y procedimientos (PL/pgSQL)
 ├── 04_seguridad/      # GRANT/REVOKE a los roles de actor
 ├── 05_datos/          # datos de prueba

@@ -26,8 +26,9 @@ La razón de fondo: el proyecto se evalúa sobre el gestor, así que las reglas 
 | Esquema base, roles, `rol_autenticacion`, pgcrypto en `extensions`, `build.sql`, `test.sql` y CI con PostgreSQL 17 | En `develop` (PR #6 y #10) | [database/](../../database/README.md) |
 | Tabla de tipos y acciones referenciales | Vigentes (PR #12) | [Convenciones de base de datos](../development/database-conventions.md) |
 | Primeras tablas: catálogo territorial | En `develop` (PR #9). Es el ejemplo a seguir | `database/01_tablas/territorio-catalogo.sql` |
+| Movilidad: vías, tramos, paradas, rutas, recorridos, guías y contrataciones | En `develop` (PR #14 a #19); referencias externas, rutinas y permisos pendientes | [Memoria de especificaciones](../../specs/memory.md) |
 | Convenciones de TypeScript y Next.js | En `develop` (PR #8), con ajustes anotados en su revisión para cuando se cree `web/` | [Guía de TypeScript](../development/typescript-style-guide.md) |
-| Contrato de seguridad (identidad, propiedad, competencia, 23 casos) | En revisión (PR #7). La propuesta se revisará con la profesora en una sesión virtual | `docs/development/security.md` (al integrarse) |
+| Contrato de seguridad (identidad, propiedad, competencia, 23 casos) | Adoptado por el equipo (PR #7 integrado); validación académica específica no confirmada | [Contrato de seguridad](../development/security.md) |
 | Proyecto Next.js en `web/` | Sin crear | [web/README.md](../../web/README.md) |
 | Proyecto de Supabase y `.env` | Sin crear | — |
 
@@ -162,7 +163,7 @@ gh pr create --base develop    # descripción en español con la plantilla del r
 Las piezas dependen unas de otras. Este es el orden y el porqué:
 
 ```text
-Fase 0  Acuerdos      specs aprobadas, contrato de seguridad (#7) y sesión con la profesora
+Fase 0  Acuerdos      specs aprobadas y contrato de seguridad (#7) adoptado por el equipo
    │
 Fase 1  Tablas        01_tablas + 02_claves de las 84 relaciones
    │                  (sin tablas no hay dónde probar reglas)
@@ -203,7 +204,7 @@ Mantiene el contenido y el orden de los sprints, y comprime las fechas a los 12 
 
 | Fase | Fechas | Qué tiene que quedar en `develop` |
 |---|---|---|
-| 0. Acuerdos | 26/11–27/11 | Hecho: PR #8, #9, #10 y #12 integrados, con tipos y acciones referenciales vigentes. Falta: que cada uno apruebe sus specs, el PR #7 y crear el proyecto de Supabase |
+| 0. Acuerdos | 26/11–27/11 | Hecho: PR #7, #8, #9, #10 y #12 integrados, con seguridad, tipos y acciones referenciales vigentes; Sebastián aprobó sus specs (#13). Falta la aprobación de las demás specs y confirmar el entorno Supabase |
 | 1. Tablas | 27/11–29/11 | `01_tablas` y `02_claves` de las 84 relaciones, con sus pruebas estructurales |
 | 2. Reglas y base web | 29/11–02/12 | RR y CRUD de los sprints S1–S2 en `03_reglas`, con `04_seguridad` y `05_datos`. `web/` creado, con `conActor` e inicio de sesión |
 | 3. Funcionalidad | 01/12–05/12 | Server actions y vistas por capacidad: CRUD (S1–S2), operaciones (S3), consultas, reportes y VA (S4) |
@@ -214,7 +215,7 @@ Cada integrante avanza con sus HU en el orden de la tabla de sprints: primero lo
 
 ## 7. Reglas de seguridad, en corto
 
-El detalle y los 23 casos de prueba están en el contrato de seguridad (PR #7). Es una **propuesta**: la profesora aprobó la arquitectura, pero la seguridad se revisará con ella en una sesión virtual. Lo que todos deben respetar mientras tanto:
+El detalle y los 23 casos de prueba están en el [contrato de seguridad](../development/security.md), adoptado por el equipo e integrado en el PR #7. La profesora aprobó la arquitectura; la validación académica específica de seguridad no está confirmada. Reglas vigentes:
 
 1. **Next.js se conecta con un solo usuario, `app_rv`**, que no tiene permisos propios. En cada operación cambia al rol del actor con `SET LOCAL ROLE`, dentro de una transacción.
 2. **Los roles de actor no tienen permisos sobre tablas**, solo `EXECUTE` sobre las rutinas que les corresponden. Así nadie salta las reglas con un `UPDATE` directo.
@@ -240,9 +241,9 @@ Que esté documentada no la hace terminada. Solo cuenta lo que se ejecutó.
 
 | Decisión | Qué falta | Bloquea |
 |---|---|---|
-| Cómo se marca una spec como aprobada (hoy todas las HU dicen `ESPECIFICADO_SIN_APROBAR` en la [matriz](../requirements/traceability-detailed.csv)) | Acordar el mecanismo | Fase 1 |
-| Sesión virtual con la profesora sobre la propuesta de seguridad: cuentas del gestor, `GRANT EXECUTE` frente a permisos sobre tablas o vistas, autorización sin RLS, autenticación y privilegios de sistema | Agendarla | Fase 2 |
-| Integrar PR #7 con los ajustes de concurrencia (`FOR SHARE`), revocación de sesiones y nombre del helper | Revisión de Javier, después de la sesión | Fase 2 |
+| Aprobar las especificaciones restantes | Aplicar el mecanismo del PR #13: sección 8 y estado `ESPECIFICADO_APROBADO` en la matriz | Fase 1 |
+| Validación académica específica del diseño de seguridad, si se realiza | Registrar la confirmación cuando exista; el diseño ya está adoptado por el equipo | Fase 2 |
+| Precisar bloqueo de filas según cada operación, revocación de sesiones y nombre definitivo del helper | Resolver antes de implementar autenticación y rutinas protegidas; PR #7 ya integrado | Fase 2 |
 | Identificador de inicio de sesión (HU-08). Una cuenta es de un solo actor: lo fija la RR-61 | Decisión de Valeria y del equipo | Inicio de sesión |
 | Zona horaria también a nivel de base, no solo en `app_rv`, para que un `now()` ejecutado por el build dé la hora de Venezuela | Comprobar si Supabase lo permite | Fase 2 |
 | Modelo entidad-relación corregido (entregable 1, S2) | Aplicar las observaciones del [ERE](ere-feedback.md), R/V Javier | Documento de la segunda entrega |
