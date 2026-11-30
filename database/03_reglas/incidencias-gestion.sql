@@ -31,6 +31,16 @@ BEGIN
         RAISE EXCEPTION 'RR-18: la incidencia requiere una cuenta generadora' USING ERRCODE = 'check_violation';
     END IF;
 
+    -- RR-85: compartir el bloqueo de los tramos con el trigger de CONECTA.
+    -- Una lectura posterior al bloqueo ve la conexión confirmada bajo READ COMMITTED.
+    IF v_tramos > 1 THEN
+        PERFORM 1 FROM tramo t
+        WHERE EXISTS (SELECT 1 FROM afecta_tramo a WHERE a.numero_reporte=p_reporte
+            AND (a.nombre_estado,a.nombre_municipio,a.nombre_via,a.numero_tramo)
+              =(t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo))
+        ORDER BY t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo
+        FOR NO KEY UPDATE OF t;
+    END IF;
     IF v_tramos > 1 AND EXISTS (
         SELECT 1 FROM afecta_tramo a WHERE a.numero_reporte = p_reporte
         AND NOT EXISTS (
@@ -163,6 +173,13 @@ LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_reporte INTEGER;
 BEGIN
+    -- El bloqueo común también protege contra incidencias todavía no visibles.
+    PERFORM 1 FROM tramo t
+    WHERE (t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo)
+        IN ((OLD.estado_origen,OLD.municipio_origen,OLD.via_origen,OLD.tramo_origen),
+            (OLD.estado_destino,OLD.municipio_destino,OLD.via_destino,OLD.tramo_destino))
+    ORDER BY t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo
+    FOR NO KEY UPDATE OF t;
     FOR v_reporte IN
         SELECT DISTINCT numero_reporte
         FROM afecta_tramo
