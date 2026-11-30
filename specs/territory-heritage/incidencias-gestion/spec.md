@@ -139,3 +139,11 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Acordar con Sebastián y Valeria los datos de prueba de las tablas referidas.
+
+## 8. Decisiones de implementación
+
+Requisitos revisados contra la primera entrega; los asuntos abiertos no se consideran aprobaciones académicas.
+
+- Número de reporte generado por gestor; una secuencia no garantiza ausencia de huecos tras rollback. Operaciones atómicas con identidad de sesión y competencia por PERTENECE_A/COMPETENCIA.
+- RR-84 exige una sola clase de objetivo. RR-85 exige que cada tramo tenga otro afectado conectado; el criterio habla de secuencia: confirmar si requiere conectividad global adicional. RR-87–90 dependen de cuentas y funcionarios.
+- RR-91 depende del paso del tiempo: un trigger de escritura no basta. Proponer sincronización transaccional al consultar/modificar y mecanismo periódico si se exige persistencia inmediata. RR-92 y HU de prórroga exigen comparar nueva fecha con vigente y justificar. Hora de Venezuela. Pendiente alcance de competencia en varios municipios.

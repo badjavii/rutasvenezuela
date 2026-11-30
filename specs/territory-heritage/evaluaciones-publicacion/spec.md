@@ -77,3 +77,10 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Acordar con Sebastián los datos de prueba de las tablas referidas.
+
+## 8. Decisiones de implementación
+
+Requisitos revisados contra la primera entrega; los asuntos abiertos no se consideran aprobaciones académicas.
+
+- Código de reseña único; exactamente un recorrido y un objetivo. RR-94 CHECK; RR-19 y RR-95 diferidos; RR-96–100 verifican recorrido, tránsito, fechas y unicidad por objetivo.
+- Autorizar únicamente recorridos propios mediante REALIZA. Marca verificado derivada del recorrido; conservar historial y serializar publicaciones concurrentes del mismo recorrido.

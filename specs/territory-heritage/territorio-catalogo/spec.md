@@ -172,3 +172,10 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 ## 7. Decisiones abiertas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
+
+## 8. Decisiones de implementación
+
+Requisitos revisados contra la primera entrega; los asuntos abiertos no se consideran aprobaciones académicas.
+
+- Las claves naturales y acciones referenciales siguen PR #12. Las tres tablas ya están integradas (#9); completar pruebas de dependencias externas y cambios de municipio/parroquia.
+- CRUD exclusivo de administrador según contrato transversal; listados filtrados y paginados, eliminaciones RESTRICT con motivo de bloqueo.

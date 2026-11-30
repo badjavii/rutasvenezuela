@@ -103,3 +103,10 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Acordar con Valeria los datos de prueba de las tablas referidas.
 - Hay un ciclo de claves foráneas con `actores-identidades`; se resuelve creando las tablas primero y las claves en `database/02_claves/`.
+
+## 8. Decisiones de implementación
+
+Requisitos revisados contra la primera entrega; los asuntos abiertos no se consideran aprobaciones académicas.
+
+- Denominación oficial UNIQUE NOT NULL; nivel territorial según RR-82. Competencia y cuenta obligatorias al confirmar; municipal exactamente un municipio y estadal un solo estado.
+- Crear ente y cuenta en una transacción coordinada con Valeria. Para eliminar, comprobar ausencia de funcionarios, retirar asociaciones propias y respetar otras referencias. Pendientes FK a CUENTA y coordinación de PERTENECE_A.
