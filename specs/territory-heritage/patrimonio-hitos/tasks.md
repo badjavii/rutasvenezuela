@@ -1,13 +1,14 @@
 # Tareas: patrimonio hitos
 
-El estado de implementación se registra solo aquí. RED estructural observado en `36499fb` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46389503653)): la tabla hito no existe. DDL incorporado, pendiente verificar GREEN. Las reglas interrelacionales y rutinas siguen pendientes.
+El estado de implementación se registra solo aquí. RED estructural observado en `36499fb` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46389503653)): la tabla hito no existe. GREEN estructural en `b9148fb` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46389698596)). RED de reglas en `d366309` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46389911048)), por permitir un hito sin categoría; GREEN de reglas en `920bdf3` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46390076643)). Pendientes rutinas CRUD/consulta, privilegios, datos persistentes, pruebas de concurrencia y referencias entrantes de movilidad.
 
 ## T-01. Capa de datos
 
-- [ ] Crear `hito`, `categoria`, `clasifica`, `ubicacion_geografica`, `registra`, `horario`, `abre`, `se_ubica_en` en `database/01_tablas/patrimonio-hitos.sql`.
-- [ ] Agregar sus claves foráneas en `database/02_claves/patrimonio-hitos.sql`.
-- [ ] Escribir las pruebas SQL de RR-1, RR-2, RR-13, RR-14, RR-74, RR-75, RR-76, RR-77, RR-78, RR-79 y confirmar RED.
-- [ ] Implementar en `database/03_reglas/patrimonio-hitos.sql` hasta GREEN y refactorizar.
+- [x] Crear `hito`, `categoria`, `clasifica`, `ubicacion_geografica`, `registra`, `horario`, `abre`, `se_ubica_en` en `database/01_tablas/patrimonio-hitos.sql`.
+- [x] Agregar sus claves foráneas en `database/02_claves/patrimonio-hitos.sql`.
+- [x] Escribir las pruebas estructurales y de reglas de RR-13, RR-14, RR-74 a RR-79; confirmar RED/GREEN. RR-1 y RR-2 están representadas por NOT NULL y claves; ampliar sus casos negativos explícitos.
+- [x] Implementar los triggers diferidos de RR-13, RR-14, RR-75, RR-77 y RR-79 y comprobar GREEN.
+- [ ] Implementar las rutinas de negocio y revisar concurrencia; ampliar casos de regresión.
 - [ ] Otorgar privilegios a `rol_visitante`, `rol_administrador` en `database/04_seguridad/patrimonio-hitos.sql`.
 - [ ] Cargar datos de prueba en `database/05_datos/patrimonio-hitos.sql`.
 
