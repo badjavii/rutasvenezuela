@@ -22,7 +22,7 @@ El núcleo es una base de datos PostgreSQL transaccional (OLTP), desplegada medi
 
 ## Seguridad
 
-El diseño contempla roles de actor en PostgreSQL, transacciones con `SET LOCAL ROLE` y contexto de identidad por cuenta. Las rutinas verificarán propiedad y competencia además de los privilegios del rol. El navegador no accede al gestor. El [contrato transversal de seguridad](docs/development/security.md) (PR #7) está integrado y aprobado como diseño de trabajo del equipo. El PR #10 incorporó el rol técnico de autenticación, las membresías explícitas y `pgcrypto` en `extensions`. La autenticación de extremo a extremo, la autorización por registro y la política concreta de sesiones aún requieren implementación y pruebas. Los [23 casos de seguridad](docs/testing/security-cases.csv) constituyen el catálogo de verificación. Las [convenciones TypeScript](docs/development/typescript-style-guide.md) (PR #8) están integradas y se aplicarán al inicializar la aplicación.
+El diseño contempla roles de actor en PostgreSQL, transacciones con `SET LOCAL ROLE` y contexto de identidad por cuenta. Las rutinas verificarán propiedad y competencia además de los privilegios del rol. El navegador no accede al gestor. El [contrato transversal de seguridad](docs/development/security.md) (PR #7) está integrado y sus mecanismos principales fueron confirmados por la profesora el 30 de noviembre. Se considerará RLS para las consultas en un PR independiente. El PR #10 incorporó el rol técnico de autenticación, las membresías explícitas y `pgcrypto` en `extensions`. La autenticación de extremo a extremo, la autorización por registro y la política concreta de sesiones aún requieren implementación y pruebas. Los [23 casos de seguridad](docs/testing/security-cases.csv) constituyen el catálogo de verificación. Las [convenciones TypeScript](docs/development/typescript-style-guide.md) (PR #8) están integradas y se aplicarán al inicializar la aplicación.
 
 ## Organización del repositorio
 
@@ -59,13 +59,15 @@ python3 scripts/validar_trazabilidad.py
 python3 scripts/validar_plan_sdd_tdd.py
 ```
 
-La infraestructura PostgreSQL y las primeras estructuras, claves y reglas de territorio y movilidad están integradas, con pruebas SQL ejecutadas. Continúan pendientes las referencias entre módulos, las rutinas de negocio, los permisos por operación, los datos iniciales y la aplicación Next.js. Consulta [base de datos](database/README.md) para ejecutar las pruebas sobre una instancia local desechable. No ejecutar `build.sql` sobre una base compartida con datos: elimina y recrea el esquema `rutasvzla`.
+La infraestructura PostgreSQL y las estructuras, claves y reglas de territorio, hitos, eventos y movilidad están integradas, con pruebas SQL ejecutadas. Continúan pendientes las referencias entre módulos, las rutinas de negocio, los permisos por operación, los datos iniciales y la aplicación Next.js. Consulta [base de datos](database/README.md) para ejecutar las pruebas sobre una instancia local desechable. No ejecutar `build.sql` sobre una base compartida con datos: elimina y recrea el esquema `rutasvzla`.
 
 Las especificaciones se mantienen en [specs/README.md](specs/README.md) y se basan en las plantillas de la clase de APIs de Python.
 
 ## Colaboración
 
 Las ramas individuales se proponen y revisan mediante pull requests hacia `develop`. La rama `main` se reserva para versiones estables; su promoción exige revisión, validación y un Git tag de versión. Las ramas de trabajo se conservan.
+
+La [guía de Supabase](docs/development/supabase-setup.md) describe la preparación del entorno de pruebas, aún no conectado.
 
 Consulta [Git workflow](docs/development/git-workflow.md) para convenciones de ramas, commits, PR, revisiones, integración y versionado. El [registro de ramas](docs/project/branch-ledger.csv) conserva el responsable, estado y PR asociado.
 

@@ -58,3 +58,5 @@ docs/
 4. **TDD:** planifica casos; no representa pruebas ejecutadas.
 
 El contenido se redacta en español. Los identificadores de archivos, ramas, commits y PR siguen convenciones técnicas en inglés.
+
+Para preparar el entorno PostgreSQL alojado, consultar [configuración de Supabase](development/supabase-setup.md).

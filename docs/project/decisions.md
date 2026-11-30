@@ -8,9 +8,10 @@ Este registro recoge decisiones vigentes y asuntos abiertos. No sustituye al [in
 | Supabase | Confirmado | Alojamiento del gestor |
 | Arquitectura web de tres capas | Confirmado | Presentación → aplicación → base de datos |
 | Next.js | Adoptado (24/11/2026) | Capa de presentación y capa de aplicación |
-| Supabase solo como PostgreSQL | Adoptado (24/11/2026) | Sin Supabase Auth, API automática ni RLS |
+| Supabase solo como PostgreSQL | Adoptado (24/11/2026) | Sin Supabase Auth ni API automática; RLS selectivo para consultas en evaluación |
 | Autorización con roles de PostgreSQL | Adoptado (24/11/2026) | Un rol por actor, `GRANT`/`REVOKE` y `SET LOCAL ROLE` |
-| Contrato transversal de seguridad | Adoptado por el equipo; PR #7 integrado | [Identidad, propiedad, competencia y sesiones](../development/security.md); validación académica específica no confirmada |
+| Contrato transversal de seguridad | Adoptado por el equipo; PR #7 integrado | [Identidad, propiedad, competencia y sesiones](../development/security.md); mecanismos confirmados por correo el 30/11/2026; RLS para consultas recomendado |
+| RLS para consultas | Recomendación académica; diseño pendiente | Evaluar políticas SELECT y propietario efectivo de rutinas sin modificar el modelo |
 | Infraestructura de autenticación | Integrada (PR #10) | `rol_autenticacion`, membresías y `pgcrypto` en `extensions` |
 | Tipos SQL y acciones referenciales | Vigentes (PR #12) | [Convenciones de base de datos](../development/database-conventions.md) |
 | Legibilidad TypeScript | Integrada (PR #8) | [Guía de estilo](../development/typescript-style-guide.md) |
