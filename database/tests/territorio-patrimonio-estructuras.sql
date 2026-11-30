@@ -30,6 +30,7 @@ BEGIN
     FROM (VALUES
         ('fk_punto_geoespacial_hito'), ('fk_punto_hipervinculo_punto_geoespacial'),
         ('fk_proyecta_punto_geoespacial'), ('fk_proyecta_recurso_3d'),
+        ('fk_cuenta_ente_publico_cuenta'), ('fk_genera_cuenta'), ('fk_verifica_funcionario'), ('fk_cierra_funcionario'),
         ('fk_cuenta_ente_publico_ente_publico'), ('fk_competencia_ente_publico'),
         ('fk_competencia_municipio'), ('fk_genera_incidencia'),
         ('fk_afecta_hito_incidencia'), ('fk_afecta_hito_hito'),
@@ -104,7 +105,7 @@ ROLLBACK;
 \echo 'OK: estructuras restantes de Javier'
 
 -- Reglas de participación, independencia y cardinalidad.
--- No se insertan cuentas ficticias; RR de identidad se probarán con el módulo de Valeria.
+-- Se prueban las participaciones estructurales independientemente de los actores.
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
@@ -200,7 +201,7 @@ BEGIN
     END IF;
     SET CONSTRAINTS ALL DEFERRED;
 
-    -- RR-16, RR-17, RR-82. No se simula la FK pendiente a CUENTA.
+    -- RR-16, RR-17, RR-82. Los casos negativos no crean cuentas.
     BEGIN
         INSERT INTO ente_publico VALUES ('TEST-RR16', 'Ente RR16', 'nacional', 'Enlace', 'Decreto');
         SET CONSTRAINTS ALL IMMEDIATE;
