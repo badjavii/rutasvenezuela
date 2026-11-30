@@ -17,3 +17,4 @@ sebastian(feat/database)-paradas,Sebastián Armas,feat,database,"Tablas, claves 
 sebastian(feat/database)-rutas-gestion,Sebastián Armas,feat,database,"Tablas, claves y reglas de rutas",develop,develop,2026-11-28,https://github.com/badjavii/rutasvenezuela/pull/17,merged,2026-11-28
 sebastian(feat/database)-rutas-recorridos,Sebastián Armas,feat,database,"Tablas, claves y reglas de recorridos",develop,develop,2026-11-28,https://github.com/badjavii/rutasvenezuela/pull/18,merged,2026-11-28
 sebastian(feat/database)-guias-contrataciones,Sebastián Armas,feat,database,"Tablas, claves y reglas de guías y contrataciones",develop,develop,2026-11-28,https://github.com/badjavii/rutasvenezuela/pull/19,merged,2026-11-28
+javier(feat/database)-heritage-landmark-tables,Javier Otero,feat,database,Estructuras de hitos y catálogos compartidos,develop,develop,2026-11-30,,in_review,2026-11-30
