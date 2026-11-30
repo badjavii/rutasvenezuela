@@ -63,10 +63,10 @@ BEGIN
         IF v_cols IS DISTINCT FROM v_esperados THEN
             RAISE EXCEPTION 'Atributos incorrectos: %', v_modelo.tabla;
         END IF;
-        IF v_nulos IS DISTINCT FROM CASE v_modelo.tabla
+        IF v_nulos IS DISTINCT FROM (CASE v_modelo.tabla
             WHEN 'hito' THEN ARRAY['altura_dentro_estructura']::text[]
             WHEN 'incidencia' THEN ARRAY['fecha_cierre']::text[]
-            ELSE ARRAY[]::text[] END THEN
+            ELSE ARRAY[]::text[] END) THEN
             RAISE EXCEPTION 'Nulabilidad incorrecta: %', v_modelo.tabla;
         END IF;
     END LOOP;
