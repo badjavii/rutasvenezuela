@@ -4,8 +4,8 @@ El estado de implementación se registra solo aquí. Existe evidencia parcial de
 
 ## T-01. Capa de datos
 
-- [ ] Crear `punto_geoespacial`, `punto_hipervinculo`, `recurso_3d`, `proyecta` en `database/01_tablas/patrimonio-anclajes-3d.sql`.
-- [ ] Agregar sus claves foráneas en `database/02_claves/patrimonio-anclajes-3d.sql`.
+- [x] Crear `punto_geoespacial`, `punto_hipervinculo`, `recurso_3d`, `proyecta` en `database/01_tablas/patrimonio-anclajes-3d.sql`.
+- [x] Agregar sus claves foráneas en `database/02_claves/patrimonio-anclajes-3d.sql`.
 - [ ] Escribir las pruebas SQL de RR-3, RR-15, RR-80, RR-81 y confirmar RED.
 - [ ] Implementar en `database/03_reglas/patrimonio-anclajes-3d.sql` hasta GREEN y refactorizar.
 - [ ] Otorgar privilegios a `rol_visitante`, `rol_administrador` en `database/04_seguridad/patrimonio-anclajes-3d.sql`.
@@ -27,6 +27,8 @@ El estado de implementación se registra solo aquí. Existe evidencia parcial de
 
 ## Registro de implementación estructural
 
-Cuatro tablas y cuatro FK; RR-3/78/80/81 en restricciones y RR-15 diferida. Las pruebas verifican existencia, recurso obligatorio, cambio de identificador, eliminación independiente y tamaño. Pendiente ratificar INTEGER explícito para id_recurso, verificar todos los límites de RR-80 y concurrencia; las rutinas y búsqueda trigonométrica no se implementaron.
+Cuatro tablas y cuatro FK verificadas. RR-3/78/80/81 mediante restricciones, RR-15 diferida. Se probaron recurso obligatorio, modificación del identificador, eliminación independiente y límites de coordenadas, orientación, altitud, radio y escala. Se conserva provisionalmente INTEGER sin IDENTITY para id_recurso, en atención a los criterios de identificador editable y duplicado rechazado; ratificar tipo con el equipo. Pendientes concurrencia, rutinas y búsqueda trigonométrica.
 
 Evidencia compartida del PR #23: RED estructural `26b5dd7` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432072128)), GREEN estructural `bc8085e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432318768)); RED de participación `60b0fb5` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433062867)) y GREEN `f7f542e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433348429)).
+
+Auditoría del contrato físico completo (30 relaciones y 33 FK disponibles) y regresiones de integración: RED `b01955e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46454917910)), que detectó RR-85 al eliminar CONECTA; GREEN `26f2eab` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46455184644)). La auditoría falló inicialmente por sintaxis de la prueba, corregida antes de observar RED. Los identificadores de actor de los fixtures son temporales, se revierten y se reemplazarán al integrar los actores reales.
