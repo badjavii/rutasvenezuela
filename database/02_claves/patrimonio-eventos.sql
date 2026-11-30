@@ -5,3 +5,11 @@
 -- Cada restricción que implementa una RR lleva su comentario -- RR-n.
 
 SET search_path TO rutasvzla, public, extensions;
+
+-- HU-10.4: un hito con eventos no se elimina; eliminar evento no altera hito.
+ALTER TABLE evento
+    ADD CONSTRAINT fk_evento_hito
+    FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
