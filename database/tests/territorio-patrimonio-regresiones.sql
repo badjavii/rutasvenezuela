@@ -77,6 +77,14 @@ BEGIN
     EXCEPTION WHEN check_violation THEN
         IF SQLERRM NOT LIKE 'RR-87:%' THEN RAISE; END IF;
     END;
+    -- RR-88: incluso antes de integrar actores, una descartada necesita verificación.
+    BEGIN
+        UPDATE incidencia SET estado_operativo = 'descartada' WHERE numero_reporte = v_id;
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-88 permitió descartar sin verificación';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-88:%' THEN RAISE; END IF;
+    END;
     -- RR-92: no prorrogar preliminares.
     BEGIN
         INSERT INTO prorroga VALUES (v_id, '2026-12-03', 'Prueba');

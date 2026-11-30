@@ -124,6 +124,44 @@ BEGIN
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
 
+    -- RR-78 y RR-80: probar cada límite por separado, sin llegar a RR-15.
+    DECLARE
+        v_datos RECORD;
+    BEGIN
+        FOR v_datos IN SELECT * FROM (VALUES
+            (90.000001, -66, 1, 0, 0, 0, 20, 1),
+            (10, -180.000001, 1, 0, 0, 0, 20, 1),
+            (10, -66, -1, 0, 0, 0, 20, 1),
+            (10, -66, 1, -0.01, 0, 0, 20, 1),
+            (10, -66, 1, 360, 0, 0, 20, 1),
+            (10, -66, 1, 0, -90.01, 0, 20, 1),
+            (10, -66, 1, 0, 90.01, 0, 20, 1),
+            (10, -66, 1, 0, 0, -0.01, 20, 1),
+            (10, -66, 1, 0, 0, 360, 20, 1),
+            (10, -66, 1, 0, 0, 0, 0, 1),
+            (10, -66, 1, 0, 0, 0, 20, 0)
+        ) AS datos(latitud, longitud, altitud, azimut, inclinacion, rotacion, radio, escala)
+        LOOP
+            BEGIN
+                INSERT INTO punto_geoespacial VALUES ('Test relaciones J', 'A', 'P', 'H',
+                    v_datos.latitud, v_datos.longitud, v_datos.altitud, v_datos.azimut,
+                    v_datos.inclinacion, v_datos.rotacion, v_datos.radio, v_datos.escala);
+                RAISE EXCEPTION 'RR-78/80 permitió parámetro inválido: %', v_datos;
+            EXCEPTION WHEN check_violation THEN NULL;
+            END;
+        END LOOP;
+    END;
+    INSERT INTO punto_geoespacial VALUES ('Test relaciones J', 'A', 'P', 'H', -90, 180, 0, 359.99, -90, 359.99, 0.01, 0.01);
+    INSERT INTO proyecta VALUES ('Test relaciones J', 'A', 'P', 'H', -90, 180, 0, 903);
+    INSERT INTO punto_geoespacial VALUES ('Test relaciones J', 'A', 'P', 'H', 90, -180, 0, 0, 90, 0, 1, 1);
+    INSERT INTO proyecta VALUES ('Test relaciones J', 'A', 'P', 'H', 90, -180, 0, 903);
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+    DELETE FROM proyecta WHERE nombre_estado = 'Test relaciones J';
+    DELETE FROM punto_geoespacial WHERE nombre_estado = 'Test relaciones J';
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+
     -- RR-15: punto y recurso se registran juntos.
     BEGIN
         INSERT INTO punto_geoespacial VALUES ('Test relaciones J', 'A', 'P', 'H', 10, -66, 1, 0, 0, 0, 20, 1);
