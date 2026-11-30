@@ -39,3 +39,11 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 ## Contrato transversal de seguridad
 
 El PR #7 está integrado y el diseño queda adoptado por el equipo. El PR #10 aporta la infraestructura de autenticación y membresías. Pendientes: implementación de sesiones, funciones de identidad, rutinas de autorización y verificación integral del catálogo de seguridad. No se registra una aprobación académica de seguridad sin confirmación.
+
+## Revisión de especificaciones de territorio y patrimonio
+
+30/11/2026: nueve capacidades, 45 historias y 133 criterios de Javier contrastados con el informe; decisiones y asuntos abiertos en sección 8. No equivale a implementación ni aprobación académica.
+
+## Iteración de hitos y catálogos compartidos
+
+PR #21: ocho tablas, claves y restricciones simples; RED `36499fb` y GREEN `b9148fb`. Reglas diferidas RR-13, RR-14, RR-75, RR-77 y RR-79: RED `d366309`, GREEN `920bdf3`, en CI PostgreSQL 17. Pendientes referencias entrantes de movilidad, rutinas, autorización, concurrencia y seeds; no se declara completada la capacidad.

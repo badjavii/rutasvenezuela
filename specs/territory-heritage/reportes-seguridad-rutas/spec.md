@@ -32,10 +32,10 @@ No tiene RR propias: el capítulo 7 de la primera entrega escribe cada RR sobre 
   - Dado: El visitante inició sesión con su rol; la ruta no tiene evaluaciones.
   - Cuando: El visitante solicita ver un nivel de seguridad de cada ruta antes de elegirla, combinando la seguridad que percibieron otros visitantes con las incidencias activas en sus hitos y tramos.
   - Entonces: El nivel se calcula solo con sus incidencias y el sistema indica que aún no hay valoraciones.
-- Criterio 5: El visitante puede ver las incidencias activas que explican el nivel. Por qué es propia: el enunciado da la seguridad percibida como un dato más de la evaluación. Cruzarla con las incidencias para dar un nivel al visitante no está en ningún módulo de §1.
+- Criterio 5: El visitante puede ver las incidencias activas que explican el nivel.
   - Dado: El visitante inició sesión con su rol.
   - Cuando: El visitante solicita ver un nivel de seguridad de cada ruta antes de elegirla, combinando la seguridad que percibieron otros visitantes con las incidencias activas en sus hitos y tramos.
-  - Entonces: El visitante puede ver las incidencias activas que explican el nivel. Por qué es propia: el enunciado da la seguridad percibida como un dato más de la evaluación. Cruzarla con las incidencias para dar un nivel al visitante no está en ningún módulo de §1.
+  - Entonces: El visitante puede ver las incidencias activas que explican el nivel.
 
 ## 5. Restricciones técnicas
 
@@ -53,3 +53,10 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Definir qué tablas de otras capacidades lee cada consulta o reporte.
+
+## 8. Decisiones de implementación
+
+Requisitos revisados contra la primera entrega; los asuntos abiertos no se consideran aprobaciones académicas.
+
+- Consulta PostgreSQL sobre RUTA_TURISTICA, CONFORMA, USA, SE_UBICA_EN, ESTA_EN, EVALUA_RUTA, EVALUACION_EXPERIENCIA, AFECTA_HITO, AFECTA_TRAMO e INCIDENCIA; evitar duplicados y filtrar rutas privadas.
+- Aplicar umbrales literales de VA-4. Sin valoraciones se propone verde sin incidencias, amarillo con no críticas y rojo con crítica; indicar ausencia de evaluaciones. Pendiente ratificación antes de implementar.

@@ -179,3 +179,11 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 ## 7. Decisiones abiertas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
+
+## 8. Decisiones de implementación
+
+Requisitos revisados contra la primera entrega; los asuntos abiertos no se consideran aprobaciones académicas.
+
+- Clave del anclaje: hito, latitud, longitud y altitud; PROYECTA exige exactamente un recurso y RR-15 se verifica al confirmar. RR-78 también restringe coordenadas de anclajes, aunque la matriz la ubique en patrimonio-hitos.
+- Eliminar anclaje elimina hipervínculos y desvincula PROYECTA, sin eliminar RECURSO_3D. Hito y recurso bloquean su eliminación cuando corresponda.
+- Pendiente: las convenciones asignan IDENTITY a idRecurso, pero HU permite registrar y modificar su identificador. Resolver antes de implementar ese atributo. La comparación de elevación absoluta con altitud relativa al suelo requiere acordar una referencia vertical; no asumir que la elevación del hito representa el suelo.
