@@ -87,3 +87,108 @@ END
 $$;
 ROLLBACK;
 \echo 'OK: patrimonio-hitos (estructuras)'
+
+-- Reglas interrelacionales: los datos se cargan juntos y se valida al confirmar.
+BEGIN;
+SET LOCAL ROLE rv_owner;
+SET LOCAL search_path TO rutasvzla, pg_catalog;
+
+DO $$
+BEGIN
+    INSERT INTO estado VALUES ('Reglas H');
+    INSERT INTO municipio VALUES ('Reglas H', 'A'), ('Reglas H', 'B');
+    INSERT INTO parroquia VALUES ('Reglas H', 'A', 'P');
+    INSERT INTO categoria VALUES ('Cat 1'), ('Cat 2');
+    INSERT INTO ubicacion_geografica VALUES (10, -66, 100);
+    INSERT INTO horario VALUES ('lunes', '08:00', '12:00'), ('lunes', '12:00', '16:00'), ('lunes', '11:00', '13:00');
+    INSERT INTO via VALUES ('Reglas H', 'A', 'Via A', 'calle', 'asfalto', 'habilitada'),
+                           ('Reglas H', 'B', 'Via B', 'calle', 'asfalto', 'habilitada');
+    INSERT INTO via_modo VALUES ('Reglas H', 'A', 'Via A', 'a pie'), ('Reglas H', 'B', 'Via B', 'a pie');
+    INSERT INTO tramo VALUES ('Reglas H', 'A', 'Via A', 1, false, false),
+                             ('Reglas H', 'B', 'Via B', 1, false, false);
+
+    INSERT INTO hito VALUES ('Reglas H', 'A', 'P', 'Museo', 'Prueba', false, 'disponible', NULL);
+    INSERT INTO clasifica VALUES ('Reglas H', 'A', 'P', 'Museo', 'Cat 1'), ('Reglas H', 'A', 'P', 'Museo', 'Cat 2');
+    INSERT INTO registra VALUES ('Reglas H', 'A', 'P', 'Museo', 10, -66, 100);
+    INSERT INTO abre VALUES ('Reglas H', 'A', 'P', 'Museo', 'lunes', '08:00', '12:00'),
+                            ('Reglas H', 'A', 'P', 'Museo', 'lunes', '12:00', '16:00');
+    INSERT INTO se_ubica_en VALUES ('Reglas H', 'A', 'P', 'Museo', 'Reglas H', 'A', 'Via A', 1);
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+
+    -- RR-13: no se permite crear un hito sin categoría.
+    BEGIN
+        INSERT INTO hito VALUES ('Reglas H', 'A', 'P', 'Sin cat', 'Prueba', true, 'disponible', NULL);
+        INSERT INTO registra VALUES ('Reglas H', 'A', 'P', 'Sin cat', 10, -66, 100);
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-13 no impidió hito sin categoría';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-13:%' THEN RAISE; END IF;
+    END;
+    -- RR-13: quitar todas las categorías se rechaza.
+    BEGIN
+        DELETE FROM clasifica WHERE nombre_estado = 'Reglas H' AND nombre_hito = 'Museo';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-13 no impidió quitar todas las categorías';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-13:%' THEN RAISE; END IF;
+    END;
+    -- RR-14: quitar la ubicación obligatoria se rechaza.
+    BEGIN
+        DELETE FROM registra WHERE nombre_estado = 'Reglas H' AND nombre_hito = 'Museo';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-14 no impidió quitar ubicación';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-14:%' THEN RAISE; END IF;
+    END;
+    -- RR-75: hito no libre sin horarios.
+    BEGIN
+        DELETE FROM abre WHERE nombre_estado = 'Reglas H' AND nombre_hito = 'Museo';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-75 aceptó hito restringido sin horario';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-75:%' THEN RAISE; END IF;
+    END;
+    -- RR-75: hito libre no debe conservar horarios.
+    BEGIN
+        UPDATE hito SET libre_acceso = true WHERE nombre_estado = 'Reglas H' AND nombre_hito = 'Museo';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-75 aceptó hito libre con horario';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-75:%' THEN RAISE; END IF;
+    END;
+    -- RR-77: intervalos contiguos válidos, intervalos cruzados no.
+    BEGIN
+        INSERT INTO abre VALUES ('Reglas H', 'A', 'P', 'Museo', 'lunes', '11:00', '13:00');
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-77 aceptó solapamiento';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-77:%' THEN RAISE; END IF;
+    END;
+    -- RR-79: no puede ubicarse en un tramo de otro municipio.
+    BEGIN
+        UPDATE se_ubica_en SET municipio_tramo = 'B', nombre_via = 'Via B'
+            WHERE estado_hito = 'Reglas H' AND nombre_hito = 'Museo';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-79 aceptó municipio distinto';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-79:%' THEN RAISE; END IF;
+    END;
+    -- La cascada cambia hito y tramo por caminos diferentes; el resultado final es válido.
+    UPDATE municipio SET nombre_municipio = 'A renombrado' WHERE nombre_estado = 'Reglas H' AND nombre_municipio = 'A';
+    SET CONSTRAINTS ALL IMMEDIATE;
+    IF NOT EXISTS (SELECT 1 FROM se_ubica_en WHERE estado_hito = 'Reglas H'
+                   AND municipio_hito = 'A renombrado' AND municipio_tramo = 'A renombrado') THEN
+        RAISE EXCEPTION 'No se propagó municipio a ambos lados de SE_UBICA_EN';
+    END IF;
+    SET CONSTRAINTS ALL DEFERRED;
+    -- Hito libre sin horario y sin tramo, con categoría y ubicación, válido.
+    UPDATE hito SET libre_acceso = true WHERE nombre_estado = 'Reglas H' AND nombre_hito = 'Museo';
+    DELETE FROM abre WHERE nombre_estado = 'Reglas H' AND nombre_hito = 'Museo';
+    DELETE FROM se_ubica_en WHERE estado_hito = 'Reglas H' AND nombre_hito = 'Museo';
+    DELETE FROM clasifica WHERE nombre_estado = 'Reglas H' AND denominacion = 'Cat 2';
+    SET CONSTRAINTS ALL IMMEDIATE;
+END
+$$;
+ROLLBACK;
+\echo 'OK: patrimonio-hitos (reglas interrelacionales)'
