@@ -18,3 +18,4 @@
 \ir tests/patrimonio-eventos.sql
 \ir tests/territorio-patrimonio-estructuras.sql
 \ir tests/territorio-patrimonio-contrato.sql
+\ir tests/territorio-patrimonio-regresiones.sql
