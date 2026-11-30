@@ -4,3 +4,99 @@
 -- Cada objeto que implementa una RR lleva su comentario -- RR-n.
 
 SET search_path TO rutasvzla, public, extensions;
+
+-- RR-19, RR-95 a RR-100. Verificación al escribir evaluaciones y sus relaciones.
+-- Las mutaciones directas de recorridos históricos requieren coordinación con Sebastián;
+-- las rutinas futuras deben conservar el recorrido que respaldó la evaluación.
+CREATE FUNCTION fn_verificar_evaluacion(p_codigo VARCHAR) RETURNS void
+LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_evaluacion evaluacion_experiencia%ROWTYPE;
+    v_recorrido recorrido%ROWTYPE;
+    v_hito BOOLEAN;
+    v_ruta BOOLEAN;
+BEGIN
+    SELECT * INTO v_evaluacion FROM evaluacion_experiencia WHERE codigo_resena = p_codigo FOR NO KEY UPDATE;
+    IF NOT FOUND THEN RETURN; END IF;
+    SELECT EXISTS (SELECT 1 FROM evalua_hito WHERE codigo_resena = p_codigo) INTO v_hito;
+    SELECT EXISTS (SELECT 1 FROM evalua_ruta WHERE codigo_resena = p_codigo) INTO v_ruta;
+    IF v_hito = v_ruta THEN
+        RAISE EXCEPTION 'RR-95: la evaluación requiere exactamente un objetivo' USING ERRCODE = 'check_violation';
+    END IF;
+
+    SELECT r.* INTO v_recorrido FROM recorrido r
+        JOIN respaldada_por b ON b.id_recorrido = r.id_recorrido
+        WHERE b.codigo_resena = p_codigo FOR NO KEY UPDATE OF r;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'RR-19: la evaluación requiere un recorrido' USING ERRCODE = 'check_violation';
+    END IF;
+
+    IF v_ruta AND (v_recorrido.estado_recorrido IS DISTINCT FROM 'completado' OR NOT EXISTS (
+        SELECT 1 FROM evalua_ruta e JOIN sobre s USING (nombre_estado, nombre_municipio, nombre_ruta)
+        WHERE e.codigo_resena = p_codigo AND s.id_recorrido = v_recorrido.id_recorrido
+    )) THEN
+        RAISE EXCEPTION 'RR-96: la evaluación de ruta requiere un recorrido completado de esa ruta' USING ERRCODE = 'check_violation';
+    END IF;
+
+    IF v_hito AND (v_recorrido.estado_recorrido IS NULL OR NOT EXISTS (
+        SELECT 1 FROM evalua_hito e JOIN transita t USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+        WHERE e.codigo_resena = p_codigo AND t.id_recorrido = v_recorrido.id_recorrido
+    )) THEN
+        RAISE EXCEPTION 'RR-97: la evaluación de hito requiere un recorrido terminado que pasó por el hito' USING ERRCODE = 'check_violation';
+    END IF;
+
+    IF v_evaluacion.fecha_emision < v_recorrido.fecha_hora_fin::date THEN
+        RAISE EXCEPTION 'RR-98: la emisión no puede ser anterior al fin del recorrido' USING ERRCODE = 'check_violation';
+    END IF;
+
+    IF v_evaluacion.recorrido_verificado <> (v_recorrido.estado_recorrido = 'completado') THEN
+        RAISE EXCEPTION 'RR-99: la marca de recorrido verificado es incorrecta' USING ERRCODE = 'check_violation';
+    END IF;
+
+    IF (v_ruta AND EXISTS (
+        SELECT 1 FROM respaldada_por b JOIN evalua_ruta e USING (codigo_resena)
+        WHERE b.id_recorrido = v_recorrido.id_recorrido AND b.codigo_resena <> p_codigo
+    )) OR (v_hito AND EXISTS (
+        SELECT 1 FROM evalua_hito e JOIN evalua_hito otra USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+        JOIN respaldada_por b ON b.codigo_resena = otra.codigo_resena
+        WHERE e.codigo_resena = p_codigo AND otra.codigo_resena <> p_codigo AND b.id_recorrido = v_recorrido.id_recorrido
+    )) THEN
+        RAISE EXCEPTION 'RR-100: ya existe una evaluación del recorrido para ese objetivo' USING ERRCODE = 'check_violation';
+    END IF;
+
+END;
+$$;
+
+CREATE FUNCTION tf_evaluacion_relaciones() RETURNS trigger
+LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        PERFORM fn_verificar_evaluacion(OLD.codigo_resena);
+    END IF;
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        PERFORM fn_verificar_evaluacion(NEW.codigo_resena);
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER tg_evaluacion_experiencia_evaluacion
+    AFTER INSERT OR UPDATE OR DELETE ON evaluacion_experiencia
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
+
+CREATE CONSTRAINT TRIGGER tg_respaldada_por_evaluacion
+    AFTER INSERT OR UPDATE OR DELETE ON respaldada_por
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
+
+CREATE CONSTRAINT TRIGGER tg_evalua_hito_evaluacion
+    AFTER INSERT OR UPDATE OR DELETE ON evalua_hito
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
+
+CREATE CONSTRAINT TRIGGER tg_evalua_ruta_evaluacion
+    AFTER INSERT OR UPDATE OR DELETE ON evalua_ruta
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
+
