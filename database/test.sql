@@ -14,3 +14,4 @@
 \ir tests/rutas-gestion.sql
 \ir tests/rutas-recorridos.sql
 \ir tests/guias-contrataciones.sql
+\ir tests/patrimonio-hitos.sql
