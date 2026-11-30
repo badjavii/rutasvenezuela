@@ -105,6 +105,24 @@ BEGIN
         RAISE EXCEPTION 'RR-91 no venció todas las fechas superadas';
     END IF;
     SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+    BEGIN
+        INSERT INTO verifica VALUES (v_id2,'TEST-RR91-F');
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-88 permitió verificar reporte de funcionario';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-88:%' THEN RAISE; END IF;
+    END;
+    UPDATE competencia SET nombre_municipio='A' WHERE rif_institucional='TEST-RR91-E';
+    UPDATE incidencia SET estado_operativo='resuelta',fecha_cierre='2026-01-21' WHERE numero_reporte=v_id;
+    INSERT INTO cierra VALUES (v_id,'TEST-RR91-F');
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+    PERFORM fn_actualizar_vencimientos('2026-01-22');
+    IF (SELECT estado_operativo FROM incidencia WHERE numero_reporte=v_id) <> 'resuelta' THEN
+        RAISE EXCEPTION 'RR-91 cambió una incidencia resuelta';
+    END IF;
+    SET CONSTRAINTS ALL IMMEDIATE;
 END $$;
 ROLLBACK;
 \echo 'OK: RR-86 a RR-91'

@@ -36,3 +36,7 @@ jobs:
         run: psql "$DATABASE_URL" -f database/build.sql
       - name: Run SQL tests
         run: psql "$DATABASE_URL" -f database/test.sql
+      - name: Run independent-session concurrency tests
+        env:
+          RV_CONCURRENCY_TEST: '1'
+        run: python3 database/tests/concurrencia.py
