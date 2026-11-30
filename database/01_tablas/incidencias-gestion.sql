@@ -5,3 +5,70 @@
 -- Cada restricción que implementa una RR lleva su comentario -- RR-n.
 
 SET search_path TO rutasvzla, public, extensions;
+
+CREATE TABLE incidencia (
+    numero_reporte INTEGER GENERATED ALWAYS AS IDENTITY NOT NULL,
+    fecha_hora_deteccion TIMESTAMP NOT NULL,
+    nivel_severidad VARCHAR(30) NOT NULL,
+    narrativa_evento TEXT NOT NULL,
+    estado_operativo VARCHAR(30) NOT NULL,
+    fecha_estimada_resolucion DATE NOT NULL,
+    fecha_cierre DATE,
+    CONSTRAINT pk_incidencia PRIMARY KEY (numero_reporte),
+    -- RR-83
+    CONSTRAINT ck_incidencia_severidad CHECK (nivel_severidad IN ('bajo', 'medio', 'crítico')),
+    -- RR-83
+    CONSTRAINT ck_incidencia_estado CHECK (estado_operativo IN ('preliminar', 'activa', 'descartada', 'vencida', 'resuelta')),
+    -- RR-89 (fecha)
+    CONSTRAINT ck_incidencia_cierre CHECK ((fecha_cierre IS NOT NULL) = (estado_operativo = 'resuelta')),
+    -- RR-93 (fechas de calendario)
+    CONSTRAINT ck_incidencia_fechas CHECK (fecha_estimada_resolucion >= fecha_hora_deteccion::date AND (fecha_cierre IS NULL OR fecha_cierre >= fecha_hora_deteccion::date))
+);
+
+-- RR-5.
+CREATE TABLE genera (
+    numero_reporte INTEGER NOT NULL,
+    id_cuenta INTEGER NOT NULL,
+    CONSTRAINT pk_genera PRIMARY KEY (numero_reporte)
+);
+
+-- RR-6: un hito por reporte, o una secuencia de tramos (RR-84).
+CREATE TABLE afecta_hito (
+    numero_reporte INTEGER NOT NULL,
+    nombre_estado VARCHAR(100) NOT NULL,
+    nombre_municipio VARCHAR(100) NOT NULL,
+    nombre_parroquia VARCHAR(100) NOT NULL,
+    nombre_hito VARCHAR(100) NOT NULL,
+    CONSTRAINT pk_afecta_hito PRIMARY KEY (numero_reporte)
+);
+
+CREATE TABLE afecta_tramo (
+    numero_reporte INTEGER NOT NULL,
+    nombre_estado VARCHAR(100) NOT NULL,
+    nombre_municipio VARCHAR(100) NOT NULL,
+    nombre_via VARCHAR(100) NOT NULL,
+    numero_tramo INTEGER NOT NULL,
+    CONSTRAINT pk_afecta_tramo PRIMARY KEY (numero_reporte, nombre_estado, nombre_municipio, nombre_via, numero_tramo)
+);
+
+-- RR-7.
+CREATE TABLE verifica (
+    numero_reporte INTEGER NOT NULL,
+    cedula_funcionario VARCHAR(30) NOT NULL,
+    CONSTRAINT pk_verifica PRIMARY KEY (numero_reporte)
+);
+
+CREATE TABLE prorroga (
+    numero_reporte INTEGER NOT NULL,
+    nueva_fecha DATE NOT NULL,
+    justificacion TEXT NOT NULL,
+    CONSTRAINT pk_prorroga PRIMARY KEY (numero_reporte, nueva_fecha)
+);
+
+-- RR-8.
+CREATE TABLE cierra (
+    numero_reporte INTEGER NOT NULL,
+    cedula_funcionario VARCHAR(30) NOT NULL,
+    CONSTRAINT pk_cierra PRIMARY KEY (numero_reporte)
+);
+

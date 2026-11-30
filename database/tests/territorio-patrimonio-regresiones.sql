@@ -1,0 +1,174 @@
+-- Pruebas de regresión de las interrelaciones entre patrimonio y movilidad.
+-- El visitante y la cuenta de los fixtures son identificadores de prueba
+-- transitorios: aún no existen las tablas de actores ni sus FK. Al integrarlas,
+-- sustituir estos identificadores por cuentas/visitantes reales del fixture.
+-- No se crea ninguna tabla de actores ni se persiste ningún dato.
+BEGIN;
+SET LOCAL ROLE rv_owner;
+SET LOCAL search_path TO rutasvzla, pg_catalog;
+DO $$
+DECLARE
+    v_id INTEGER;
+    v_completo INTEGER;
+    v_abandonado INTEGER;
+    v_curso INTEGER;
+BEGIN
+    INSERT INTO estado VALUES ('Test integracion J');
+    INSERT INTO municipio VALUES ('Test integracion J', 'A');
+    INSERT INTO parroquia VALUES ('Test integracion J', 'A', 'P');
+    INSERT INTO hito VALUES ('Test integracion J', 'A', 'P', 'H1', 'Prueba', true, 'disponible', NULL),
+                            ('Test integracion J', 'A', 'P', 'H2', 'Prueba', true, 'disponible', NULL);
+    INSERT INTO categoria VALUES ('Cat integracion J');
+    INSERT INTO clasifica VALUES ('Test integracion J', 'A', 'P', 'H1', 'Cat integracion J'),
+                                 ('Test integracion J', 'A', 'P', 'H2', 'Cat integracion J');
+    INSERT INTO ubicacion_geografica VALUES (10, -66, 100);
+    INSERT INTO registra VALUES ('Test integracion J', 'A', 'P', 'H1', 10, -66, 100),
+                                ('Test integracion J', 'A', 'P', 'H2', 10, -66, 100);
+    INSERT INTO via VALUES ('Test integracion J', 'A', 'Via', 'calle', 'asfalto', 'habilitada');
+    INSERT INTO via_modo VALUES ('Test integracion J', 'A', 'Via', 'a pie');
+    INSERT INTO tramo VALUES ('Test integracion J', 'A', 'Via', 1, false, false),
+                             ('Test integracion J', 'A', 'Via', 2, false, false);
+    INSERT INTO conecta VALUES ('Test integracion J', 'A', 'Via', 1, 'Test integracion J', 'A', 'Via', 2);
+    INSERT INTO ruta_turistica VALUES ('Test integracion J', 'A', 'R1', 60, '08:00', 'baja'),
+                                     ('Test integracion J', 'A', 'R2', 60, '08:00', 'baja');
+    INSERT INTO ruta_fija VALUES ('Test integracion J', 'A', 'R1'), ('Test integracion J', 'A', 'R2');
+    INSERT INTO conforma
+        SELECT 'Test integracion J', 'A', r, 'Test integracion J', 'A', 'P', h, o
+        FROM unnest(ARRAY['R1', 'R2']) AS r,
+             (VALUES ('H1', 1), ('H2', 2)) AS s(h,o);
+
+    INSERT INTO recorrido (fecha_hora_inicio) VALUES ('2026-11-28 08:00') RETURNING id_recorrido INTO v_completo;
+    INSERT INTO recorrido (fecha_hora_inicio) VALUES ('2026-11-28 08:00') RETURNING id_recorrido INTO v_abandonado;
+    INSERT INTO recorrido (fecha_hora_inicio) VALUES ('2026-11-28 08:00') RETURNING id_recorrido INTO v_curso;
+    INSERT INTO realiza VALUES (v_completo, 'TEST-J-V'), (v_abandonado, 'TEST-J-V'), (v_curso, 'TEST-J-V');
+    INSERT INTO sobre VALUES (v_completo, 'Test integracion J', 'A', 'R1'),
+                             (v_abandonado, 'Test integracion J', 'A', 'R1'),
+                             (v_curso, 'Test integracion J', 'A', 'R1');
+    INSERT INTO transita VALUES (v_completo, 'Test integracion J', 'A', 'P', 'H1', '2026-11-28 08:15'),
+                                (v_completo, 'Test integracion J', 'A', 'P', 'H2', '2026-11-28 08:30'),
+                                (v_abandonado, 'Test integracion J', 'A', 'P', 'H1', '2026-11-28 08:15'),
+                                (v_curso, 'Test integracion J', 'A', 'P', 'H1', '2026-11-28 08:15');
+    UPDATE recorrido SET fecha_hora_fin = '2026-11-28 09:00', estado_recorrido = 'completado' WHERE id_recorrido = v_completo;
+    UPDATE recorrido SET fecha_hora_fin = '2026-11-28 09:00', estado_recorrido = 'abandonado' WHERE id_recorrido = v_abandonado;
+
+    -- Incidencia preliminar de fixture: solo se comprueba la estructura y RR no dependientes de actores.
+    INSERT INTO incidencia (fecha_hora_deteccion, nivel_severidad, narrativa_evento, estado_operativo, fecha_estimada_resolucion)
+        VALUES ('2026-11-28 08:00', 'medio', 'Prueba', 'preliminar', '2026-12-01')
+        RETURNING numero_reporte INTO v_id;
+    INSERT INTO genera VALUES (v_id, 900001);
+    INSERT INTO afecta_tramo VALUES (v_id, 'Test integracion J', 'A', 'Via', 1),
+                                    (v_id, 'Test integracion J', 'A', 'Via', 2);
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+
+    -- RR-85 debe sobrevivir a una modificación en CONECTA, no solo en AFECTA_TRAMO.
+    BEGIN
+        DELETE FROM conecta WHERE estado_origen = 'Test integracion J';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-85 permitió quitar la conexión que respalda la incidencia';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-85:%' THEN RAISE; END IF;
+    END;
+    -- RR-87: una preliminar no puede tener fila en VERIFICA.
+    BEGIN
+        INSERT INTO verifica VALUES (v_id, 'TEST-J-F');
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-87 permitió verificar una preliminar sin cambiar su estado';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-87:%' THEN RAISE; END IF;
+    END;
+    -- RR-88: incluso antes de integrar actores, una descartada necesita verificación.
+    BEGIN
+        UPDATE incidencia SET estado_operativo = 'descartada' WHERE numero_reporte = v_id;
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-88 permitió descartar sin verificación';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-88:%' THEN RAISE; END IF;
+    END;
+    -- RR-92: no prorrogar preliminares.
+    BEGIN
+        INSERT INTO prorroga VALUES (v_id, '2026-12-03', 'Prueba');
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-92 permitió prorrogar una preliminar';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-92:%' THEN RAISE; END IF;
+    END;
+    -- RR-89: una resuelta necesita fila de cierre.
+    BEGIN
+        UPDATE incidencia SET estado_operativo = 'resuelta', fecha_cierre = '2026-11-30' WHERE numero_reporte = v_id;
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-89 permitió resolver sin cierre';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-89:%' THEN RAISE; END IF;
+    END;
+
+    -- Evaluaciones válidas: una ruta completada, dos hitos distintos del mismo
+    -- recorrido y un hito de un recorrido abandonado.
+    INSERT INTO evaluacion_experiencia VALUES
+        ('TEST-J-R', 4, 4, 'Prueba', '2026-11-28', true),
+        ('TEST-J-H1', 4, 4, 'Prueba', '2026-11-28', true),
+        ('TEST-J-H2', 4, 4, 'Prueba', '2026-11-28', true),
+        ('TEST-J-HA', 4, 4, 'Prueba', '2026-11-28', false);
+    INSERT INTO respaldada_por VALUES ('TEST-J-R',v_completo), ('TEST-J-H1',v_completo),
+                                     ('TEST-J-H2',v_completo), ('TEST-J-HA',v_abandonado);
+    INSERT INTO evalua_ruta VALUES ('TEST-J-R','Test integracion J','A','R1');
+    INSERT INTO evalua_hito VALUES ('TEST-J-H1','Test integracion J','A','P','H1'),
+                                  ('TEST-J-H2','Test integracion J','A','P','H2'),
+                                  ('TEST-J-HA','Test integracion J','A','P','H1');
+    SET CONSTRAINTS ALL IMMEDIATE;
+    SET CONSTRAINTS ALL DEFERRED;
+    BEGIN
+        UPDATE evalua_ruta SET nombre_ruta = 'R2' WHERE codigo_resena = 'TEST-J-R';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-96 permitió evaluar una ruta diferente';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-96:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        UPDATE respaldada_por SET id_recorrido = v_curso WHERE codigo_resena = 'TEST-J-H1';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-97 permitió evaluar un recorrido en curso';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-97:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        UPDATE evaluacion_experiencia SET fecha_emision = '2026-11-27' WHERE codigo_resena = 'TEST-J-H1';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-98 permitió emitir antes del fin';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-98:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        UPDATE evaluacion_experiencia SET recorrido_verificado = false WHERE codigo_resena = 'TEST-J-H1';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-99 permitió marca incorrecta';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-99:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        UPDATE evalua_hito SET nombre_hito = 'H1' WHERE codigo_resena = 'TEST-J-H2';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-100 permitió dos evaluaciones del mismo hito y recorrido';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-100:%' THEN RAISE; END IF;
+    END;
+    -- Una modificación posterior de las relaciones de respaldo no puede invalidar
+    -- evaluaciones ya publicadas.
+    BEGIN
+        DELETE FROM transita WHERE id_recorrido = v_abandonado AND nombre_hito = 'H1';
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-97 permitió eliminar el paso que respalda una evaluación';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-97:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        UPDATE recorrido SET estado_recorrido = 'abandonado' WHERE id_recorrido = v_completo;
+        SET CONSTRAINTS ALL IMMEDIATE;
+        RAISE EXCEPTION 'RR-96/99 permitió invalidar evaluaciones existentes';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM NOT LIKE 'RR-96:%' AND SQLERRM NOT LIKE 'RR-99:%' THEN RAISE; END IF;
+    END;
+END;
+$$;
+ROLLBACK;
+\echo 'OK: regresiones de incidencias y evaluaciones'

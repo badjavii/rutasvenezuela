@@ -51,3 +51,17 @@ PR #21: ocho tablas, claves y restricciones simples; RED `36499fb` y GREEN `b914
 ## Iteración de eventos culturales
 
 PR #22: EVENTO, clave compuesta por hito, nombre y fecha; FK hacia HITO con RESTRICT y UPDATE CASCADE. RED `6844d21`, GREEN `d10fb43` en CI PostgreSQL 17. Rutinas, autorización, datos y aplicación pendientes.
+
+## Estructuras restantes de territorio y patrimonio
+
+PR #23: 18 tablas y 21 FK existentes; el módulo de Javier alcanza 30 tablas escritas. Se implementaron verificaciones diferidas en las cuatro capacidades, con pruebas parciales. Evidencia compartida del PR #23: RED estructural `26b5dd7` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432072128)), GREEN estructural `bc8085e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432318768)); RED de participación `60b0fb5` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433062867)) y GREEN `f7f542e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433348429)).
+
+Pendientes: cuatro FK a cuenta/funcionario; RR-86, parte de RR-87/88 relativa a tipos de cuenta, RR-90 y RR-91; concurrencia, dependencias entrantes de otros módulos, ratificación de id_recurso, rutinas de negocio, permisos, datos persistentes y aplicación. No equivale a completar las nueve capacidades.
+
+## Cierre de estructuras disponibles del módulo de Javier
+
+Se contrastaron las 30 relaciones del capítulo 6.1 con las columnas físicas, PK exactas, nulabilidad, claves alternas y 33 FK (acciones referenciales y columnas). Quedan cuatro FK externas: cuenta_ente_publico.id_cuenta → cuenta.id_cuenta, genera.id_cuenta → cuenta.id_cuenta, verifica.cedula_funcionario y cierra.cedula_funcionario → funcionario.cedula_funcionario. No se crean sustitutos ni se omiten silenciosamente en la entrega final. Las FK entrantes de movilidad corresponden al propietario de cada tabla que referencia.
+
+
+Auditoría del contrato físico completo (30 relaciones y 33 FK disponibles) y regresiones de integración: RED `b01955e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46454917910)), que detectó RR-85 al eliminar CONECTA; GREEN `26f2eab` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46455184644)). La auditoría falló inicialmente por sintaxis de la prueba, corregida antes de observar RED. Los identificadores de actor de los fixtures son temporales, se revierten y se reemplazarán al integrar los actores reales.
+
