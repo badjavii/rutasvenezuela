@@ -5,3 +5,16 @@
 -- Cada restricción que implementa una RR lleva su comentario -- RR-n.
 
 SET search_path TO rutasvzla, public, extensions;
+
+-- Capítulo 6.1: identidad de evento dentro de un hito por nombre y fecha.
+CREATE TABLE evento (
+    nombre_estado VARCHAR(100) NOT NULL,
+    nombre_municipio VARCHAR(100) NOT NULL,
+    nombre_parroquia VARCHAR(100) NOT NULL,
+    nombre_hito VARCHAR(100) NOT NULL,
+    nombre_evento VARCHAR(100) NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    CONSTRAINT pk_evento PRIMARY KEY (
+        nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, nombre_evento, fecha_inicio
+    )
+);

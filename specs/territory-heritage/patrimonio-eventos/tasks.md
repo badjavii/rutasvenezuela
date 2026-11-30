@@ -1,6 +1,6 @@
 # Tareas: patrimonio eventos
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. RED estructural observado en `6844d21` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46390692621)): la tabla evento no existe. DDL incorporado; GREEN pendiente de comprobar. Rutinas, permisos, seeds y aplicación pendientes.
 
 ## T-01. Capa de datos
 
