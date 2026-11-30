@@ -63,7 +63,7 @@ Cada restricción que implementa una RR lleva un comentario con su código (`-- 
 | Textos largos: `descripcion`, `narrativaEvento`, `opinionTextual`, `justificacion`, `hipervinculo`, `rutaAlmacenamiento` | `TEXT` |
 | Identificadores que escribe el actor y códigos: `cedulaPasaporte`, `cedulaFuncionario`, `cedulaAdmin`, `rifInstitucional`, `rifJuridico`, `rtn`, `codigoLicencia`, `codigoTerminal`, `codigoCredencial`, `codigoPromocional`, `codigoResena`, `cuentaBancaria`, `telefonoEmergencia` | `VARCHAR(30)` |
 | `correo` | `VARCHAR(254)` |
-| Claves que genera el sistema: `idCuenta`, `idRecorrido`, `idRecurso`, `numeroReporte`, `nroContratacion` | `INTEGER GENERATED ALWAYS AS IDENTITY` en la tabla que las crea; `INTEGER` donde se referencian |
+| Claves que genera el sistema: `idCuenta`, `idRecorrido`, `numeroReporte`, `nroContratacion` | `INTEGER GENERATED ALWAYS AS IDENTITY` en la tabla que las crea; `INTEGER` donde se referencian |
 | `contrasena` | `TEXT` (hash de `extensions.crypt(…, extensions.gen_salt('bf'))`, nunca el texto) |
 | Listas cerradas: `estadoOperativo`, `estadoVia`, `estadoParada`, `estadoRecorrido`, `estadoCredencial`, `tipoVia`, `modo`, `modalidad`, `nivelTerritorial`, `nivelSeveridad`, `nivelDificultad`, `nivelAdecuacion`, `categoriaComercial`, `visibilidad`, `preferenciaTransporte`, `grupoSanguineo`, `diaSemana` | `VARCHAR(30)` + `CHECK (… IN (…))` con su `-- RR-n`, sin `ENUM`, para que la regla se lea igual que en el capítulo 7 |
 | Fechas: `fechaActivacion`, `fechaCierre`, `fechaContratacion`, `fechaEmision`, `fechaEstimadaResolucion`, `fechaInicio`, `fechaVencimiento`, `nuevaFecha` | `DATE` |
@@ -75,6 +75,8 @@ Cada restricción que implementa una RR lleva un comentario con su código (`-- 
 | Medidas: `elevacion`, `altitudRespectoSuelo`, `alturaDentroEstructura`, `radioActivacion`, `escalaVisualizacion`, `azimut`, `rotacion`, `inclinacion`, `tamanoMB`, `porcentajeDescuento` | `NUMERIC(10,2)` |
 | Cantidades: `numeroTramo`, `orden`, `calificacion`, `indiceSeguridad`, `aforo`, `aforoMaximo`, `cupoMaximo`, `cantidadBeneficiarios`, `aniosTrayectoria` | `INTEGER` |
 | Sí/no: `libreAcceso`, `recorridoVerificado`, `tieneDesnivel`, `tieneEscalinata` | `BOOLEAN` |
+
+**Excepción propuesta, pendiente de ratificación del equipo:** `idRecurso` se conserva como `INTEGER` sin `IDENTITY` (PR #23), porque HU-14.1 y HU-14.3 permiten introducir y modificar el código del recurso, con rechazo de duplicados. No cambia el modelo relacional; no se declara ratificación del equipo hasta su revisión.
 
 Si un atributo no aparece aquí, se agrega a la tabla en el mismo PR que lo usa.
 
