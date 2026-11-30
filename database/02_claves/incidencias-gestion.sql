@@ -5,3 +5,63 @@
 -- Cada restricción que implementa una RR lleva su comentario -- RR-n.
 
 SET search_path TO rutasvzla, public, extensions;
+
+ALTER TABLE genera
+    ADD CONSTRAINT fk_genera_incidencia
+    FOREIGN KEY (numero_reporte)
+    REFERENCES incidencia (numero_reporte)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+ALTER TABLE afecta_hito
+    ADD CONSTRAINT fk_afecta_hito_incidencia
+    FOREIGN KEY (numero_reporte)
+    REFERENCES incidencia (numero_reporte)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+ALTER TABLE afecta_tramo
+    ADD CONSTRAINT fk_afecta_tramo_incidencia
+    FOREIGN KEY (numero_reporte)
+    REFERENCES incidencia (numero_reporte)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+ALTER TABLE verifica
+    ADD CONSTRAINT fk_verifica_incidencia
+    FOREIGN KEY (numero_reporte)
+    REFERENCES incidencia (numero_reporte)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+ALTER TABLE prorroga
+    ADD CONSTRAINT fk_prorroga_incidencia
+    FOREIGN KEY (numero_reporte)
+    REFERENCES incidencia (numero_reporte)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+ALTER TABLE cierra
+    ADD CONSTRAINT fk_cierra_incidencia
+    FOREIGN KEY (numero_reporte)
+    REFERENCES incidencia (numero_reporte)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+ALTER TABLE afecta_hito
+    ADD CONSTRAINT fk_afecta_hito_hito
+    FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+ALTER TABLE afecta_tramo
+    ADD CONSTRAINT fk_afecta_tramo_tramo
+    FOREIGN KEY (nombre_estado, nombre_municipio, nombre_via, numero_tramo)
+    REFERENCES tramo (nombre_estado, nombre_municipio, nombre_via, numero_tramo)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+-- PENDIENTE Valeria: genera(id_cuenta) -> cuenta(id_cuenta).
+-- PENDIENTE Valeria: verifica y cierra(cedula_funcionario) -> funcionario(cedula_funcionario).
+

@@ -5,3 +5,33 @@
 -- Cada restricción que implementa una RR lleva su comentario -- RR-n.
 
 SET search_path TO rutasvzla, public, extensions;
+
+ALTER TABLE punto_geoespacial
+    ADD CONSTRAINT fk_punto_geoespacial_hito
+    FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+-- HU de eliminación del anclaje: eliminar sus hipervínculos.
+ALTER TABLE punto_hipervinculo
+    ADD CONSTRAINT fk_punto_hipervinculo_punto_geoespacial
+    FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo)
+    REFERENCES punto_geoespacial (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE;
+
+ALTER TABLE proyecta
+    ADD CONSTRAINT fk_proyecta_punto_geoespacial
+    FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo)
+    REFERENCES punto_geoespacial (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+ALTER TABLE proyecta
+    ADD CONSTRAINT fk_proyecta_recurso_3d
+    FOREIGN KEY (id_recurso)
+    REFERENCES recurso_3d (id_recurso)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
