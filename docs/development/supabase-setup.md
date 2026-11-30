@@ -44,3 +44,7 @@ Verificar el esquema, objetos, roles y resultados. Las dependencias externas pen
 Configurar una contraseña de app_rv de forma interactiva en psql (\password app_rv) tras confirmar la creación de los roles. Guardar la cadena TLS de app_rv únicamente en el entorno privado del servidor (DATABASE_URL), sin prefijo NEXT_PUBLIC_. Usar pool con una sola conexión por transacción y SET LOCAL ROLE conforme al contrato transversal. No exponer el usuario técnico al navegador. No habilitar RLS indiscriminadamente; revisar políticas de lectura con el rol efectivo.
 
 Referencias: [Conectar a PostgreSQL](https://supabase.com/docs/guides/database/connecting-to-postgres), [psql con TLS](https://supabase.com/docs/guides/database/psql), [roles de Supabase](https://supabase.com/docs/guides/database/postgres/roles-superuser), [contrato de seguridad](security.md).
+
+## 5. Programación de RR-91
+
+Habilitar pg_cron únicamente en un entorno aprobado. Verificar versión, base de ejecución, permisos de instalación y del ejecutor, zona horaria y registro de resultados. La función de negocio se prueba sin depender del scheduler. El job tiene un nombre estable y no se duplica al repetir la instalación. No conceder acceso al scheduler a los roles de actor ni a app_rv; no ejecutar como superusuario si basta un rol con privilegios mínimos. La autorización académica no equivale a despliegue ni a verificación en Supabase.

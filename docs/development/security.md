@@ -1,12 +1,12 @@
 # Contrato transversal de seguridad
 
-Estado: contrato adoptado por el equipo (PR #7 integrado). La profesora confirmó por correo el 30/11/2026 la distribución de capas, los roles por actor y cuentas individuales en el modelo, GRANT EXECUTE sin acceso directo a tablas, las comprobaciones de propiedad/competencia mediante rutinas y los triggers diferidos. Recomendó considerar RLS para consultas. La incorporación concreta de RLS se revisará en un PR independiente. No se añaden capacidades SDD ni se altera el modelo relacional. El [catálogo de seguridad](../testing/security-cases.csv) conserva los casos planificados; el PR #10 ya aporta pruebas de infraestructura y membresías, sin completar la verificación integral del contrato.
+Estado: contrato adoptado por el equipo (PR #7 integrado). La profesora confirmó por correo el 30/11/2026 la distribución de capas, los roles por actor y cuentas individuales en el modelo, GRANT EXECUTE sin acceso directo a tablas, las comprobaciones de propiedad/competencia mediante rutinas y los triggers diferidos. En una respuesta posterior del 30/11/2026 confirmó el uso selectivo de RLS para consultas, conservando las verificaciones de autorización de las escrituras dentro de las rutinas. El diseño y las políticas concretas siguen pendientes de implementación y pruebas. No se añaden capacidades SDD ni se altera el modelo relacional. El [catálogo de seguridad](../testing/security-cases.csv) conserva los casos planificados; el PR #10 ya aporta pruebas de infraestructura y membresías, sin completar la verificación integral del contrato.
 
 ## 1. Frontera de confianza
 
 Next.js reúne presentación y aplicación; únicamente el servidor se conecta a PostgreSQL con `app_rv`. El navegador no recibe credenciales SQL, no selecciona el rol efectivo ni establece la identidad de la transacción. Server Components y Client Components no acceden directamente al gestor: pasan por funciones de aplicación y `server/db`. Los módulos de acceso a datos son exclusivos del servidor.
 
-No se utiliza Supabase Auth ni API automática. El contrato inicial no incluye RLS; se revisará su uso selectivo en consultas según la recomendación académica. PostgreSQL confía en el contexto que fija el servidor autenticado. Una variable personalizada no es un secreto ni una prueba criptográfica: una conexión con capacidad de ejecutar SQL arbitrario puede modificarla. La filtración de la contraseña de `app_rv` o de la clave de firma rompe esta frontera. La verificación HMAC en PostgreSQL no forma parte de esta fase.
+No se utiliza Supabase Auth ni API automática. El contrato incorpora RLS selectivo para consultas como mecanismo adicional aprobado; no reemplaza la autorización de las escrituras ni la frontera de confianza. PostgreSQL confía en el contexto que fija el servidor autenticado. Una variable personalizada no es un secreto ni una prueba criptográfica: una conexión con capacidad de ejecutar SQL arbitrario puede modificarla. La filtración de la contraseña de `app_rv` o de la clave de firma rompe esta frontera. La verificación HMAC en PostgreSQL no forma parte de esta fase.
 
 ## 2. Sesión y autenticación inicial
 
@@ -66,8 +66,14 @@ Escribir primero las pruebas del [catálogo transversal](../testing/security-cas
 - [Next.js: autenticación](https://nextjs.org/docs/app/guides/authentication)
 - [node-postgres: transacciones](https://node-postgres.com/features/transactions)
 
-## Revisión de RLS (pendiente de diseño y pruebas)
+## RLS selectivo (aprobado; diseño y pruebas pendientes)
 
-Propuesta: conservar escrituras mediante procedimientos y evaluar políticas SELECT sobre datos privados. Las rutinas de lectura SECURITY DEFINER no deben quedar bajo el propietario de tablas si se espera que RLS filtre sus resultados: el dueño normalmente elude las políticas. Estudiar un rol interno NOLOGIN, NOBYPASSRLS y sin pertenencia para app_rv, propietario de funciones de consulta con SELECT estrictamente necesario; las políticas usarían identidad transaccional validada y las relaciones del modelo. No aplicar FORCE ROW LEVEL SECURITY indiscriminadamente. Probar como actor real, incluir propiedad, competencia, datos públicos, contexto ausente, pool reutilizado y denegación de SELECT directo. No se declaran políticas implementadas.
+Decisión aprobada: conservar escrituras mediante procedimientos y aplicar políticas SELECT selectivas a datos privados. El inventario de relaciones y políticas se deriva de las HU y de la competencia o pertenencia; no se habilita RLS globalmente. Las rutinas de lectura SECURITY DEFINER no deben quedar bajo el propietario de tablas si se espera que RLS filtre sus resultados: el dueño normalmente elude las políticas. Estudiar un rol interno NOLOGIN, NOBYPASSRLS y sin pertenencia para app_rv, propietario de funciones de consulta con SELECT estrictamente necesario; las políticas usarían identidad transaccional validada y las relaciones del modelo. No aplicar FORCE ROW LEVEL SECURITY indiscriminadamente. Probar como actor real, incluir propiedad, competencia, datos públicos, contexto ausente, pool reutilizado y denegación de SELECT directo. No se declaran políticas implementadas.
 
 Referencia: [PostgreSQL 17, Row Security Policies](https://www.postgresql.org/docs/17/ddl-rowsecurity.html).
+
+### Criterios de implementación y verificación
+
+- Las funciones de consulta que dependan de RLS deben ejecutarse con un propietario interno distinto de `rv_owner`, sin `BYPASSRLS`, con SELECT mínimo y sin membresía para `app_rv`. La identidad se resuelve desde `app.id_cuenta`, no desde `current_user` dentro de SECURITY DEFINER.
+- Mantener denegado SELECT/INSERT/UPDATE/DELETE directo a los roles de actor. Las rutinas de escritura conservan las comprobaciones explícitas y atómicas. Probar por separado las políticas y los privilegios de ejecución.
+- Si faltan las relaciones de identidad y autorización de una capacidad, su política no se declara implementada. Verificar los casos del catálogo SEC y documentar evidencia RED/GREEN.
