@@ -39,3 +39,7 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 ## Contrato transversal de seguridad
 
 El PR #7 está integrado y el diseño queda adoptado por el equipo. El PR #10 aporta la infraestructura de autenticación y membresías. Pendientes: implementación de sesiones, funciones de identidad, rutinas de autorización y verificación integral del catálogo de seguridad. No se registra una aprobación académica de seguridad sin confirmación.
+
+## Revisión de especificaciones de territorio y patrimonio
+
+30/11/2026: nueve capacidades, 45 historias y 133 criterios de Javier contrastados con el informe; decisiones y asuntos abiertos en sección 8. No equivale a implementación ni aprobación académica.

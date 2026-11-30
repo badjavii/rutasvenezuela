@@ -1045,4 +1045,4 @@ Como visitante quiero ver un nivel de seguridad de cada ruta antes de elegirla, 
 2. El nivel sale del promedio de la seguridad percibida de las evaluaciones de la ruta y de las incidencias en estado activa en sus hitos y en los tramos donde están sus hitos y paradas.
 3. Es verde si el promedio es 4 o más y no hay incidencias activas; rojo si el promedio es menor de 3 o hay alguna incidencia crítica activa; amarillo en los demás casos.
 4. Si la ruta no tiene evaluaciones, el nivel se calcula solo con sus incidencias y el sistema indica que aún no hay valoraciones.
-5. El visitante puede ver las incidencias activas que explican el nivel. Por qué es propia: el enunciado da la seguridad percibida como un dato más de la evaluación. Cruzarla con las incidencias para dar un nivel al visitante no está en ningún módulo de §1.
+5. El visitante puede ver las incidencias activas que explican el nivel.
