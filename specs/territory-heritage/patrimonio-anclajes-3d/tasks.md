@@ -1,6 +1,6 @@
 # Tareas: patrimonio anclajes 3d
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. Existe evidencia parcial de la fase estructural; consultar el registro al final.
 
 ## T-01. Capa de datos
 
@@ -24,3 +24,9 @@ El estado de implementación se registra solo aquí. No existen pruebas ejecutad
 
 - [ ] Ejecutar los casos de aceptación de HU-02, HU-13.1, HU-13.2, HU-13.3, HU-13.4, HU-14.1, HU-14.2, HU-14.3, HU-14.4.
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
+
+## Registro de implementación estructural
+
+Cuatro tablas y cuatro FK; RR-3/78/80/81 en restricciones y RR-15 diferida. Las pruebas verifican existencia, recurso obligatorio, cambio de identificador, eliminación independiente y tamaño. Pendiente ratificar INTEGER explícito para id_recurso, verificar todos los límites de RR-80 y concurrencia; las rutinas y búsqueda trigonométrica no se implementaron.
+
+Evidencia compartida del PR #23: RED estructural `26b5dd7` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432072128)), GREEN estructural `bc8085e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432318768)); RED de participación `60b0fb5` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433062867)) y GREEN `f7f542e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433348429)).

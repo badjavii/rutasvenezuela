@@ -1,6 +1,6 @@
 # Tareas: incidencias gestion
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. Existe evidencia parcial de la fase estructural; consultar el registro al final.
 
 ## T-01. Capa de datos
 
@@ -24,3 +24,9 @@ El estado de implementación se registra solo aquí. No existen pruebas ejecutad
 
 - [ ] Ejecutar los casos de aceptación de HU-19, HU-20, HU-36, HU-37.
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
+
+## Registro de implementación estructural
+
+Siete tablas y ocho FK a relaciones existentes, RR-5/6/7/8 NOT NULL; RR-83/89 (fecha)/93 CHECK. Triggers de RR-18/84/85/89/92 sobre las propias tablas; se probaron RR-18/84 y dominios básicos. Pendientes cuatro aspectos: FK de genera, verifica y cierra hacia actores; RR-86/87/88/90 y RR-91; pruebas específicas de RR-85/89/92, concurrencia y cambios de CONECTA; rutinas y permisos.
+
+Evidencia compartida del PR #23: RED estructural `26b5dd7` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432072128)), GREEN estructural `bc8085e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432318768)); RED de participación `60b0fb5` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433062867)) y GREEN `f7f542e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433348429)).

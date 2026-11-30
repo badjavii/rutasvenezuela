@@ -1,6 +1,6 @@
 # Tareas: evaluaciones publicacion
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. Existe evidencia parcial de la fase estructural; consultar el registro al final.
 
 ## T-01. Capa de datos
 
@@ -24,3 +24,9 @@ El estado de implementación se registra solo aquí. No existen pruebas ejecutad
 
 - [ ] Ejecutar los casos de aceptación de HU-22.
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
+
+## Registro de implementación estructural
+
+Cuatro tablas y seis FK; RR-9/10/11 NOT NULL, RR-94 CHECK. Triggers de RR-19/95–100 al escribir evaluaciones y sus relaciones. Se probaron RR-19/95 y rango de calificación. Pendiente casos específicos RR-96–100, concurrencia y cambios de recorrido histórico, además de rutinas/privilegios.
+
+Evidencia compartida del PR #23: RED estructural `26b5dd7` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432072128)), GREEN estructural `bc8085e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432318768)); RED de participación `60b0fb5` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433062867)) y GREEN `f7f542e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433348429)).

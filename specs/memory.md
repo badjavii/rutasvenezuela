@@ -51,3 +51,9 @@ PR #21: ocho tablas, claves y restricciones simples; RED `36499fb` y GREEN `b914
 ## Iteración de eventos culturales
 
 PR #22: EVENTO, clave compuesta por hito, nombre y fecha; FK hacia HITO con RESTRICT y UPDATE CASCADE. RED `6844d21`, GREEN `d10fb43` en CI PostgreSQL 17. Rutinas, autorización, datos y aplicación pendientes.
+
+## Estructuras restantes de territorio y patrimonio
+
+PR #23: 18 tablas y 21 FK existentes; el módulo de Javier alcanza 30 tablas escritas. Se implementaron verificaciones diferidas en las cuatro capacidades, con pruebas parciales. Evidencia compartida del PR #23: RED estructural `26b5dd7` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432072128)), GREEN estructural `bc8085e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432318768)); RED de participación `60b0fb5` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433062867)) y GREEN `f7f542e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433348429)).
+
+Pendientes: cuatro FK a cuenta/funcionario; RR-86–88/90/91; regresión específica y concurrencia, dependencias entrantes de otros módulos, ratificación de id_recurso, rutinas de negocio, permisos, datos persistentes y aplicación. No equivale a completar las nueve capacidades.
