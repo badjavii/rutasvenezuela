@@ -16,3 +16,4 @@
 \ir tests/guias-contrataciones.sql
 \ir tests/patrimonio-hitos.sql
 \ir tests/patrimonio-eventos.sql
+\ir tests/territorio-patrimonio-estructuras.sql
