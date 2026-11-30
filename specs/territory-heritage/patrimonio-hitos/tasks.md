@@ -1,6 +1,6 @@
 # Tareas: patrimonio hitos
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. RED estructural observado en `36499fb` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46389503653)): la tabla hito no existe. DDL incorporado, pendiente verificar GREEN. Las reglas interrelacionales y rutinas siguen pendientes.
 
 ## T-01. Capa de datos
 
