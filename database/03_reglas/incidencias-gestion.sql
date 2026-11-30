@@ -106,7 +106,7 @@ BEGIN
     END IF;
 
 END;
-$;
+$$;
 
 CREATE FUNCTION tf_incidencia_relaciones() RETURNS trigger
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
