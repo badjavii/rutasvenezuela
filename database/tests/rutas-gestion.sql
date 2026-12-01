@@ -3,13 +3,15 @@
 -- NOT NULL de RR-22 y acciones referenciales (sección 8 de la spec).
 -- Segunda transacción: reglas que se verifican al confirmar (RR-34, RR-35, RR-36,
 -- RR-108, RR-109, RR-110, RR-111) y RR-107.
--- Las claves foráneas hacia hito (patrimonio-hitos, Javier) y visitante
--- (actores-identidades, Valeria), y las referencias entrantes de sobre, sirve,
+-- crea → visitante (actores-identidades) se prueba con los visitantes de
+-- tests/fixtures/visitantes-prueba.sql. La clave hacia hito (patrimonio-hitos,
+-- Javier), y las referencias entrantes de sobre, sirve,
 -- contrata_ruta, transcurre y evalua_ruta, se prueban cuando existan esas tablas.
 
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
+\ir fixtures/visitantes-prueba.sql
 
 DO $$
 DECLARE
@@ -88,6 +90,27 @@ BEGIN
         RAISE EXCEPTION 'Se aceptó el creador de una ruta que no es dinámica';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
+    -- El creador es un visitante registrado.
+    BEGIN
+        INSERT INTO crea VALUES ('Test RG', 'Municipio B', 'Visible privada', 'V-9');
+        RAISE EXCEPTION 'Se aceptó un creador que no es un visitante registrado';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    -- Eliminar visitante, criterio 2: un visitante con rutas propias no se elimina.
+    -- Antes se quita su cuenta, como lo hará la rutina de eliminar.
+    -- PostgreSQL 18 lo reporta como restrict_violation; las versiones anteriores, como foreign_key_violation.
+    BEGIN
+        DELETE FROM cuenta_visitante WHERE cedula_pasaporte = 'V-1';
+        DELETE FROM visitante WHERE cedula_pasaporte = 'V-1';
+        RAISE EXCEPTION 'Se eliminó un visitante con rutas propias';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL;
+    END;
+    -- Cambiar la cédula del visitante llega al creador de sus rutas.
+    UPDATE visitante SET cedula_pasaporte = 'V-1B' WHERE cedula_pasaporte = 'V-1';
+    IF NOT EXISTS (SELECT 1 FROM crea WHERE nombre_ruta = 'Mi ruta' AND cedula_pasaporte = 'V-1B') THEN
+        RAISE EXCEPTION 'El cambio de cédula no llegó al creador de la ruta';
+    END IF;
+    UPDATE visitante SET cedula_pasaporte = 'V-1' WHERE cedula_pasaporte = 'V-1B';
 
     -- HU-17.1, criterio 1: secuencia de hitos (conforma) y paradas (usa) con su orden.
     INSERT INTO conforma (estado_ruta, municipio_ruta, nombre_ruta,
@@ -167,6 +190,7 @@ ROLLBACK;
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
+\ir fixtures/visitantes-prueba.sql
 
 DO $$
 BEGIN

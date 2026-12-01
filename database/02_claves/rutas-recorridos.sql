@@ -39,5 +39,13 @@ ALTER TABLE sobre
     ON DELETE RESTRICT;
 
 -- Pendientes hasta que existan las tablas:
---   realiza (cedula_pasaporte) → visitante (actores-identidades, Valeria)
 --   transita (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) → hito (patrimonio-hitos, Javier)
+
+-- Eliminar visitante (actores-identidades), criterio 2: un visitante con recorridos no se
+-- elimina. Acción por defecto, ON DELETE RESTRICT.
+ALTER TABLE realiza
+    ADD CONSTRAINT fk_realiza_visitante
+    FOREIGN KEY (cedula_pasaporte)
+    REFERENCES visitante (cedula_pasaporte)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;

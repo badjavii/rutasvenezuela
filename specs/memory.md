@@ -36,6 +36,10 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 
 01/12/2026: las 35 funciones de trigger de `03_reglas` (21 de Sebastián y 14 de Javier, 6 de ellas llegadas con el PR #25) pasan a `SECURITY DEFINER` con dueño `rv_owner`. En PostgreSQL 17 y anteriores, un trigger diferido corre al confirmar con el rol activo, que puede ser el de un actor sin `SELECT` sobre las tablas; con RLS vería solo sus filas. `tests/reglas-seguridad.sql` verificó RED (`826d0d8`: `permission denied for table via` y las 29 funciones listadas) y GREEN (`2c9c4a0`); tras integrar #25, la prueba listó sus 6 funciones nuevas y pasó al corregirlas (`268c481`). La profesora aprobó el 30/11/2026 RLS selectivo para las consultas: la arquitectura y las specs lo dicen ya; su diseño sigue pendiente en el [contrato de seguridad](../docs/development/security.md).
 
+## Claves hacia identidades
+
+01/12/2026: con las tablas de identidad integradas en #25, `crea`, `realiza` y `contrata_visitante` → `visitante` y `cuenta_guia` → `cuenta` verificaron RED (`a1035b7`) y GREEN (`3591917`), todas con `ON DELETE RESTRICT` (eliminar visitante, criterio 2). Las pruebas usan visitantes reales con su cuenta (`database/tests/fixtures/visitantes-prueba.sql`), porque RR-61 y RR-62 se verifican al confirmar. Siguen pendientes las claves de movilidad hacia `hito`, `horario` y `ubicacion_geografica`, que ya existen.
+
 ## Aprobación de specs
 
 27/11/2026: Sebastián aprobó sus 8 especificaciones de `mobility-routes`. Sus 33 historias pasan a `ESPECIFICADO_APROBADO` en la [matriz](../docs/requirements/traceability-detailed.csv), y cada spec registra sus decisiones de implementación en la sección 8. Javier y Valeria aprueban las suyas del mismo modo.

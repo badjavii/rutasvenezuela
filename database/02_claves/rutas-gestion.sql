@@ -62,4 +62,12 @@ ALTER TABLE usa
 
 -- Pendientes hasta que existan las tablas:
 --   conforma (estado_hito, municipio_hito, parroquia_hito, nombre_hito) → hito (patrimonio-hitos, Javier)
---   crea (cedula_pasaporte) → visitante (actores-identidades, Valeria)
+
+-- Eliminar visitante (actores-identidades), criterio 2: un visitante con rutas propias no se
+-- elimina. Acción por defecto, ON DELETE RESTRICT.
+ALTER TABLE crea
+    ADD CONSTRAINT fk_crea_visitante
+    FOREIGN KEY (cedula_pasaporte)
+    REFERENCES visitante (cedula_pasaporte)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
