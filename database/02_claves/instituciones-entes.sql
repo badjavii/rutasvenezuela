@@ -27,6 +27,8 @@ ALTER TABLE competencia
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
--- PENDIENTE Valeria: cuenta_ente_publico(id_cuenta) -> cuenta(id_cuenta).
--- Incorporar FK cuando exista CUENTA; no se omite de la entrega final.
+ALTER TABLE cuenta_ente_publico
+    ADD CONSTRAINT fk_cuenta_ente_publico_cuenta
+    FOREIGN KEY (id_cuenta) REFERENCES cuenta (id_cuenta)
+    ON UPDATE CASCADE ON DELETE RESTRICT;
 

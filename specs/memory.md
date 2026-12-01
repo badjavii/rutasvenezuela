@@ -69,3 +69,7 @@ Se contrastaron las 30 relaciones del capítulo 6.1 con las columnas físicas, P
 
 Auditoría del contrato físico completo (30 relaciones y 33 FK disponibles) y regresiones de integración: RED `b01955e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46454917910)), que detectó RR-85 al eliminar CONECTA; GREEN `26f2eab` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46455184644)). La auditoría falló inicialmente por sintaxis de la prueba, corregida antes de observar RED. Los identificadores de actor de los fixtures son temporales, se revierten y se reemplazarán al integrar los actores reales.
 
+
+## 30/11/2026: continuidad de identidades e incidencias
+
+PR #24 registra aprobación académica de RLS selectivo y pg_cron; propone excepción `id_recurso` INTEGER sin IDENTITY para revisión del equipo. PR #25 adelanta 8 relaciones de Valeria, 8 FK propias y las 4 FK faltantes de Javier (37/37 en la rama); completa reglas de incidencia RR-86/87/88/90 y lógica temporal RR-91. Ver evidencias en `tasks.md` de identidades/incidencias. Pruebas independientes READ COMMITTED para RR-13, RR-16, RR-91 verificadas; regresiones ampliadas a RR-100 y RR-85, con corrección de la carrera RR-85. Las ramas aún deben integrarse mediante PR. La incorporación de CUENTA_COMERCIO y de sus triggers de RR-61, las FK propias de Sebastián, la instalación real de pg_cron, las políticas RLS, las rutinas protegidas y las pruebas restantes siguen pendientes. No se afirma despliegue ni aprobación del equipo sobre `id_recurso`.

@@ -89,6 +89,10 @@ BEGIN
         ('proyecta', 'id_recurso', 'recurso_3d', 'id_recurso', 'r'),
         ('evento', 'nombre_estado nombre_municipio nombre_parroquia nombre_hito', 'hito', 'nombre_estado nombre_municipio nombre_parroquia nombre_hito', 'r'),
         ('cuenta_ente_publico', 'rif_institucional', 'ente_publico', 'rif_institucional', 'r'),
+        ('cuenta_ente_publico', 'id_cuenta', 'cuenta', 'id_cuenta', 'r'),
+        ('genera', 'id_cuenta', 'cuenta', 'id_cuenta', 'r'),
+        ('verifica', 'cedula_funcionario', 'funcionario', 'cedula_funcionario', 'r'),
+        ('cierra', 'cedula_funcionario', 'funcionario', 'cedula_funcionario', 'r'),
         ('competencia', 'rif_institucional', 'ente_publico', 'rif_institucional', 'r'),
         ('competencia', 'nombre_estado nombre_municipio', 'municipio', 'nombre_estado nombre_municipio', 'r'),
         ('genera', 'numero_reporte', 'incidencia', 'numero_reporte', 'r'),
@@ -137,4 +141,4 @@ BEGIN
 END;
 $$;
 ROLLBACK;
-\echo 'OK: contrato estructural de 30 relaciones y 33 FK disponibles'
+\echo 'OK: contrato estructural de 30 relaciones y 37 FK'
