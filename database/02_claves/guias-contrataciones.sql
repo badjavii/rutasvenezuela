@@ -100,6 +100,21 @@ ALTER TABLE contrata_ruta
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
--- Pendientes hasta que existan las tablas:
---   cuenta_guia (id_cuenta) → cuenta (actores-identidades, Valeria)
---   contrata_visitante (cedula_pasaporte) → visitante (actores-identidades, Valeria)
+-- RR-23: la cuenta del guía es una cuenta registrada. No se elimina mientras sea
+-- la de un guía: la rutina de eliminar guía quita primero el guía (y con él su
+-- cuenta_guia) y después la cuenta (sección 8). Igual que cuenta_visitante → cuenta.
+ALTER TABLE cuenta_guia
+    ADD CONSTRAINT fk_cuenta_guia_cuenta
+    FOREIGN KEY (id_cuenta)
+    REFERENCES cuenta (id_cuenta)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+-- Eliminar visitante (actores-identidades), criterio 2: un visitante con contrataciones de guía no se
+-- elimina. Acción por defecto, ON DELETE RESTRICT.
+ALTER TABLE contrata_visitante
+    ADD CONSTRAINT fk_contrata_visitante_visitante
+    FOREIGN KEY (cedula_pasaporte)
+    REFERENCES visitante (cedula_pasaporte)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
