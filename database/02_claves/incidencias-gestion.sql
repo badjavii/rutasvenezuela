@@ -62,6 +62,18 @@ ALTER TABLE afecta_tramo
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
--- PENDIENTE Valeria: genera(id_cuenta) -> cuenta(id_cuenta).
--- PENDIENTE Valeria: verifica y cierra(cedula_funcionario) -> funcionario(cedula_funcionario).
+ALTER TABLE genera
+    ADD CONSTRAINT fk_genera_cuenta
+    FOREIGN KEY (id_cuenta) REFERENCES cuenta (id_cuenta)
+    ON UPDATE CASCADE ON DELETE RESTRICT;
+
+ALTER TABLE verifica
+    ADD CONSTRAINT fk_verifica_funcionario
+    FOREIGN KEY (cedula_funcionario) REFERENCES funcionario (cedula_funcionario)
+    ON UPDATE CASCADE ON DELETE RESTRICT;
+
+ALTER TABLE cierra
+    ADD CONSTRAINT fk_cierra_funcionario
+    FOREIGN KEY (cedula_funcionario) REFERENCES funcionario (cedula_funcionario)
+    ON UPDATE CASCADE ON DELETE RESTRICT;
 

@@ -1,14 +1,14 @@
 -- Pruebas de regresión de las interrelaciones entre patrimonio y movilidad.
--- El visitante y la cuenta de los fixtures son identificadores de prueba
--- transitorios: aún no existen las tablas de actores ni sus FK. Al integrarlas,
--- sustituir estos identificadores por cuentas/visitantes reales del fixture.
--- No se crea ninguna tabla de actores ni se persiste ningún dato.
+-- Fixture real de identidad, revertido al terminar.
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
 DECLARE
     v_id INTEGER;
+    v_cuenta INTEGER;
+    v_ente INTEGER;
+    v_func INTEGER;
     v_completo INTEGER;
     v_abandonado INTEGER;
     v_curso INTEGER;
@@ -16,6 +16,17 @@ BEGIN
     INSERT INTO estado VALUES ('Test integracion J');
     INSERT INTO municipio VALUES ('Test integracion J', 'A');
     INSERT INTO parroquia VALUES ('Test integracion J', 'A', 'P');
+    INSERT INTO cuenta (contrasena) VALUES ('hash-fixture') RETURNING id_cuenta INTO v_cuenta;
+    INSERT INTO visitante VALUES ('TEST-J-V','Nombre','Apellido','Venezuela','Español','000','O+','Ninguna');
+    INSERT INTO cuenta_visitante VALUES ('TEST-J-V',v_cuenta);
+    INSERT INTO cuenta (contrasena) VALUES ('hash-fixture') RETURNING id_cuenta INTO v_ente;
+    INSERT INTO ente_publico VALUES ('TEST-J-E','Ente integración J','municipal','Enlace','Decreto');
+    INSERT INTO competencia VALUES ('TEST-J-E','Test integracion J','A');
+    INSERT INTO cuenta_ente_publico VALUES ('TEST-J-E',v_ente);
+    INSERT INTO cuenta (contrasena) VALUES ('hash-fixture') RETURNING id_cuenta INTO v_func;
+    INSERT INTO funcionario VALUES ('TEST-J-F','Funcionario','Cargo');
+    INSERT INTO cuenta_funcionario VALUES ('TEST-J-F',v_func);
+    INSERT INTO pertenece_a VALUES ('TEST-J-F','TEST-J-E');
     INSERT INTO hito VALUES ('Test integracion J', 'A', 'P', 'H1', 'Prueba', true, 'disponible', NULL),
                             ('Test integracion J', 'A', 'P', 'H2', 'Prueba', true, 'disponible', NULL);
     INSERT INTO categoria VALUES ('Cat integracion J');
@@ -55,7 +66,7 @@ BEGIN
     INSERT INTO incidencia (fecha_hora_deteccion, nivel_severidad, narrativa_evento, estado_operativo, fecha_estimada_resolucion)
         VALUES ('2026-11-28 08:00', 'medio', 'Prueba', 'preliminar', '2026-12-01')
         RETURNING numero_reporte INTO v_id;
-    INSERT INTO genera VALUES (v_id, 900001);
+    INSERT INTO genera VALUES (v_id, v_cuenta);
     INSERT INTO afecta_tramo VALUES (v_id, 'Test integracion J', 'A', 'Via', 1),
                                     (v_id, 'Test integracion J', 'A', 'Via', 2);
     SET CONSTRAINTS ALL IMMEDIATE;

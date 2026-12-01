@@ -33,3 +33,9 @@ ALTER ROLE app_rv PASSWORD '…';
 ```
 
 La revisión de GitHub «Base de datos» corre `build.sql` dos veces (para comprobar que se puede repetir) y `test.sql` en un PostgreSQL limpio en cada PR.
+
+## RR-91 y concurrencia
+
+La lógica de vencimiento se prueba sin pg_cron mediante `fn_actualizar_vencimientos(fecha)`. `fn_sincronizar_incidencias()` calcula el día de Venezuela. En un entorno desechable aprobado, tras habilitar pg_cron y comprobar el ejecutor, instalar el job con `psql "$DATABASE_URL" -f database/jobs/incidencias-vencimientos.sql`. El nombre del job es estable; la frecuencia inicial propuesta es un minuto. La regla es periódica, no una garantía de ejecución instantánea; una prórroga concurrente posterior al cálculo se refleja en la siguiente ejecución. Verificar el propietario, las ejecuciones y los errores desde cron.job y cron.job_run_details. El CI estándar no instala pg_cron.
+
+La prueba `tests/concurrencia.py` usa conexiones reales independientes, solo en una instancia desechable de CI (`RV_CONCURRENCY_TEST=1`). Crea fixtures aislados, comprueba el bloqueo y el resultado final, y elimina los fixtures al terminar. No ejecutar sobre la base compartida.

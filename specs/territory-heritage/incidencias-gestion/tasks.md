@@ -6,7 +6,7 @@ El estado de implementación se registra solo aquí. Existe evidencia parcial de
 
 - [x] Crear `incidencia`, `genera`, `afecta_hito`, `afecta_tramo`, `verifica`, `prorroga`, `cierra` en `database/01_tablas/incidencias-gestion.sql`.
 - [x] Agregar las 8 claves foráneas hacia destinos disponibles.
-- [ ] Integrar las tres FK a CUENTA/FUNCIONARIO cuando exista el módulo de actores.
+- [x] Integrar las tres FK a CUENTA/FUNCIONARIO en el PR #25.
 - [ ] Escribir las pruebas SQL de RR-5, RR-6, RR-7, RR-8, RR-18, RR-83, RR-84, RR-85, RR-86, RR-87, RR-88, RR-89, RR-90, RR-91, RR-92, RR-93 y confirmar RED.
 - [ ] Implementar en `database/03_reglas/incidencias-gestion.sql` hasta GREEN y refactorizar.
 - [ ] Otorgar privilegios a `rol_visitante`, `rol_guia`, `rol_ente`, `rol_funcionario` en `database/04_seguridad/incidencias-gestion.sql`.
@@ -33,3 +33,9 @@ Siete tablas creadas y ocho FK verificadas. RR-5/6/7/8 NOT NULL; RR-83/89 (fecha
 Evidencia compartida del PR #23: RED estructural `26b5dd7` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432072128)), GREEN estructural `bc8085e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46432318768)); RED de participación `60b0fb5` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433062867)) y GREEN `f7f542e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46433348429)).
 
 Auditoría del contrato físico completo (30 relaciones y 33 FK disponibles) y regresiones de integración: RED `b01955e` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46454917910)), que detectó RR-85 al eliminar CONECTA; GREEN `26f2eab` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46455184644)). La auditoría falló inicialmente por sintaxis de la prueba, corregida antes de observar RED. Los identificadores de actor de los fixtures son temporales, se revierten y se reemplazarán al integrar los actores reales.
+
+## Avance del PR #25
+
+Las 11 FK de incidencias están implementadas en la rama del PR. RR-86/87/88 se comprueban con identidades reales; RR-90 valida competencia institucional del funcionario de cierre. RR-91 se implementa en `fn_actualizar_vencimientos(fecha)` y `fn_sincronizar_incidencias()` con fecha de Venezuela. El job está en `database/jobs/incidencias-vencimientos.sql`; no se ha instalado en Supabase ni se ha probado pg_cron real. Se propone ejecución cada minuto, con latencia y recuperación ante fallas por verificar. La aprobación académica del mecanismo se registra en PR #24.
+
+RED `db18b8a` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46460383791)): RR-86 permitía un ente generador. El primer intento GREEN `b33d869` falló por delimitador SQL; corregido en `2a8f0ee` ([CI GREEN](https://github.com/badjavii/rutasvenezuela/actions/runs/46460852539)). `631dacc` pasó SQL y concurrencia RR-13/16/91 ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46461060540)). `75ce667` reprodujo la carrera RR-85 ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46461401706)); también detectó un nombre de columna erróneo en la limpieza del fixture. Se incorporó bloqueo común de los tramos (`43f611e`) y se corrigió la limpieza; la verificación final queda en el PR. No se afirma cobertura exhaustiva de concurrencia ni de los demás niveles de aislamiento.
