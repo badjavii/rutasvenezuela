@@ -9,7 +9,7 @@ Tres capas y dos tecnologías: Next.js para la capa de presentación y la capa d
 | PostgreSQL como SGBDR OLTP | Confirmada verbalmente | Aprobación presencial de la profesora |
 | Modelo relacional de primera entrega | Validado, sin cambios solicitados | Aclaración del equipo tras la devolución calificada con 17,3/20 |
 | Observaciones de ERE | Mejoras conceptuales, sin rediseño obligatorio del relacional | Técnicas alternativas y oportunidades de generalización, legibilidad y extensibilidad |
-| Supabase para alojar PostgreSQL | Confirmada verbalmente | Se usa solo como PostgreSQL: sin Supabase Auth, sin su API automática y sin RLS |
+| Supabase para alojar PostgreSQL | Confirmada verbalmente | Se usa solo como PostgreSQL: sin Supabase Auth ni API automática; RLS selectivo para consultas aprobado el 30/11/2026 |
 | Reglas de negocio en el gestor | Confirmada | Restricciones, triggers, funciones y procedimientos en PL/pgSQL |
 | Arquitectura web de tres capas | Confirmada | Recomendación presencial de la profesora |
 | Next.js (presentación y aplicación) | Adoptada | Propuesta de arquitectura de la segunda entrega |
@@ -74,3 +74,7 @@ Ver [contratos técnicos por capa](development/layer-contracts.md), [convencione
 ## Fechas
 
 **8 de diciembre de 2026:** entrega y comienzo de defensas. **17 de diciembre de 2026:** segundo examen. El repositorio debe exhibir historial progresivo real de los tres autores.
+
+### Automatización temporal
+
+La profesora autorizó por correo el 30/11/2026 el uso de una función PL/pgSQL ejecutada periódicamente mediante pg_cron para reglas temporales (RR-91). Se conserva la lógica en PostgreSQL. La instalación y programación se gestionan por separado del build destructivo y se verifican en un entorno desechable; no se presupone que la extensión esté instalada.

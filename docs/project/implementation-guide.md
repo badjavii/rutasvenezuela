@@ -13,7 +13,7 @@ Navegador ──► Next.js ─────────────────�
 
 - **Presentación (`web/app`, `web/components`):** las 21 vistas de la primera entrega. Solo muestran datos y formularios.
 - **Aplicación (`web/server`):** una server action por operación. Lee la sesión, abre una transacción, cambia al rol del actor (`SET LOCAL ROLE`), llama a una función o procedimiento del gestor y devuelve el resultado o el error.
-- **Datos (`database/`):** PostgreSQL decide todo lo que es regla: integridad, reglas relacionales (RR), triggers y permisos. Supabase se usa solo como PostgreSQL alojado, sin Auth ni API automática; RLS para consultas se encuentra en evaluación.
+- **Datos (`database/`):** PostgreSQL decide todo lo que es regla: integridad, reglas relacionales (RR), triggers y permisos. Supabase se usa solo como PostgreSQL alojado, sin Auth ni API automática; RLS selectivo para consultas y pg_cron para RR-91 fueron aprobados por correo el 30/11; su implementación se verifica por separado.
 
 La razón de fondo: el proyecto se evalúa sobre el gestor, así que las reglas y la seguridad viven en la base y no en TypeScript. Detalle en [arquitectura](../architecture.md) y [contratos por capa](../development/layer-contracts.md).
 
@@ -28,7 +28,7 @@ La razón de fondo: el proyecto se evalúa sobre el gestor, así que las reglas 
 | Primeras tablas: catálogo territorial | En `develop` (PR #9). Es el ejemplo a seguir | `database/01_tablas/territorio-catalogo.sql` |
 | Movilidad: vías, tramos, paradas, rutas, recorridos, guías y contrataciones | En `develop` (PR #14 a #19); referencias externas, rutinas y permisos pendientes | [Memoria de especificaciones](../../specs/memory.md) |
 | Convenciones de TypeScript y Next.js | En `develop` (PR #8), con ajustes anotados en su revisión para cuando se cree `web/` | [Guía de TypeScript](../development/typescript-style-guide.md) |
-| Contrato de seguridad (identidad, propiedad, competencia, 23 casos) | Adoptado por el equipo y validado por la profesora (30/11); RLS de lectura recomendado | [Contrato de seguridad](../development/security.md) |
+| Contrato de seguridad (identidad, propiedad, competencia, 23 casos) | Adoptado por el equipo y validado por la profesora (30/11); RLS selectivo de lectura aprobado; implementación pendiente | [Contrato de seguridad](../development/security.md) |
 | Proyecto Next.js en `web/` | Sin crear | [web/README.md](../../web/README.md) |
 | Proyecto de Supabase y `.env` | Sin crear | — |
 

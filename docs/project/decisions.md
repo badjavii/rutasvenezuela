@@ -8,10 +8,11 @@ Este registro recoge decisiones vigentes y asuntos abiertos. No sustituye al [in
 | Supabase | Confirmado | Alojamiento del gestor |
 | Arquitectura web de tres capas | Confirmado | Presentación → aplicación → base de datos |
 | Next.js | Adoptado (24/11/2026) | Capa de presentación y capa de aplicación |
-| Supabase solo como PostgreSQL | Adoptado (24/11/2026) | Sin Supabase Auth ni API automática; RLS selectivo para consultas en evaluación |
+| Supabase solo como PostgreSQL | Adoptado (24/11/2026) | Sin Supabase Auth ni API automática; RLS selectivo para consultas aprobado el 30/11/2026 |
 | Autorización con roles de PostgreSQL | Adoptado (24/11/2026) | Un rol por actor, `GRANT`/`REVOKE` y `SET LOCAL ROLE` |
-| Contrato transversal de seguridad | Adoptado por el equipo; PR #7 integrado | [Identidad, propiedad, competencia y sesiones](../development/security.md); mecanismos confirmados por correo el 30/11/2026; RLS para consultas recomendado |
-| RLS para consultas | Recomendación académica; diseño pendiente | Evaluar políticas SELECT y propietario efectivo de rutinas sin modificar el modelo |
+| Contrato transversal de seguridad | Adoptado por el equipo; PR #7 integrado | [Identidad, propiedad, competencia y sesiones](../development/security.md); mecanismos confirmados por correo el 30/11/2026; RLS selectivo aprobado |
+| RLS para consultas | Aprobado por correo de la profesora (30/11/2026); implementación pendiente | Políticas SELECT selectivas, sin acceso directo de actores; escrituras autorizadas por rutinas |
+| pg_cron | Aprobado por correo de la profesora (30/11/2026); implementación pendiente | RR-91: función PL/pgSQL y ejecución periódica dentro del gestor; verificar extensión y permisos antes de habilitar |
 | Infraestructura de autenticación | Integrada (PR #10) | `rol_autenticacion`, membresías y `pgcrypto` en `extensions` |
 | Tipos SQL y acciones referenciales | Vigentes (PR #12) | [Convenciones de base de datos](../development/database-conventions.md) |
 | Legibilidad TypeScript | Integrada (PR #8) | [Guía de estilo](../development/typescript-style-guide.md) |
