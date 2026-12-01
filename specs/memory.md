@@ -32,6 +32,10 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 
 28/11/2026: tablas, claves y reglas de guias-contrataciones (RR-23 a RR-26, RR-37 a RR-43, RR-116, RR-117 y RR-118) verificaron RED (`d4d9fcc`) y GREEN (`35b8c57`) en PostgreSQL 18. RR-117 se verifica al adscribir y al quitar la zona de una ruta adscrita; RR-118, solo al contratar, para que quitar la adscripción (HU-28, criterio 3) no invalide las contrataciones ya hechas (sección 8). Pendiente: claves hacia `cuenta` y `visitante`, rutinas y permisos.
 
+## Reglas y privilegios del actor
+
+01/12/2026: las 29 funciones de trigger de `03_reglas` (21 de Sebastián y 8 de Javier) pasan a `SECURITY DEFINER` con dueño `rv_owner`. En PostgreSQL 17 y anteriores, un trigger diferido corre al confirmar con el rol activo, que puede ser el de un actor sin `SELECT` sobre las tablas; con RLS vería solo sus filas. `tests/reglas-seguridad.sql` verificó RED (`826d0d8`: `permission denied for table via` y las 29 funciones listadas) y GREEN (`2c9c4a0`). La profesora recomendó el 30/11/2026 RLS nativo para las consultas: la arquitectura y las specs lo dicen ya; su diseño sigue pendiente en el [contrato de seguridad](../docs/development/security.md).
+
 ## Aprobación de specs
 
 27/11/2026: Sebastián aprobó sus 8 especificaciones de `mobility-routes`. Sus 33 historias pasan a `ESPECIFICADO_APROBADO` en la [matriz](../docs/requirements/traceability-detailed.csv), y cada spec registra sus decisiones de implementación en la sección 8. Javier y Valeria aprueban las suyas del mismo modo.

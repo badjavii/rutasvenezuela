@@ -9,7 +9,7 @@ Tres capas y dos tecnologías: Next.js para la capa de presentación y la capa d
 | PostgreSQL como SGBDR OLTP | Confirmada verbalmente | Aprobación presencial de la profesora |
 | Modelo relacional de primera entrega | Validado, sin cambios solicitados | Aclaración del equipo tras la devolución calificada con 17,3/20 |
 | Observaciones de ERE | Mejoras conceptuales, sin rediseño obligatorio del relacional | Técnicas alternativas y oportunidades de generalización, legibilidad y extensibilidad |
-| Supabase para alojar PostgreSQL | Confirmada verbalmente | Se usa solo como PostgreSQL: sin Supabase Auth, sin su API automática y sin RLS |
+| Supabase para alojar PostgreSQL | Confirmada verbalmente | Se usa solo como PostgreSQL: sin Supabase Auth ni su API automática. RLS nativo de PostgreSQL para las consultas, recomendado por la profesora el 30/11/2026 ([contrato de seguridad](development/security.md)) |
 | Reglas de negocio en el gestor | Confirmada | Restricciones, triggers, funciones y procedimientos en PL/pgSQL |
 | Arquitectura web de tres capas | Confirmada | Recomendación presencial de la profesora |
 | Next.js (presentación y aplicación) | Adoptada | Propuesta de arquitectura de la segunda entrega |
