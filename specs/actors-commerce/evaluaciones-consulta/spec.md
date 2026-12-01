@@ -49,3 +49,10 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Definir qué tablas de otras capacidades lee cada consulta o reporte.
+
+## 8. Decisiones de implementación
+
+Aprobada por Valeria Loreto el 01/12/2026. No agrega reglas al modelo relacional: concreta la aplicación de los criterios del informe y las [convenciones de base de datos](../../../docs/development/database-conventions.md).
+
+- Tablas consultadas en modo solo lectura (`HU-06`): `evaluacion_experiencia`, `evalua_ruta`, `respaldada_por`, `recorrido`, `realiza`, `visitante`, `ruta_turistica` y `ruta_dinamica` (respetando visibilidad pública o autoría del visitante en rutas dinámicas).
+- La consulta devuelve calificación, índice de seguridad, fecha de emisión, opinión textual, marca `recorrido_verificado` y datos del visitante evaluador; conserva múltiples evaluaciones de un mismo visitante cuando corresponden a recorridos distintos.

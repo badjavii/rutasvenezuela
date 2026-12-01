@@ -134,3 +134,12 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Acordar con Javier y Sebastián los datos de prueba de las tablas referidas.
+
+## 8. Decisiones de implementación
+
+Aprobada por Valeria Loreto el 01/12/2026. No agrega reglas al modelo relacional: concreta la aplicación de las RR, los criterios del informe y las [convenciones de base de datos](../../../docs/development/database-conventions.md).
+
+- `experiencia_turistica` usa `(titulo, fecha_activacion)` como clave primaria, `codigo_promocional` opcional (`NULL` permitido), `fecha_vencimiento > fecha_activacion` y `cupo_maximo >= 1` (RR-122), y `precio_total > 0` con `porcentaje_descuento BETWEEN 0 AND 100` (RR-123).
+- Se verifican al confirmar (`DEFERRABLE INITIALLY DEFERRED`, `SECURITY DEFINER`, dueño `rv_owner`): RR-69 (`promueve`), RR-70 (`dirige`), RR-71 (`transcurre`), RR-124 (al menos un `incluye` o `incluye_comercio`), RR-125 (todo hito de `incluye` forma parte de `conforma` en la ruta de `transcurre`) y RR-126 (la ruta de `transcurre` es fija o dinámica pública).
+- Claves foráneas: `promueve`, `dirige`, `transcurre`, `incluye` e `incluye_comercio` hacia `experiencia_turistica` usan `ON UPDATE CASCADE ON DELETE CASCADE` (HU-18.4, criterio 2); `ampara → experiencia_turistica` en `credenciales-gestion` y las referencias hacia `comercio`, `guia`, `ruta_turistica` e `hito` usan `ON UPDATE CASCADE ON DELETE RESTRICT` (HU-18.4, criterio 3; HU-17.4, criterio 2; HU-25.4, criterio 3).
+- Autorización por registro (`HU-18.3`, `HU-18.4`): solo el comercio que promueve la experiencia (`fn_comercio_actual()`) o el guía que la dirige (`fn_guia_actual()`) puede modificarla o eliminarla. `HU-32` lista experiencias donde la fecha actual (`CURRENT_DATE`) está entre `fecha_activacion` y `fecha_vencimiento`.

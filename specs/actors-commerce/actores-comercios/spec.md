@@ -110,3 +110,12 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Acordar con Javier los datos de prueba de las tablas referidas.
+
+## 8. Decisiones de implementación
+
+Aprobada por Valeria Loreto el 01/12/2026. No agrega reglas al modelo relacional: concreta la aplicación de las RR, los criterios del informe y las [convenciones de base de datos](../../../docs/development/database-conventions.md).
+
+- `comercio` usa `rif_juridico` como clave primaria, `razon_social` con unicidad (`uq_comercio_razon_social`, RR-60), `categoria_comercial` en `'gastronómico'`, `'sanitario'` o `'alquiler de equipos'` y `aforo > 0` (RR-121).
+- `RR-63` (cuenta), `RR-66` (ubicación) y `RR-67` (al menos un horario en `disponible`) se verifican con triggers diferidos (`DEFERRABLE INITIALLY DEFERRED`, `SECURITY DEFINER`, dueño `rv_owner`), además de registrar `cuenta_comercio` en RR-61.
+- `RR-119`: dos horarios de `disponible` para el mismo comercio y día de la semana no se solapan; se permite que uno inicie exactamente a la hora de cierre del otro (`<=`).
+- Claves foráneas: `cuenta_comercio`, `ubicado` y `disponible` hacia `comercio` usan `ON UPDATE CASCADE ON DELETE CASCADE` (HU-30.4, criterio 1), mientras que `cuenta_comercio → cuenta`, `ubicado → ubicacion_geografica` y `disponible → horario` usan `ON UPDATE CASCADE ON DELETE RESTRICT`. Las tablas que bloquean el borrado de un comercio con historial o servicios (`promueve`, `incluye_comercio`, `reserva_comercio`) usan `ON DELETE RESTRICT` (HU-30.4, criterio 2). Al eliminar un comercio sin dependencias, la rutina elimina también su fila de `cuenta`.

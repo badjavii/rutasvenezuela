@@ -45,3 +45,11 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Definir qué tablas de otras capacidades lee cada consulta o reporte.
+
+## 8. Decisiones de implementación
+
+Aprobada por Valeria Loreto el 01/12/2026. No agrega reglas al modelo relacional: concreta la aplicación de los criterios del informe y las [convenciones de base de datos](../../../docs/development/database-conventions.md).
+
+- Tablas consultadas en modo solo lectura (`RP-2`): `experiencia_turistica`, `promueve`, `dirige`, `transcurre`, `ampara`, `credencial_digital`, `comercio` y `guia`.
+- Alcance por actor: la rutina filtra estrictamente por `fn_comercio_actual()` cuando actúa `rol_comercio` o por `fn_guia_actual()` cuando actúa `rol_guia`.
+- Cálculo de métricas (criterio 3 del informe y definición de salida de V20): reporta `cupo_maximo`, días restantes hasta `fecha_vencimiento` (negativos o vencidos si ya expiró), conteo de credenciales amparadas por estado (`emitido`, `canjeado`, `cancelado`, `vencido`) y suma de `monto_abonado` excluyendo las credenciales en estado `'cancelado'`.

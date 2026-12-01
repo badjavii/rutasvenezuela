@@ -135,3 +135,12 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 
 - Al escribir la prueba SQL de cada historia, indicar qué RR de la sección 3 cubre.
 - Acordar con Javier los datos de prueba de las tablas referidas.
+
+## 8. Decisiones de implementación
+
+Aprobada por Valeria Loreto el 01/12/2026. No agrega reglas al modelo relacional: concreta la aplicación de las RR, los criterios del informe y las [convenciones de base de datos](../../../docs/development/database-conventions.md).
+
+- `credencial_digital` usa `codigo_credencial` como clave primaria, `estado_credencial IN ('emitido', 'canjeado', 'cancelado', 'vencido')`, `monto_abonado >= 0` y `cantidad_beneficiarios >= 1` (RR-127).
+- Se verifican al confirmar (`DEFERRABLE INITIALLY DEFERRED`, `SECURITY DEFINER`, dueño `rv_owner`): RR-72 (`adquiere`), RR-73 (`valida`), RR-128 (exactamente una fila entre `reserva_hito` y `reserva_comercio`), RR-129 (cuenta validadora en `cuenta_comercio` o `cuenta_guia`), RR-130 (si reserva comercio y valida cuenta de comercio, corresponde al mismo `rif_juridico`), RR-133 (si tiene `ampara`, el hito o comercio reservado está en `incluye` o `incluye_comercio` de esa experiencia) y RR-134 (si tiene `ampara`, `cantidad_beneficiarios <= cupo_maximo` y `fecha_hora_programada::date` entre `fecha_activacion` y `fecha_vencimiento`).
+- Reglas temporales y de transición (RR-131, RR-132 y sección 5.11 del informe): toda credencial nace en `'emitido'` con `fecha_hora_programada` dentro de un horario válido de `disponible` o `abre` (salvo hito con `libre_acceso = true`); solo puede cambiar mientras está en `'emitido'` hacia `'canjeado'`, `'cancelado'` o `'vencido'`. El canje (`HU-27`) solo lo ejecuta la cuenta asociada en `valida` cuando la credencial está en `'emitido'` y dentro de la fecha/horario autorizado; la cancelación (`HU-23.3`) solo la ejecuta el visitante de `adquiere` antes de `fecha_hora_programada`.
+- Claves foráneas: todas hacia `credencial_digital`, `visitante`, `experiencia_turistica`, `hito`, `comercio` y `cuenta` usan `ON UPDATE CASCADE ON DELETE RESTRICT`.

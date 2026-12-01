@@ -160,3 +160,12 @@ Cambiar el modelo relacional o agregar reglas sin fuente. Crear o alterar tablas
 - Acordar con Javier los datos de prueba de las tablas referidas.
 - Inicio de sesión: `CUENTA` guarda `idCuenta` y `contrasena`, y el identificador de cada actor (cédula o pasaporte, RIF, registro del guía) está en su relación, enlazada por `CUENTA_<ACTOR>`. Falta decidir cómo sabe el sistema en qué relación buscar el identificador que escribe el actor (HU-08, criterio 1).
 - Persona con varios roles (HU-08, criterio 3): cómo elige el rol de la interacción al iniciar sesión.
+
+## 8. Decisiones de implementación
+
+Aprobada por Valeria Loreto el 01/12/2026 junto con las especificaciones de `actors-commerce`. No agrega reglas al modelo relacional: concreta la aplicación de las RR, los criterios del informe y las [convenciones de base de datos](../../../docs/development/database-conventions.md).
+
+- Se ratifican las ocho tablas adelantadas en el PR #25 (`cuenta`, `visitante`, `cuenta_visitante`, `funcionario`, `cuenta_funcionario`, `pertenece_a`, `administrador`, `cuenta_administrador`) y sus ocho claves foráneas con `ON UPDATE CASCADE ON DELETE RESTRICT`.
+- RR-61 se completa instalando el trigger diferido `tg_cuenta_comercio_actor_unico` sobre `cuenta_comercio` al integrar `actores-comercios`.
+- Inicio de sesión (`HU-08`, vista V01): el actor elige el tipo de identificador (`cédula o pasaporte` de visitante, `RIF` de comercio o institución, `RTN y código de licencia` de guía, o `cédula` de funcionario o administrador) e introduce su contraseña; la rutina `fn_iniciar_sesion` bajo `rol_autenticacion` verifica el hash con `extensions.crypt` y devuelve el `id_cuenta` y el rol correspondiente. Si una persona posee varios roles, actúa con el rol asociado a la credencial elegida en la interacción.
+- Eliminación (`HU-09.4`, `HU-26.4`): las referencias externas desde `crea`, `realiza`, `contrata_visitante`, `adquiere`, `verifica` y `cierra` usan `ON DELETE RESTRICT`. Cuando no existen dependencias, la rutina de eliminación borra en la misma transacción la asociación de cuenta, el registro del actor (`visitante` o `funcionario`, más `pertenece_a`) y su fila en `cuenta` para preservar RR-61.

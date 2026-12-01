@@ -46,7 +46,7 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 
 ## Aprobación de specs
 
-27/11/2026: Sebastián aprobó sus 8 especificaciones de `mobility-routes`. Sus 33 historias pasan a `ESPECIFICADO_APROBADO` en la [matriz](../docs/requirements/traceability-detailed.csv), y cada spec registra sus decisiones de implementación en la sección 8. Javier y Valeria aprueban las suyas del mismo modo.
+27/11/2026: Sebastián aprobó sus 8 especificaciones de `mobility-routes`. Sus 33 historias pasan a `ESPECIFICADO_APROBADO` en la [matriz](../docs/requirements/traceability-detailed.csv), y cada spec registra sus decisiones de implementación en la sección 8. Javier aprobó las suyas el 30/11/2026 (PR #20) y Valeria aprobó sus 6 especificaciones de `actors-commerce` (25 historias) el 01/12/2026.
 
 ## Contrato transversal de seguridad
 
