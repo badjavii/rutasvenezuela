@@ -53,7 +53,29 @@ ALTER TABLE esta_en
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
--- Pendientes hasta que patrimonio-hitos (Javier) cree sus tablas:
---   se_localiza (latitud, longitud, elevacion) → ubicacion_geografica
---   funciona (dia_semana, hora_apertura, hora_cierre) → horario
---   cercana (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) → hito
+-- La ubicación y los horarios son los catálogos compartidos de patrimonio-hitos: una
+-- ubicación o un horario en uso por una parada no se eliminan. Acción por defecto,
+-- ON DELETE RESTRICT, como registra y abre en patrimonio-hitos.
+ALTER TABLE se_localiza
+    ADD CONSTRAINT fk_se_localiza_ubicacion_geografica
+    FOREIGN KEY (latitud, longitud, elevacion)
+    REFERENCES ubicacion_geografica (latitud, longitud, elevacion)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+ALTER TABLE funciona
+    ADD CONSTRAINT fk_funciona_horario
+    FOREIGN KEY (dia_semana, hora_apertura, hora_cierre)
+    REFERENCES horario (dia_semana, hora_apertura, hora_cierre)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
+
+-- Eliminar hito (patrimonio-hitos), criterio 1: un hito que no forma parte de rutas
+-- ni tiene anclajes, eventos, evaluaciones o incidencias se elimina, aunque tenga
+-- paradas cercanas; deja de ser cercano a ellas.
+ALTER TABLE cercana
+    ADD CONSTRAINT fk_cercana_hito
+    FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE;

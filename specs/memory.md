@@ -40,6 +40,10 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 
 01/12/2026: con las tablas de identidad integradas en #25, `crea`, `realiza` y `contrata_visitante` → `visitante` y `cuenta_guia` → `cuenta` verificaron RED (`a1035b7`) y GREEN (`3591917`), todas con `ON DELETE RESTRICT` (eliminar visitante, criterio 2). Las pruebas usan visitantes reales con su cuenta (`database/tests/fixtures/visitantes-prueba.sql`), porque RR-61 y RR-62 se verifican al confirmar. Siguen pendientes las claves de movilidad hacia `hito`, `horario` y `ubicacion_geografica`, que ya existen.
 
+## Claves hacia patrimonio-hitos
+
+01/12/2026: `conforma`, `transita` y `cercana` → `hito`, `se_localiza` → `ubicacion_geografica` y `funciona` → `horario` verificaron RED (`df5a7f1`) y GREEN (`324d86c`); los 10 mutantes (quitar cada clave o invertir su `ON DELETE`) mueren. `conforma` va con `RESTRICT` (Eliminar hito, criterio 2); `transita` y `cercana` con `CASCADE`, porque el criterio 1 elimina el hito sin contar recorridos ni paradas cercanas (Javier debe confirmarlo para `transita`, que borra pasos del historial). Las pruebas usan hitos completos de `database/tests/fixtures/hitos-prueba.sql`. Renombrar un municipio con rutas se prueba en `database/tests/renombrar-municipio.sql` con datos confirmados: con filas creadas en la misma transacción, PostgreSQL revisa `fk_conforma_hito` entre los dos caminos de la cascada y la rechaza; con datos confirmados no ocurre (comprobado en PostgreSQL 18).
+
 ## Aprobación de specs
 
 27/11/2026: Sebastián aprobó sus 8 especificaciones de `mobility-routes`. Sus 33 historias pasan a `ESPECIFICADO_APROBADO` en la [matriz](../docs/requirements/traceability-detailed.csv), y cada spec registra sus decisiones de implementación en la sección 8. Javier y Valeria aprueban las suyas del mismo modo.

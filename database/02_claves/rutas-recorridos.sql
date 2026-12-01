@@ -38,8 +38,16 @@ ALTER TABLE sobre
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
--- Pendientes hasta que existan las tablas:
---   transita (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) → hito (patrimonio-hitos, Javier)
+-- Eliminar hito (patrimonio-hitos), criterio 1: un hito que ya no forma parte de
+-- rutas ni tiene anclajes, eventos, evaluaciones o incidencias se elimina; la HU no
+-- cuenta los recorridos entre lo que lo impide, así que sus pasos se eliminan con él.
+-- Mientras el hito esté en una ruta, fk_conforma_hito impide eliminarlo.
+ALTER TABLE transita
+    ADD CONSTRAINT fk_transita_hito
+    FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE;
 
 -- Eliminar visitante (actores-identidades), criterio 2: un visitante con recorridos no se
 -- elimina. Acción por defecto, ON DELETE RESTRICT.

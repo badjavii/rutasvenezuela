@@ -6,13 +6,15 @@
 -- se escribe el recorrido (iniciarlo, registrar un paso, terminarlo), no cuando la
 -- ruta cambia después ni cuando un renombre llega por ON UPDATE CASCADE.
 -- realiza → visitante (actores-identidades) se prueba con los visitantes de
--- tests/fixtures/visitantes-prueba.sql. La clave hacia hito (patrimonio-hitos,
--- Javier), y desde respaldada_por (Javier), se prueban cuando existan esas tablas.
+-- tests/fixtures/visitantes-prueba.sql, y transita → hito (patrimonio-hitos), con los
+-- de tests/fixtures/hitos-prueba.sql. La clave desde respaldada_por se prueba en
+-- su capacidad.
 
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql
+\ir fixtures/hitos-prueba.sql
 
 DO $$
 DECLARE
@@ -21,6 +23,7 @@ DECLARE
 BEGIN
     INSERT INTO estado VALUES ('Test RC');
     INSERT INTO municipio VALUES ('Test RC', 'Municipio A');
+    PERFORM pg_temp.crear_hitos('Test RC', 'Municipio A', 'Parroquia A', 'Hito 1', 'Hito 2');
     INSERT INTO ruta_turistica VALUES ('Test RC', 'Municipio A', 'Ruta', 60, '08:00', 'baja');
     INSERT INTO ruta_fija VALUES ('Test RC', 'Municipio A', 'Ruta');
     INSERT INTO conforma VALUES ('Test RC', 'Municipio A', 'Ruta', 'Test RC', 'Municipio A', 'Parroquia A', 'Hito 1', 1),
@@ -130,6 +133,32 @@ BEGIN
 
     -- HU-21, criterio 3: los pasos por los hitos, cada uno con su fecha y hora.
     INSERT INTO transita VALUES (v_id, 'Test RC', 'Municipio A', 'Parroquia A', 'Hito 1', '2026-11-28 08:30');
+    -- El paso es por un hito registrado.
+    BEGIN
+        INSERT INTO transita VALUES (v_id, 'Test RC', 'Municipio A', 'Parroquia A', 'No existe', '2026-11-28 08:35');
+        RAISE EXCEPTION 'Se aceptó un paso por un hito inexistente';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    -- Modificar hito (HU-10.3): renombrar el hito llega a sus pasos (y a la ruta).
+    UPDATE hito SET nombre_hito = 'Hito 1 corregido' WHERE nombre_estado = 'Test RC' AND nombre_hito = 'Hito 1';
+    IF NOT EXISTS (SELECT 1 FROM transita WHERE id_recorrido = v_id AND nombre_hito = 'Hito 1 corregido') THEN
+        RAISE EXCEPTION 'El cambio de nombre del hito no llegó a los pasos del recorrido';
+    END IF;
+    UPDATE hito SET nombre_hito = 'Hito 1' WHERE nombre_estado = 'Test RC' AND nombre_hito = 'Hito 1 corregido';
+    -- Eliminar hito, criterio 1: un hito que ya no está en ninguna ruta se elimina
+    -- aunque tenga pasos registrados (la HU no lista los recorridos entre lo que lo
+    -- impide), y sus pasos se eliminan con él. Antes se quitan su categoría y su
+    -- ubicación, como lo hará la rutina de eliminar.
+    PERFORM pg_temp.crear_hitos('Test RC', 'Municipio A', 'Parroquia A', 'Hito retirado');
+    INSERT INTO conforma VALUES ('Test RC', 'Municipio A', 'Ruta', 'Test RC', 'Municipio A', 'Parroquia A', 'Hito retirado', 3);
+    INSERT INTO transita VALUES (v_id, 'Test RC', 'Municipio A', 'Parroquia A', 'Hito retirado', '2026-11-28 08:32');
+    DELETE FROM conforma WHERE estado_hito = 'Test RC' AND nombre_hito = 'Hito retirado';
+    DELETE FROM clasifica WHERE nombre_estado = 'Test RC' AND nombre_hito = 'Hito retirado';
+    DELETE FROM registra WHERE nombre_estado = 'Test RC' AND nombre_hito = 'Hito retirado';
+    DELETE FROM hito WHERE nombre_estado = 'Test RC' AND nombre_hito = 'Hito retirado';
+    IF EXISTS (SELECT 1 FROM transita WHERE nombre_hito = 'Hito retirado') THEN
+        RAISE EXCEPTION 'Eliminar un hito no eliminó sus pasos';
+    END IF;
     BEGIN
         INSERT INTO transita VALUES (v_id, 'Test RC', 'Municipio A', 'Parroquia A', 'Hito 1', '2026-11-28 08:40');
         RAISE EXCEPTION 'Se aceptó el mismo hito dos veces en un recorrido';
@@ -170,6 +199,7 @@ BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql
+\ir fixtures/hitos-prueba.sql
 
 DO $$
 DECLARE
@@ -180,6 +210,7 @@ DECLARE
 BEGIN
     INSERT INTO estado VALUES ('Test RD');
     INSERT INTO municipio VALUES ('Test RD', 'Municipio A');
+    PERFORM pg_temp.crear_hitos('Test RD', 'Municipio A', 'Parroquia A', 'Hito 1', 'Hito 2', 'Hito 5', 'Hito 9');
     INSERT INTO ruta_turistica VALUES ('Test RD', 'Municipio A', 'Fija', 60, '08:00', 'baja'),
                                       ('Test RD', 'Municipio A', 'Privada', NULL, NULL, NULL),
                                       ('Test RD', 'Municipio A', 'Pública', NULL, NULL, NULL);
@@ -328,11 +359,10 @@ BEGIN
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
 
-    -- HU-10.3: renombrar un hito llega por ON UPDATE CASCADE a transita y a conforma
-    -- (claves hacia hito pendientes, Javier; aquí se hace a mano), en pasos distintos.
-    -- No es un paso nuevo: RR-114 no lo revisa, y RR-115 lo ve consistente al confirmar.
-    UPDATE transita SET nombre_hito = 'Hito 1 renombrado' WHERE nombre_estado = 'Test RD' AND nombre_hito = 'Hito 1';
-    UPDATE conforma SET nombre_hito = 'Hito 1 renombrado' WHERE estado_hito = 'Test RD' AND nombre_hito = 'Hito 1';
+    -- HU-10.3: renombrar un hito llega por ON UPDATE CASCADE a transita y a conforma,
+    -- en pasos distintos. No es un paso nuevo: RR-114 no lo revisa, y RR-115 lo ve
+    -- consistente al confirmar.
+    UPDATE hito SET nombre_hito = 'Hito 1 renombrado' WHERE nombre_estado = 'Test RD' AND nombre_hito = 'Hito 1';
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
 

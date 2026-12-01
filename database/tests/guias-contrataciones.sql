@@ -271,6 +271,7 @@ BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql
+\ir fixtures/hitos-prueba.sql
 
 DO $$
 DECLARE
@@ -278,6 +279,8 @@ DECLARE
 BEGIN
     INSERT INTO estado VALUES ('Test GR');
     INSERT INTO municipio VALUES ('Test GR', 'Municipio A'), ('Test GR', 'Municipio B');
+    PERFORM pg_temp.crear_hitos('Test GR', 'Municipio A', 'Parroquia A', 'Hito 1', 'Hito 2');
+    PERFORM pg_temp.crear_hitos('Test GR', 'Municipio B', 'Parroquia B', 'Hito 3', 'Hito 4');
     INSERT INTO ruta_turistica VALUES ('Test GR', 'Municipio A', 'Fija A', 60, '08:00', 'baja'),
                                       ('Test GR', 'Municipio B', 'Fija B', 60, '08:00', 'baja');
     INSERT INTO ruta_fija VALUES ('Test GR', 'Municipio A', 'Fija A'), ('Test GR', 'Municipio B', 'Fija B');
@@ -501,17 +504,8 @@ BEGIN
     -- se conserva: RR-118 se verifica al contratar (sección 8 de la spec).
     DELETE FROM sirve WHERE rtn = 'RTN-1' AND nombre_ruta = 'Fija A';
     SET CONSTRAINTS ALL IMMEDIATE;
-    SET CONSTRAINTS ALL DEFERRED;
-
-    -- Renombrar el municipio llega a las zonas y a las rutas, y se acepta. Las
-    -- cascadas cambian trabaja y sirve en pasos distintos; RR-117 lo ve consistente
-    -- al confirmar. (El municipio del hito lo hace a mano, como en rutas-gestion.)
-    INSERT INTO sirve VALUES ('RTN-1', 'LIC-1', 'Test GR', 'Municipio A', 'Fija A');
-    UPDATE municipio SET nombre_municipio = 'Municipio A2'
-        WHERE nombre_estado = 'Test GR' AND nombre_municipio = 'Municipio A';
-    UPDATE conforma SET municipio_hito = 'Municipio A2'
-        WHERE estado_hito = 'Test GR' AND municipio_hito = 'Municipio A';
-    SET CONSTRAINTS ALL IMMEDIATE;
+    -- Renombrar el municipio (RR-117 al confirmar) se prueba en
+    -- tests/renombrar-municipio.sql, con los datos ya confirmados.
 END
 $$;
 

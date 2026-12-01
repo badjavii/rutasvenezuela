@@ -14,6 +14,7 @@
 \ir tests/rutas-gestion.sql
 \ir tests/rutas-recorridos.sql
 \ir tests/guias-contrataciones.sql
+\ir tests/renombrar-municipio.sql
 \ir tests/patrimonio-hitos.sql
 \ir tests/patrimonio-eventos.sql
 \ir tests/territorio-patrimonio-estructuras.sql
