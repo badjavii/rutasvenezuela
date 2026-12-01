@@ -68,7 +68,7 @@ END;
 $$;
 
 CREATE FUNCTION tf_evaluacion_relaciones() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
         PERFORM fn_verificar_evaluacion(OLD.codigo_resena);
@@ -103,7 +103,7 @@ CREATE CONSTRAINT TRIGGER tg_evalua_ruta_evaluacion
 -- RR-96 a RR-100: revalidar el respaldo cuando cambia el recorrido, su ruta
 -- o sus pasos históricos. Las cascadas válidas se comprueban al final.
 CREATE FUNCTION tf_recorrido_verificar_evaluaciones() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_anterior INTEGER;
     v_actual INTEGER;

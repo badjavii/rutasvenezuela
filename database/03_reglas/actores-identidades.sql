@@ -31,7 +31,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION tf_cuenta_actor() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE','DELETE') THEN
         PERFORM fn_verificar_cuenta_actor(OLD.id_cuenta);
@@ -81,7 +81,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION tf_visitante_identidad() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE','DELETE') THEN
         PERFORM fn_verificar_visitante_identidad(OLD.cedula_pasaporte);
@@ -115,7 +115,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION tf_funcionario_identidad() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE','DELETE') THEN
         PERFORM fn_verificar_funcionario_identidad(OLD.cedula_funcionario);
@@ -150,7 +150,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION tf_administrador_identidad() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE','DELETE') THEN
         PERFORM fn_verificar_administrador_identidad(OLD.cedula_admin);

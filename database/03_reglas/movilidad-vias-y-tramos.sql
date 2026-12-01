@@ -17,6 +17,7 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-29
 CREATE FUNCTION tf_via_con_tramo() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -63,6 +64,7 @@ CREATE CONSTRAINT TRIGGER tg_tramo_via_con_tramo
 -- RR-30
 CREATE FUNCTION tf_via_con_modo() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
