@@ -74,6 +74,7 @@ $$;
 -- Revisar el hito anterior y el nuevo cuando una asociación cambia de dueño.
 CREATE FUNCTION tf_hito_verificar_relaciones() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
@@ -113,6 +114,7 @@ CREATE CONSTRAINT TRIGGER tg_abre_verificar_hito
 -- de una cascada que actualiza los nombres de municipio o estado.
 CREATE FUNCTION tf_se_ubica_en_municipio() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN

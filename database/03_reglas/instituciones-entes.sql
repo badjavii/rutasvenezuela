@@ -33,7 +33,7 @@ END;
 $$;
 
 CREATE FUNCTION tf_ente_relaciones() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
         PERFORM fn_verificar_ente(OLD.rif_institucional);

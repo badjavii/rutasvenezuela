@@ -160,6 +160,7 @@ $$;
 -- TG_ARGV y llaman a la verificación.
 CREATE FUNCTION tf_ruta_turistica_tipo() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -179,6 +180,7 @@ $$;
 
 CREATE FUNCTION tf_ruta_dinamica_creador() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -198,6 +200,7 @@ $$;
 
 CREATE FUNCTION tf_ruta_turistica_secuencia() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -262,6 +265,7 @@ CREATE CONSTRAINT TRIGGER tg_usa_secuencia
 -- RR-107: se verifica al escribir la ruta fija o al cambiar los datos de su ruta.
 CREATE FUNCTION tf_ruta_fija_datos() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN

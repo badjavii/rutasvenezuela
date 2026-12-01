@@ -21,6 +21,7 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-44
 CREATE FUNCTION tf_recorrido_con_visitante() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -53,6 +54,7 @@ CREATE CONSTRAINT TRIGGER tg_realiza_con_visitante
 -- RR-45
 CREATE FUNCTION tf_recorrido_con_ruta() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -87,6 +89,7 @@ CREATE CONSTRAINT TRIGGER tg_sobre_con_ruta
 -- y realiza. Si todavía falta uno de los dos, lo reclaman RR-44 o RR-45.
 CREATE FUNCTION tf_sobre_ruta_permitida() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -133,6 +136,7 @@ CREATE CONSTRAINT TRIGGER tg_realiza_ruta_permitida
 -- un paso nuevo.
 CREATE FUNCTION tf_transita_paso_valido() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -168,6 +172,7 @@ CREATE TRIGGER tg_transita_paso_valido
 -- RR-114, al cambiar el inicio o el fin: los pasos ya registrados quedan dentro.
 CREATE FUNCTION tf_recorrido_pasos_en_rango() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
@@ -189,6 +194,7 @@ CREATE TRIGGER tg_recorrido_pasos_en_rango
 -- terminarlo como completado, contra la secuencia que la ruta tiene en ese momento.
 CREATE FUNCTION tf_recorrido_completo() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE

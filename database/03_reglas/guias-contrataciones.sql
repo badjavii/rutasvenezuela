@@ -48,6 +48,7 @@ $$;
 -- quita una cuenta, idioma, especialidad o zona (OLD).
 CREATE FUNCTION tf_guia_completo() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
@@ -114,6 +115,7 @@ $$;
 -- quita el visitante, el guía o la ruta (OLD).
 CREATE FUNCTION tf_contratacion_completa() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
@@ -151,6 +153,7 @@ CREATE CONSTRAINT TRIGGER tg_contrata_ruta_completa
 -- municipio sin su zona.
 CREATE FUNCTION tf_sirve_en_zona() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -203,6 +206,7 @@ CREATE CONSTRAINT TRIGGER tg_trabaja_en_zona
 -- llegan por ON UPDATE CASCADE al renombrar.
 CREATE FUNCTION tf_contratacion_guia_adscrito() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN

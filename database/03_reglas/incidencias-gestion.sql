@@ -72,7 +72,7 @@ END;
 $$;
 
 CREATE FUNCTION tf_incidencia_relaciones() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
         PERFORM fn_verificar_incidencia(OLD.numero_reporte);
@@ -122,7 +122,7 @@ CREATE CONSTRAINT TRIGGER tg_verifica_incidencia
 -- RR-85: eliminar o cambiar una conexión puede quitar el único vecino de un
 -- tramo afectado. Se comprueba el estado final, también durante las cascadas.
 CREATE FUNCTION tf_conecta_verificar_incidencias() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_reporte INTEGER;
 BEGIN

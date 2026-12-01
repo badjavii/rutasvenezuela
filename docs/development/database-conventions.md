@@ -21,6 +21,16 @@ CREATE FUNCTION fn_iniciar_sesion(…) RETURNS …
 AS $$ … extensions.crypt(p_contrasena, v_hash) … $$;
 ```
 
+Toda función de trigger (`tf_…`) es `SECURITY DEFINER`, con ese mismo `search_path` y con `rv_owner` como dueño. Un trigger corre con el rol activo cuando se encoló el evento (PostgreSQL 18) o cuando se dispara, por ejemplo al confirmar un trigger diferido (PostgreSQL 17 y anteriores). En ambos casos puede ser el rol de un actor, que no tiene `SELECT` sobre las tablas y que, con RLS, vería solo sus filas. La regla fallaría por permisos o decidiría con datos incompletos. Como dueño, `rv_owner` ve todas las filas. Una función de trigger no se puede llamar directamente, así que `SECURITY DEFINER` no le da a nadie un acceso nuevo. Lo comprueba `database/tests/reglas-seguridad.sql`.
+
+```sql
+CREATE FUNCTION tf_via_con_tramo() RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$ … $$;
+```
+
 ## Nombres
 
 Los objetos conservan los nombres en español del modelo relacional, para que la trazabilidad con la primera entrega sea directa. Se escriben en minúsculas y snake_case, sin comillas, sin tildes ni ñ. PostgreSQL convierte a minúsculas todo identificador sin comillas, así que `idCuenta` y `idcuenta` serían el mismo nombre ilegible; por eso se separa con guion bajo.

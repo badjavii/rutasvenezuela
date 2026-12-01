@@ -14,6 +14,7 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-31
 CREATE FUNCTION tf_parada_transporte_con_ubicacion() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -46,6 +47,7 @@ CREATE CONSTRAINT TRIGGER tg_se_localiza_con_ubicacion
 -- RR-32
 CREATE FUNCTION tf_parada_transporte_con_tramo() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -78,6 +80,7 @@ CREATE CONSTRAINT TRIGGER tg_esta_en_con_tramo
 -- RR-33
 CREATE FUNCTION tf_parada_transporte_con_horario() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
@@ -112,6 +115,7 @@ CREATE CONSTRAINT TRIGGER tg_funciona_con_horario
 -- de que el otro cierre. La fila escrita ya está en la tabla y se excluye por su clave.
 CREATE FUNCTION tf_funciona_sin_cruce() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
@@ -140,6 +144,7 @@ CREATE TRIGGER tg_funciona_sin_cruce
 -- y no se revisa, para que una vía cerrada se pueda renombrar.
 CREATE FUNCTION tf_esta_en_via_habilitada() RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
