@@ -6,7 +6,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 
 - [x] Crear `guia`, `cuenta_guia`, `guia_idioma`, `guia_especialidad`, `trabaja`, `sirve`, `contratacion`, `contrata_visitante`, `contrata_guia`, `contrata_ruta` en `database/01_tablas/guias-contrataciones.sql` (GREEN, `35b8c57`).
 - [x] Agregar las claves foráneas hacia `guia`, `contratacion`, `municipio` y `ruta_fija` en `database/02_claves/guias-contrataciones.sql` (GREEN, `35b8c57`).
-- [ ] Agregar `cuenta_guia` → `cuenta` y `contrata_visitante` → `visitante` (Valeria) cuando existan, y probarlas.
+- [x] Agregar `cuenta_guia` → `cuenta` y `contrata_visitante` → `visitante` y probarlas (RED `a1035b7`, GREEN `3591917`).
 - [x] Escribir las pruebas SQL de RR-23, RR-24, RR-25, RR-26, RR-37, RR-38, RR-39, RR-40, RR-41, RR-42, RR-43, RR-116, RR-117, RR-118 y confirmar RED (`d4d9fcc`; casos agregados en `d2a03ae`).
 - [x] Implementar RR-37 a RR-43, RR-117 y RR-118 (triggers diferidos) en `database/03_reglas/guias-contrataciones.sql` (GREEN, `35b8c57`).
 - [ ] Escribir las rutinas de registrar, consultar, modificar y eliminar guías, adscribir y contratar (con `fn_visitante_actual()`, sección 8), y sus pruebas.
