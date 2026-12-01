@@ -7,7 +7,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Crear `recorrido`, `realiza`, `sobre`, `transita` en `database/01_tablas/rutas-recorridos.sql` (GREEN, `a83eb99`).
 - [x] Agregar las claves foráneas hacia `recorrido` y `ruta_turistica` en `database/02_claves/rutas-recorridos.sql` (GREEN, `a83eb99`).
 - [x] Agregar `realiza` → `visitante` y probarla (RED `a1035b7`, GREEN `3591917`).
-- [ ] Agregar `transita` → `hito` (Javier, la tabla ya existe) y probarla. La prueba de renombrar un hito hace hoy la cascada a mano.
+- [x] Agregar `transita` → `hito` y probarla (RED `df5a7f1`, GREEN `324d86c`). La prueba de renombrar un hito deja de hacer la cascada a mano.
 - [x] Escribir las pruebas SQL de RR-27, RR-28, RR-44, RR-45, RR-112, RR-113, RR-114, RR-115 y confirmar RED (`5929e31`).
 - [x] Implementar RR-44, RR-45, RR-112 y RR-115 (triggers diferidos) y RR-114 en `database/03_reglas/rutas-recorridos.sql` (GREEN, `a83eb99`; solo al escribir el recorrido, `56ba4a3`).
 - [ ] Escribir las rutinas de iniciar, registrar un paso, terminar y listar recorridos, con la hora del gestor y la autorización por registro de la sección 8, y sus pruebas.

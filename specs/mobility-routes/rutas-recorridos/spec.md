@@ -63,7 +63,7 @@ RR del capítulo 7 de la primera entrega escritas sobre las tablas de esta capac
 - Claves foráneas hacia tablas de otras capacidades (se crean en `database/02_claves/`, después de todas las tablas):
   - `visitante` (VISITANTE), de `actores-identidades` (Valeria).
   - `ruta_turistica` (RUTA_TURISTICA), de `rutas-gestion` (Sebastián).
-  - `hito` (HITO), de `patrimonio-hitos` (Javier).
+  - `hito` (HITO), de `patrimonio-hitos` (Javier). `transita` → `hito` va con `ON DELETE CASCADE`: según Eliminar hito, criterio 1, un hito que no forma parte de rutas ni tiene anclajes, eventos, evaluaciones o incidencias se elimina, y la HU no cuenta los recorridos entre lo que lo impide. Mientras el hito esté en una ruta, `conforma` → `hito` impide eliminarlo.
 - Roles que actúan: `rol_visitante`.
 
 ## 6. Fuera de alcance
