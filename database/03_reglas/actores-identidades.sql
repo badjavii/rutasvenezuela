@@ -66,8 +66,12 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_ente_publico_actor_unico
     AFTER INSERT OR UPDATE OR DELETE ON cuenta_ente_publico
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
--- TODO al integrar cuenta_comercio: instalar su trigger tg_cuenta_comercio_actor_unico
--- y completar la FK de cuenta_guia (responsable de movilidad).
+CREATE CONSTRAINT TRIGGER tg_cuenta_comercio_actor_unico
+    AFTER INSERT OR UPDATE OR DELETE ON cuenta_comercio
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
+
+-- La FK de cuenta_guia ya fue integrada en el PR #27 (sin pendiente).
+
 
 -- RR-62
 CREATE FUNCTION fn_verificar_visitante_identidad(p_id VARCHAR) RETURNS void
