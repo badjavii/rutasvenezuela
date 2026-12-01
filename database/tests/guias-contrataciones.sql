@@ -2,12 +2,15 @@
 -- Primera transacción: tablas, claves, CHECK de RR-116, NOT NULL y UNIQUE de RR-23,
 -- NOT NULL de RR-24, RR-25 y RR-26, y acciones referenciales (sección 8 de la spec).
 -- Segunda transacción: RR-37 a RR-43, RR-117 y RR-118.
--- Las claves foráneas hacia cuenta y visitante (actores-identidades, Valeria), y
--- desde dirige (Valeria), se prueban cuando existan esas tablas.
+-- Las claves hacia cuenta y visitante (actores-identidades) usan los visitantes de
+-- tests/fixtures/visitantes-prueba.sql y cuentas creadas con su número explícito
+-- (OVERRIDING SYSTEM VALUE) para conservar los números de las pruebas. La clave
+-- desde dirige (Valeria) se prueba cuando exista esa tabla.
 
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
+\ir fixtures/visitantes-prueba.sql
 
 DO $$
 DECLARE
@@ -20,6 +23,9 @@ BEGIN
                                       ('Test GC', 'Municipio A', 'Sin contratos', 60, '08:00', 'baja');
     INSERT INTO ruta_fija VALUES ('Test GC', 'Municipio A', 'Fija'), ('Test GC', 'Municipio A', 'Sin contratos');
     INSERT INTO ruta_dinamica VALUES ('Test GC', 'Municipio A', 'Dinámica', 'pública', 'a pie');
+
+    INSERT INTO cuenta (id_cuenta, contrasena) OVERRIDING SYSTEM VALUE
+        VALUES (1001, 'hash-prueba'), (1002, 'hash-prueba');
 
     -- HU-29.1, criterios 1 y 2: el guía, identificado por RTN y código de licencia.
     INSERT INTO guia (rtn, codigo_licencia, acreditacion, anios_trayectoria, tarifa_horaria)
@@ -65,6 +71,19 @@ BEGIN
         INSERT INTO cuenta_guia VALUES ('RTN-1', 'LIC-1', 1002);
         RAISE EXCEPTION 'Se aceptó una segunda cuenta para el mismo guía';
     EXCEPTION WHEN unique_violation THEN NULL;
+    END;
+    -- La cuenta del guía es una cuenta registrada...
+    BEGIN
+        INSERT INTO cuenta_guia VALUES ('RTN-1', 'LIC-2', 1999);
+        RAISE EXCEPTION 'Se aceptó una cuenta de guía inexistente';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    -- ...que no se elimina mientras sea la de un guía.
+    -- PostgreSQL 18 lo reporta como restrict_violation; las versiones anteriores, como foreign_key_violation.
+    BEGIN
+        DELETE FROM cuenta WHERE id_cuenta = 1001;
+        RAISE EXCEPTION 'Se eliminó la cuenta de un guía';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL;
     END;
 
     -- HU-29.1, criterio 2: idiomas, especialidades y zonas, sin repetir.
@@ -148,6 +167,27 @@ BEGIN
         RAISE EXCEPTION 'Se aceptó contratar una ruta que no es fija';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
+    -- Contrata un visitante registrado.
+    BEGIN
+        INSERT INTO contratacion (fecha_contratacion) VALUES ('2026-12-05') RETURNING nro_contratacion INTO v_nro;
+        INSERT INTO contrata_visitante VALUES (v_nro, 'V-9');
+        RAISE EXCEPTION 'Se aceptó una contratación de un visitante no registrado';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    -- Eliminar visitante, criterio 2: un visitante con contrataciones de guía no se
+    -- elimina. Antes se quita su cuenta, como lo hará la rutina de eliminar.
+    BEGIN
+        DELETE FROM cuenta_visitante WHERE cedula_pasaporte = 'V-1';
+        DELETE FROM visitante WHERE cedula_pasaporte = 'V-1';
+        RAISE EXCEPTION 'Se eliminó un visitante con contrataciones de guía';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL;
+    END;
+    -- Cambiar la cédula del visitante llega a sus contrataciones.
+    UPDATE visitante SET cedula_pasaporte = 'V-1B' WHERE cedula_pasaporte = 'V-1';
+    IF NOT EXISTS (SELECT 1 FROM contrata_visitante WHERE cedula_pasaporte = 'V-1B') THEN
+        RAISE EXCEPTION 'El cambio de cédula no llegó a las contrataciones del visitante';
+    END IF;
+    UPDATE visitante SET cedula_pasaporte = 'V-1' WHERE cedula_pasaporte = 'V-1B';
 
     -- HU-29.3, criterio 2: cambiar el RTN o la licencia llega a todos sus datos.
     UPDATE guia SET codigo_licencia = 'LIC-1B' WHERE rtn = 'RTN-1' AND codigo_licencia = 'LIC-1';
@@ -230,6 +270,7 @@ ROLLBACK;
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
+\ir fixtures/visitantes-prueba.sql
 
 DO $$
 DECLARE
@@ -247,6 +288,7 @@ BEGIN
 
     -- HU-29.1: el guía con su cuenta, idiomas, especialidades y zonas, en la misma transacción.
     INSERT INTO guia VALUES ('RTN-1', 'LIC-1', 'Acreditación', 5, 20);
+    INSERT INTO cuenta (id_cuenta, contrasena) OVERRIDING SYSTEM VALUE VALUES (2001, 'hash-prueba');
     INSERT INTO cuenta_guia VALUES ('RTN-1', 'LIC-1', 2001);
     INSERT INTO guia_idioma VALUES ('RTN-1', 'LIC-1', 'español'), ('RTN-1', 'LIC-1', 'inglés');
     INSERT INTO guia_especialidad VALUES ('RTN-1', 'LIC-1', 'historia'), ('RTN-1', 'LIC-1', 'arte');
@@ -275,6 +317,7 @@ BEGIN
     END;
     BEGIN
         INSERT INTO guia VALUES ('RTN-2', 'LIC-2', 'Acreditación', 1, 10);
+        INSERT INTO cuenta (id_cuenta, contrasena) OVERRIDING SYSTEM VALUE VALUES (2002, 'hash-prueba');
         INSERT INTO cuenta_guia VALUES ('RTN-2', 'LIC-2', 2002);
         INSERT INTO guia_especialidad VALUES ('RTN-2', 'LIC-2', 'historia');
         INSERT INTO trabaja VALUES ('RTN-2', 'LIC-2', 'Test GR', 'Municipio A');
@@ -285,6 +328,7 @@ BEGIN
     END;
     BEGIN
         INSERT INTO guia VALUES ('RTN-2', 'LIC-2', 'Acreditación', 1, 10);
+        INSERT INTO cuenta (id_cuenta, contrasena) OVERRIDING SYSTEM VALUE VALUES (2002, 'hash-prueba');
         INSERT INTO cuenta_guia VALUES ('RTN-2', 'LIC-2', 2002);
         INSERT INTO guia_idioma VALUES ('RTN-2', 'LIC-2', 'español');
         INSERT INTO trabaja VALUES ('RTN-2', 'LIC-2', 'Test GR', 'Municipio A');
@@ -295,6 +339,7 @@ BEGIN
     END;
     BEGIN
         INSERT INTO guia VALUES ('RTN-2', 'LIC-2', 'Acreditación', 1, 10);
+        INSERT INTO cuenta (id_cuenta, contrasena) OVERRIDING SYSTEM VALUE VALUES (2002, 'hash-prueba');
         INSERT INTO cuenta_guia VALUES ('RTN-2', 'LIC-2', 2002);
         INSERT INTO guia_idioma VALUES ('RTN-2', 'LIC-2', 'español');
         INSERT INTO guia_especialidad VALUES ('RTN-2', 'LIC-2', 'historia');
@@ -307,6 +352,7 @@ BEGIN
     -- RR-37 a RR-40: quitar la cuenta, o el último idioma, especialidad o zona, se rechaza.
     BEGIN
         DELETE FROM cuenta_guia WHERE rtn = 'RTN-1';
+        DELETE FROM cuenta WHERE id_cuenta = 2001;
         SET CONSTRAINTS ALL IMMEDIATE;
         RAISE EXCEPTION 'Se quitó la cuenta de un guía (RR-37)';
     EXCEPTION WHEN check_violation THEN
@@ -343,6 +389,7 @@ BEGIN
     -- RR-117: un guía solo se adscribe a rutas fijas de sus zonas...
     BEGIN
         INSERT INTO guia VALUES ('RTN-4', 'LIC-4', 'Acreditación', 1, 10);
+        INSERT INTO cuenta (id_cuenta, contrasena) OVERRIDING SYSTEM VALUE VALUES (2004, 'hash-prueba');
         INSERT INTO cuenta_guia VALUES ('RTN-4', 'LIC-4', 2004);
         INSERT INTO guia_idioma VALUES ('RTN-4', 'LIC-4', 'español');
         INSERT INTO guia_especialidad VALUES ('RTN-4', 'LIC-4', 'historia');
@@ -376,6 +423,7 @@ BEGIN
     -- RR-118 también se revisa si se reemplaza el guía de una contratación.
     BEGIN
         INSERT INTO guia VALUES ('RTN-3', 'LIC-3', 'Acreditación', 1, 10);
+        INSERT INTO cuenta (id_cuenta, contrasena) OVERRIDING SYSTEM VALUE VALUES (2003, 'hash-prueba');
         INSERT INTO cuenta_guia VALUES ('RTN-3', 'LIC-3', 2003);
         INSERT INTO guia_idioma VALUES ('RTN-3', 'LIC-3', 'español');
         INSERT INTO guia_especialidad VALUES ('RTN-3', 'LIC-3', 'historia');

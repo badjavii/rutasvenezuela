@@ -5,13 +5,14 @@
 -- escribir el paso o terminar). Según la sección 8 de la spec, se verifican cuando
 -- se escribe el recorrido (iniciarlo, registrar un paso, terminarlo), no cuando la
 -- ruta cambia después ni cuando un renombre llega por ON UPDATE CASCADE.
--- Las claves foráneas hacia visitante (actores-identidades, Valeria) y hito
--- (patrimonio-hitos, Javier), y desde respaldada_por (Javier), se prueban cuando
--- existan esas tablas.
+-- realiza → visitante (actores-identidades) se prueba con los visitantes de
+-- tests/fixtures/visitantes-prueba.sql. La clave hacia hito (patrimonio-hitos,
+-- Javier), y desde respaldada_por (Javier), se prueban cuando existan esas tablas.
 
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
+\ir fixtures/visitantes-prueba.sql
 
 DO $$
 DECLARE
@@ -105,6 +106,27 @@ BEGIN
         RAISE EXCEPTION 'Se aceptó el visitante de un recorrido inexistente';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
+    -- El recorrido lo hace un visitante registrado.
+    BEGIN
+        INSERT INTO recorrido (fecha_hora_inicio) VALUES ('2026-11-30 08:00') RETURNING id_recorrido INTO v_otro;
+        INSERT INTO realiza VALUES (v_otro, 'V-9');
+        RAISE EXCEPTION 'Se aceptó un recorrido de un visitante no registrado';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    -- Eliminar visitante, criterio 2: un visitante con recorridos no se elimina.
+    -- Antes se quita su cuenta, como lo hará la rutina de eliminar.
+    BEGIN
+        DELETE FROM cuenta_visitante WHERE cedula_pasaporte = 'V-1';
+        DELETE FROM visitante WHERE cedula_pasaporte = 'V-1';
+        RAISE EXCEPTION 'Se eliminó un visitante con recorridos';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL;
+    END;
+    -- Cambiar la cédula del visitante llega a sus recorridos.
+    UPDATE visitante SET cedula_pasaporte = 'V-1B' WHERE cedula_pasaporte = 'V-1';
+    IF (SELECT count(*) FROM realiza WHERE cedula_pasaporte = 'V-1B') <> 2 THEN
+        RAISE EXCEPTION 'El cambio de cédula no llegó a los recorridos del visitante';
+    END IF;
+    UPDATE visitante SET cedula_pasaporte = 'V-1' WHERE cedula_pasaporte = 'V-1B';
 
     -- HU-21, criterio 3: los pasos por los hitos, cada uno con su fecha y hora.
     INSERT INTO transita VALUES (v_id, 'Test RC', 'Municipio A', 'Parroquia A', 'Hito 1', '2026-11-28 08:30');
@@ -147,6 +169,7 @@ ROLLBACK;
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
+\ir fixtures/visitantes-prueba.sql
 
 DO $$
 DECLARE
