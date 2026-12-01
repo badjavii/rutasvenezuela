@@ -34,7 +34,7 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 
 ## Reglas y privilegios del actor
 
-01/12/2026: las 29 funciones de trigger de `03_reglas` (21 de Sebastián y 8 de Javier) pasan a `SECURITY DEFINER` con dueño `rv_owner`. En PostgreSQL 17 y anteriores, un trigger diferido corre al confirmar con el rol activo, que puede ser el de un actor sin `SELECT` sobre las tablas; con RLS vería solo sus filas. `tests/reglas-seguridad.sql` verificó RED (`826d0d8`: `permission denied for table via` y las 29 funciones listadas) y GREEN (`2c9c4a0`). La profesora recomendó el 30/11/2026 RLS nativo para las consultas: la arquitectura y las specs lo dicen ya; su diseño sigue pendiente en el [contrato de seguridad](../docs/development/security.md).
+01/12/2026: las 35 funciones de trigger de `03_reglas` (21 de Sebastián y 14 de Javier, 6 de ellas llegadas con el PR #25) pasan a `SECURITY DEFINER` con dueño `rv_owner`. En PostgreSQL 17 y anteriores, un trigger diferido corre al confirmar con el rol activo, que puede ser el de un actor sin `SELECT` sobre las tablas; con RLS vería solo sus filas. `tests/reglas-seguridad.sql` verificó RED (`826d0d8`: `permission denied for table via` y las 29 funciones listadas) y GREEN (`2c9c4a0`); tras integrar #25, la prueba listó sus 6 funciones nuevas y pasó al corregirlas. La profesora aprobó el 30/11/2026 RLS selectivo para las consultas: la arquitectura y las specs lo dicen ya; su diseño sigue pendiente en el [contrato de seguridad](../docs/development/security.md).
 
 ## Aprobación de specs
 

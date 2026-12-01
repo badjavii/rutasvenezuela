@@ -201,7 +201,7 @@ CREATE CONSTRAINT TRIGGER tg_conecta_incidencias
 
 -- RR-86 a RR-88: revalidar incidencias cuando cambia el tipo de la cuenta.
 CREATE FUNCTION tf_actor_verificar_incidencias() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_anterior INTEGER;
     v_actual INTEGER;
@@ -231,7 +231,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_funcionario_incidencias
 
 -- RR-90: revalidar cierres al cambiar la adscripción o competencia.
 CREATE FUNCTION tf_competencia_verificar_cierres() RETURNS trigger
-LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_reporte INTEGER;
 BEGIN
