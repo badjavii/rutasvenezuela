@@ -60,8 +60,15 @@ ALTER TABLE usa
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
--- Pendientes hasta que existan las tablas:
---   conforma (estado_hito, municipio_hito, parroquia_hito, nombre_hito) → hito (patrimonio-hitos, Javier)
+-- Eliminar hito (patrimonio-hitos), criterio 2: un hito que forma parte de una ruta
+-- no se elimina. Renombrar el hito o su municipio llega a la secuencia (HU-10.3,
+-- HU-33.3); RR-111 lo ve consistente al confirmar.
+ALTER TABLE conforma
+    ADD CONSTRAINT fk_conforma_hito
+    FOREIGN KEY (estado_hito, municipio_hito, parroquia_hito, nombre_hito)
+    REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT;
 
 -- Eliminar visitante (actores-identidades), criterio 2: un visitante con rutas propias no se
 -- elimina. Acción por defecto, ON DELETE RESTRICT.

@@ -504,15 +504,8 @@ BEGIN
     -- se conserva: RR-118 se verifica al contratar (sección 8 de la spec).
     DELETE FROM sirve WHERE rtn = 'RTN-1' AND nombre_ruta = 'Fija A';
     SET CONSTRAINTS ALL IMMEDIATE;
-    SET CONSTRAINTS ALL DEFERRED;
-
-    -- Renombrar el municipio llega a las zonas y a las rutas, y se acepta. Las
-    -- cascadas cambian trabaja y sirve en pasos distintos; RR-117 lo ve consistente
-    -- al confirmar. El municipio de los hitos llega por parroquia → hito → conforma.
-    INSERT INTO sirve VALUES ('RTN-1', 'LIC-1', 'Test GR', 'Municipio A', 'Fija A');
-    UPDATE municipio SET nombre_municipio = 'Municipio A2'
-        WHERE nombre_estado = 'Test GR' AND nombre_municipio = 'Municipio A';
-    SET CONSTRAINTS ALL IMMEDIATE;
+    -- Renombrar el municipio (RR-117 al confirmar) se prueba en
+    -- tests/renombrar-municipio.sql, con los datos ya confirmados.
 END
 $$;
 

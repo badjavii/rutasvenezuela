@@ -422,17 +422,8 @@ BEGIN
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
 
-    -- HU-33.3: renombrar el municipio se acepta. ON UPDATE CASCADE cambia el
-    -- municipio de la ruta y, por parroquia → hito → conforma, el del hito, en pasos
-    -- distintos. Entre los dos cambios el origen queda en otro municipio, por eso
-    -- RR-111 se verifica al confirmar y no con un CHECK.
-    UPDATE municipio SET nombre_municipio = 'Municipio A2'
-        WHERE nombre_estado = 'Test RS' AND nombre_municipio = 'Municipio A';
-    IF EXISTS (SELECT 1 FROM conforma WHERE estado_hito = 'Test RS' AND municipio_hito = 'Municipio A') THEN
-        RAISE EXCEPTION 'El cambio de nombre del municipio no llegó a los hitos de las rutas';
-    END IF;
-    SET CONSTRAINTS ALL IMMEDIATE;
-    SET CONSTRAINTS ALL DEFERRED;
+    -- HU-33.3 (renombrar el municipio, con RR-111 al confirmar) se prueba en
+    -- tests/renombrar-municipio.sql, con los datos ya confirmados.
 
     -- HU-17.4, criterio 1, y HU-25.4, criterio 2: eliminar las rutas con sus datos se acepta.
     DELETE FROM ruta_turistica WHERE nombre_estado = 'Test RS';
