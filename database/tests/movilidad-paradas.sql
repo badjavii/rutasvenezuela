@@ -3,12 +3,14 @@
 -- y RR-21, y acciones referenciales (sección 8 de la spec).
 -- Segunda transacción: RR-31, RR-32 y RR-33 (triggers diferidos), RR-101 y la vía
 -- habilitada (HU-16.1, criterio 6; HU-16.3, criterio 3).
--- Las claves foráneas hacia ubicacion_geografica, horario e hito (patrimonio-hitos,
--- Javier) y desde usa (rutas-gestion) se prueban cuando existan esas tablas.
+-- Las claves hacia ubicacion_geografica, horario e hito (patrimonio-hitos) usan los
+-- hitos de tests/fixtures/hitos-prueba.sql. La clave desde usa (rutas-gestion) se
+-- prueba en rutas-gestion.
 
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
+\ir fixtures/hitos-prueba.sql
 
 DO $$
 DECLARE
@@ -17,6 +19,9 @@ DECLARE
 BEGIN
     INSERT INTO estado VALUES ('Test PT');
     INSERT INTO municipio VALUES ('Test PT', 'Municipio A');
+    PERFORM pg_temp.crear_hitos('Test PT', 'Municipio A', 'Parroquia A', 'Hito A');
+    INSERT INTO ubicacion_geografica VALUES (10.491016, -66.902061, 900.50), (10.5, -66.9, 900);
+    INSERT INTO horario VALUES ('lunes', '06:00', '12:00'), ('lunes', '14:00', '22:00');
     INSERT INTO via VALUES ('Test PT', 'Municipio A', 'Calle P', 'calle', 'asfalto', 'habilitada');
     INSERT INTO via_modo VALUES ('Test PT', 'Municipio A', 'Calle P', 'transporte público');
     INSERT INTO tramo VALUES ('Test PT', 'Municipio A', 'Calle P', 1, false, false),
@@ -155,6 +160,41 @@ BEGIN
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
 
+    -- La ubicación, los horarios y los hitos cercanos son los registrados en
+    -- patrimonio-hitos (HU-16.1, criterios 2, 5 y 7).
+    BEGIN
+        INSERT INTO se_localiza VALUES ('PT-E1', 1, 1, 1);
+        RAISE EXCEPTION 'Se aceptó una ubicación no registrada';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    BEGIN
+        INSERT INTO funciona VALUES ('PT-001', 'martes', '06:00', '07:00');
+        RAISE EXCEPTION 'Se aceptó un horario no registrado';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    BEGIN
+        INSERT INTO cercana VALUES ('PT-001', 'Test PT', 'Municipio A', 'Parroquia A', 'No existe');
+        RAISE EXCEPTION 'Se aceptó un hito cercano inexistente';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+    -- Una ubicación o un horario que usa una parada no se eliminan.
+    -- PostgreSQL 18 lo reporta como restrict_violation; las versiones anteriores, como foreign_key_violation.
+    BEGIN
+        DELETE FROM ubicacion_geografica WHERE latitud = 10.491016;
+        RAISE EXCEPTION 'Se eliminó la ubicación de una parada';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL;
+    END;
+    BEGIN
+        DELETE FROM horario WHERE dia_semana = 'lunes' AND hora_apertura = '06:00';
+        RAISE EXCEPTION 'Se eliminó el horario de una parada';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL;
+    END;
+    -- Modificar hito (HU-10.3): renombrar el hito llega a las paradas cercanas.
+    UPDATE hito SET nombre_hito = 'Hito A corregido' WHERE nombre_estado = 'Test PT' AND nombre_hito = 'Hito A';
+    IF NOT EXISTS (SELECT 1 FROM cercana WHERE codigo_terminal = 'PT-001' AND nombre_hito = 'Hito A corregido') THEN
+        RAISE EXCEPTION 'El cambio de nombre del hito no llegó a las paradas cercanas';
+    END IF;
+
     -- HU-16.3, criterio 2: cambiar el código de terminal llega a todos sus datos.
     UPDATE parada_transporte SET codigo_terminal = 'PT-001A' WHERE codigo_terminal = 'PT-001';
     IF (SELECT count(*) FROM equipamiento_urbano WHERE codigo_terminal = 'PT-001A') <> 6
@@ -184,6 +224,18 @@ BEGIN
     EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL;
     END;
 
+    -- Eliminar hito, criterio 1: un hito que no está en rutas se elimina aunque tenga
+    -- paradas cercanas, y deja de ser cercano. Antes se quitan su categoría y su
+    -- ubicación, como lo hará la rutina de eliminar (spec de patrimonio-hitos).
+    PERFORM pg_temp.crear_hitos('Test PT', 'Municipio A', 'Parroquia A', 'Hito B');
+    INSERT INTO cercana VALUES ('PT-001A', 'Test PT', 'Municipio A', 'Parroquia A', 'Hito B');
+    DELETE FROM clasifica WHERE nombre_estado = 'Test PT' AND nombre_hito = 'Hito B';
+    DELETE FROM registra WHERE nombre_estado = 'Test PT' AND nombre_hito = 'Hito B';
+    DELETE FROM hito WHERE nombre_estado = 'Test PT' AND nombre_hito = 'Hito B';
+    IF EXISTS (SELECT 1 FROM cercana WHERE nombre_hito = 'Hito B') THEN
+        RAISE EXCEPTION 'Eliminar un hito no lo quitó de las paradas cercanas';
+    END IF;
+
     -- HU-16.4, criterio 1: eliminar la parada elimina sus datos.
     DELETE FROM parada_transporte WHERE codigo_terminal = 'PT-001A';
     IF EXISTS (SELECT 1 FROM equipamiento_urbano WHERE codigo_terminal = 'PT-001A')
@@ -211,6 +263,11 @@ DO $$
 BEGIN
     INSERT INTO estado VALUES ('Test PR');
     INSERT INTO municipio VALUES ('Test PR', 'Municipio A');
+    INSERT INTO ubicacion_geografica VALUES (10.5, -66.9, 900);
+    INSERT INTO horario VALUES ('lunes', '08:00', '12:00'), ('martes', '08:00', '12:00'),
+                               ('lunes', '11:00', '14:00'), ('lunes', '09:00', '10:00'),
+                               ('lunes', '12:00', '14:00'), ('martes', '11:00', '14:00'),
+                               ('lunes', '07:00', '14:00');
     INSERT INTO via VALUES ('Test PR', 'Municipio A', 'Abierta', 'calle', 'asfalto', 'habilitada'),
                            ('Test PR', 'Municipio A', 'Cerrada', 'calle', 'asfalto', 'cierre total por mantenimiento');
     INSERT INTO via_modo VALUES ('Test PR', 'Municipio A', 'Abierta', 'a pie'),

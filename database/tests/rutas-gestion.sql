@@ -4,14 +4,15 @@
 -- Segunda transacción: reglas que se verifican al confirmar (RR-34, RR-35, RR-36,
 -- RR-108, RR-109, RR-110, RR-111) y RR-107.
 -- crea → visitante (actores-identidades) se prueba con los visitantes de
--- tests/fixtures/visitantes-prueba.sql. La clave hacia hito (patrimonio-hitos,
--- Javier), y las referencias entrantes de sobre, sirve,
--- contrata_ruta, transcurre y evalua_ruta, se prueban cuando existan esas tablas.
+-- tests/fixtures/visitantes-prueba.sql, y conforma → hito (patrimonio-hitos), con los
+-- de tests/fixtures/hitos-prueba.sql. Las referencias entrantes de sobre, sirve,
+-- contrata_ruta, transcurre y evalua_ruta se prueban en sus capacidades.
 
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql
+\ir fixtures/hitos-prueba.sql
 
 DO $$
 DECLARE
@@ -19,6 +20,8 @@ DECLARE
 BEGIN
     INSERT INTO estado VALUES ('Test RG');
     INSERT INTO municipio VALUES ('Test RG', 'Municipio A'), ('Test RG', 'Municipio B');
+    PERFORM pg_temp.crear_hitos('Test RG', 'Municipio A', 'Parroquia A', 'Hito 1');
+    PERFORM pg_temp.crear_hitos('Test RG', 'Municipio B', 'Parroquia B', 'Hito 3');
     INSERT INTO parada_transporte VALUES ('RG-P1', 'Parada', 'metro', 1, 'alto', 'activa', 5, 10);
 
     -- HU-17.1, criterio 4: una ruta con duración, mejor horario de inicio y dificultad.
@@ -144,6 +147,27 @@ BEGIN
         RAISE EXCEPTION 'Se aceptó un hito en una ruta inexistente';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
+    BEGIN
+        INSERT INTO conforma VALUES ('Test RG', 'Municipio A', 'Ruta Uno',
+                                     'Test RG', 'Municipio A', 'Parroquia A', 'No existe', 5);
+        RAISE EXCEPTION 'Se aceptó un hito inexistente en una ruta';
+    EXCEPTION WHEN foreign_key_violation THEN NULL;
+    END;
+
+    -- Eliminar hito, criterio 2: un hito que forma parte de una ruta no se elimina.
+    -- Antes se quitan su categoría y su ubicación, como lo hará la rutina de eliminar.
+    BEGIN
+        DELETE FROM clasifica WHERE nombre_estado = 'Test RG' AND nombre_hito = 'Hito 1';
+        DELETE FROM registra WHERE nombre_estado = 'Test RG' AND nombre_hito = 'Hito 1';
+        DELETE FROM hito WHERE nombre_estado = 'Test RG' AND nombre_hito = 'Hito 1';
+        RAISE EXCEPTION 'Se eliminó un hito que forma parte de una ruta';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN NULL;
+    END;
+    -- Modificar hito (HU-10.3): renombrar el hito llega a las rutas que lo incluyen.
+    UPDATE hito SET nombre_hito = 'Hito 1 corregido' WHERE nombre_estado = 'Test RG' AND nombre_hito = 'Hito 1';
+    IF NOT EXISTS (SELECT 1 FROM conforma WHERE nombre_ruta = 'Ruta Uno' AND nombre_hito = 'Hito 1 corregido') THEN
+        RAISE EXCEPTION 'El cambio de nombre del hito no llegó a la ruta';
+    END IF;
 
     -- HU-16.4, criterio 2: una parada que forma parte de una ruta no se elimina.
     -- PostgreSQL 18 lo reporta como restrict_violation; las versiones anteriores, como foreign_key_violation.
@@ -191,11 +215,17 @@ BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql
+\ir fixtures/hitos-prueba.sql
 
 DO $$
 BEGIN
     INSERT INTO estado VALUES ('Test RS');
     INSERT INTO municipio VALUES ('Test RS', 'Municipio A'), ('Test RS', 'Municipio B');
+    PERFORM pg_temp.crear_hitos('Test RS', 'Municipio A', 'Parroquia A',
+                                'Hito 1', 'Hito 2', 'Hito 3', 'Hito 4', 'Hito 5', 'Hito 9');
+    PERFORM pg_temp.crear_hitos('Test RS', 'Municipio B', 'Parroquia B', 'Hito 2');
+    INSERT INTO ubicacion_geografica VALUES (10.5, -66.9, 900), (10.6, -66.8, 900);
+    INSERT INTO horario VALUES ('lunes', '06:00', '22:00');
     INSERT INTO via VALUES ('Test RS', 'Municipio A', 'Calle R', 'calle', 'asfalto', 'habilitada');
     INSERT INTO via_modo VALUES ('Test RS', 'Municipio A', 'Calle R', 'a pie');
     INSERT INTO tramo VALUES ('Test RS', 'Municipio A', 'Calle R', 1, false, false);
@@ -393,13 +423,14 @@ BEGIN
     SET CONSTRAINTS ALL DEFERRED;
 
     -- HU-33.3: renombrar el municipio se acepta. ON UPDATE CASCADE cambia el
-    -- municipio de la ruta, y la clave conforma → hito (pendiente, Javier) cambiará el
-    -- del hito; aquí se hace a mano. Entre los dos cambios el origen queda en otro
-    -- municipio, por eso RR-111 se verifica al confirmar y no con un CHECK.
+    -- municipio de la ruta y, por parroquia → hito → conforma, el del hito, en pasos
+    -- distintos. Entre los dos cambios el origen queda en otro municipio, por eso
+    -- RR-111 se verifica al confirmar y no con un CHECK.
     UPDATE municipio SET nombre_municipio = 'Municipio A2'
         WHERE nombre_estado = 'Test RS' AND nombre_municipio = 'Municipio A';
-    UPDATE conforma SET municipio_hito = 'Municipio A2'
-        WHERE estado_hito = 'Test RS' AND municipio_hito = 'Municipio A';
+    IF EXISTS (SELECT 1 FROM conforma WHERE estado_hito = 'Test RS' AND municipio_hito = 'Municipio A') THEN
+        RAISE EXCEPTION 'El cambio de nombre del municipio no llegó a los hitos de las rutas';
+    END IF;
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
 
