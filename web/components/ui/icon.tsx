@@ -26,7 +26,15 @@ export type IconName =
   | "star"
   | "arrow-right"
   | "trash"
-  | "pencil";
+  | "pencil"
+  | "store"
+  | "bus"
+  | "tag"
+  | "shield"
+  | "walk"
+  | "sun"
+  | "check-circle"
+  | "calendar";
 
 function IconPaths({ name }: { name: IconName }) {
   switch (name) {
@@ -122,6 +130,52 @@ function IconPaths({ name }: { name: IconName }) {
       return <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />;
     case "pencil":
       return <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />;
+    case "store":
+      return <path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v8h13v-8M10 20v-5h4v5" />;
+    case "bus":
+      return (
+        <>
+          <rect x="5" y="3.5" width="14" height="14" rx="2.5" />
+          <path d="M5 11h14M8 17.5V20M16 17.5V20M8.5 14.5h.01M15.5 14.5h.01" />
+        </>
+      );
+    case "tag":
+      return (
+        <>
+          <path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.7 6.7a1.4 1.4 0 0 1-2 0z" />
+          <circle cx="8.5" cy="8.5" r="1.3" />
+        </>
+      );
+    case "shield":
+      return <path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z" />;
+    case "walk":
+      return (
+        <>
+          <circle cx="13" cy="4.5" r="1.8" />
+          <path d="M10 21l2-6.5-2.5-2.5 1-4.5 3 2.5 2.5 1M9.5 8 7 9.5 6 13M12 14.5l2.5 2V21" />
+        </>
+      );
+    case "sun":
+      return (
+        <>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+        </>
+      );
+    case "check-circle":
+      return (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8 12.5l2.7 2.7L16 9.8" />
+        </>
+      );
+    case "calendar":
+      return (
+        <>
+          <rect x="4" y="5" width="16" height="15" rx="2" />
+          <path d="M4 10h16M8.5 3v4M15.5 3v4" />
+        </>
+      );
   }
 }
 

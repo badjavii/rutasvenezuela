@@ -11,8 +11,9 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
+import { TabLinks } from "@/components/ui/tab-links";
+import type { TabLink } from "@/components/ui/tab-links";
 import { sentenceCase } from "@/lib/catalog-values";
-import { classNames } from "@/lib/class-names";
 import { formatBolivars, formatNumber } from "@/lib/format";
 import type { FormAction } from "@/lib/form-state";
 import { encodeRoadKey } from "@/lib/segment-key";
@@ -53,8 +54,8 @@ function editHref(path: string, value: string): string {
 }
 
 function RoadsHeader({ basePath, active, counts, action }: { basePath: string; active: RoadsTab; counts: { roads: number; stops: number }; action: ReactNode }) {
-  function renderTab(item: { tab: RoadsTab; label: string; path: string }) {
-    const current = item.tab === active;
+  const tabs: TabLink[] = [];
+  for (const item of TABS) {
     let count = null;
     if (item.tab === "vias") {
       count = counts.roads;
@@ -62,28 +63,14 @@ function RoadsHeader({ basePath, active, counts, action }: { basePath: string; a
     if (item.tab === "paradas") {
       count = counts.stops;
     }
-    return (
-      <Link
-        key={item.tab}
-        href={basePath + item.path}
-        aria-current={current}
-        className={classNames(
-          "-mb-px inline-flex items-center gap-1.5 border-b-2 px-1 pb-2.5 text-[13.5px] font-medium",
-          current && "border-ink text-ink",
-          !current && "border-transparent text-muted hover:text-ink",
-        )}
-      >
-        {item.label}
-        {count !== null && <span className="num rounded-full bg-track px-1.5 text-[11px] text-ink-2">{formatNumber(count)}</span>}
-      </Link>
-    );
+    tabs.push({ id: item.tab, label: item.label, href: basePath + item.path, count: count });
   }
   return (
     <>
       <PageHeader title="Vías y paradas" description="La red física: vías, sus tramos y conexiones, y las paradas de transporte." action={action} />
-      <nav aria-label="Secciones" className="mt-4 flex gap-5 border-b border-line">
-        {TABS.map(renderTab)}
-      </nav>
+      <div className="mt-4">
+        <TabLinks tabs={tabs} active={active} label="Secciones" />
+      </div>
     </>
   );
 }
