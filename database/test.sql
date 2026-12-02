@@ -23,3 +23,5 @@
 \ir tests/actores-identidades.sql
 \ir tests/incidencias-gestion.sql
 \ir tests/reglas-seguridad.sql
+\ir tests/movilidad-vias-y-tramos-rutinas.sql
+\ir tests/movilidad-paradas-rutinas.sql
