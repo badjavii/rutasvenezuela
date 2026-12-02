@@ -48,6 +48,8 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 
 01/12/2026: Sebastián inicializa `web/` (Next.js 16.4.6, React 19.3, Tailwind 4.3, Node 24) con ESLint según las convenciones TypeScript, `typecheck`, Vitest y el workflow `web.yml`. `withActor` implementa `conActor` del contrato de seguridad: RED (`8ec6c47`) y GREEN (`3042436`), 9 pruebas sin base y 5 contra PostgreSQL como `app_rv` (SEC-07, SEC-09, SEC-12, SEC-13, SEC-18 y SEC-20 en la capa de aplicación); los 5 mutantes probados mueren. Sin fuentes de Google: se descargan al compilar y la defensa puede ser sin conexión. Pendiente: inicio de sesión y cookie firmada, que esperan las funciones de identidad de Valeria y los acuerdos de sesión.
 
+01/12/2026: base de presentación sobre la rama anterior. Tokens y fuentes del prototipo (Geist desde el paquete `geist`, sin descargas), marco por rol, tabla de listados con búsqueda, orden por lista blanca y paginación por URL, editor de horario semanal y páginas de error, inexistente y sin permiso. RED (`c4c7161`) y GREEN (`a7d8431`), 40 pruebas sin base; de 25 mutantes, 3 sobrevivieron en `lib/schedule.ts` y se cubrieron en `d6c2735`. El caso UI-V01-03 pasa de «Varios roles» a «Tipo de identificador», porque el prototipo ya no tiene ese estado: con RR-61 cada identificador abre la cuenta de un solo actor.
+
 ## Aprobación de specs
 
 27/11/2026: Sebastián aprobó sus 8 especificaciones de `mobility-routes`. Sus 33 historias pasan a `ESPECIFICADO_APROBADO` en la [matriz](../docs/requirements/traceability-detailed.csv), y cada spec registra sus decisiones de implementación en la sección 8. Javier y Valeria aprueban las suyas del mismo modo.
