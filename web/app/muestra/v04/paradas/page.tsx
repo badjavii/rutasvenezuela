@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { StopsPanel } from "@/components/views/route-detail/stops-panel";
-import { firstValue } from "@/server/lists";
 import type { RawSearchParams } from "@/server/lists";
-import { RoutePreviewShell } from "../preview-shell";
+import { RoutePreviewShell, previewVariant } from "../preview-shell";
 import { STOPS } from "../sample";
 
 // Muestra de V04, pestaña Paradas (HU-05): una parada sin incidencias, una con aviso
@@ -13,13 +12,14 @@ export const metadata: Metadata = { title: "Paradas de la ruta · Muestra" };
 
 async function StopsPreview({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const raw = await searchParams;
-  const empty = firstValue(raw.vacio) === "1";
+  const variant = previewVariant(raw);
+  const empty = variant !== "datos";
   let stops = STOPS;
   if (empty) {
     stops = [];
   }
   return (
-    <RoutePreviewShell active="paradas" empty={empty}>
+    <RoutePreviewShell active="paradas" variant={variant}>
       <StopsPanel stops={stops} />
     </RoutePreviewShell>
   );

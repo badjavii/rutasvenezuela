@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PendingPanel } from "@/components/views/route-detail/pending-panel";
-import { firstValue } from "@/server/lists";
+import { PendingPanel } from "../../pending-panel";
 import type { RawSearchParams } from "@/server/lists";
-import { RoutePreviewShell } from "../preview-shell";
+import { RoutePreviewShell, previewVariant } from "../preview-shell";
 
 // Muestra de V04, pestaña Seguridad (VA-4): la implementa Javier. Aquí solo
 // reserva su lugar en el detalle de la ruta.
@@ -13,7 +12,7 @@ export const metadata: Metadata = { title: "Seguridad · Muestra" };
 async function SafetyPreview({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const raw = await searchParams;
   return (
-    <RoutePreviewShell active="seguridad" empty={firstValue(raw.vacio) === "1"}>
+    <RoutePreviewShell active="seguridad" variant={previewVariant(raw)}>
       <PendingPanel story="VA-4" owner="Javier" />
     </RoutePreviewShell>
   );

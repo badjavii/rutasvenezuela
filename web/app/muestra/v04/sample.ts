@@ -34,6 +34,25 @@ export const STEPS: RouteStep[] = [
   { order: 8, kind: "hito", name: "Panteón Nacional", detail: "Hito", distanceFromPrevious: 560, position: { latitude: 10.5131, longitude: -66.9118 }, unavailable: false },
 ];
 
+// Ruta dinámica privada de otro visitante: la muestra no la deja iniciar.
+export const PRIVATE_OVERVIEW: RouteOverview = {
+  key: { state: "Distrito Capital", municipality: "Libertador", name: "Mi Pastora" },
+  kind: "dinámica",
+  categories: ["Histórico"],
+  durationMinutes: null,
+  bestStart: null,
+  difficulty: null,
+  rating: null,
+  ratingCount: 0,
+  guides: [],
+};
+
+export const PRIVATE_STEPS: RouteStep[] = [
+  { order: 1, kind: "hito", name: "Iglesia de La Pastora", detail: "Hito", distanceFromPrevious: null, position: null, unavailable: false },
+  { order: 2, kind: "hito", name: "Plaza La Pastora", detail: "Hito", distanceFromPrevious: 240, position: null, unavailable: false },
+  { order: 3, kind: "hito", name: "Panteón Nacional", detail: "Hito", distanceFromPrevious: 900, position: null, unavailable: false },
+];
+
 export const COUNTS = { paradas: 4, valoraciones: 128, promociones: 2, guias: 2 };
 
 const WEEKDAYS: ("lunes" | "martes" | "miércoles" | "jueves" | "viernes")[] = ["lunes", "martes", "miércoles", "jueves", "viernes"];

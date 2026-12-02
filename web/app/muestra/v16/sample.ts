@@ -7,7 +7,7 @@ import { encodeLandmarkKey } from "@/lib/landmark-key";
 import { encodeSegmentKey, segmentLabel } from "@/lib/segment-key";
 import type { RoadKey } from "@/lib/segment-key";
 import type { TerritoryOption } from "@/lib/territory";
-import type { ListConfig, ListParams } from "@/server/lists";
+import type { ListConfig } from "@/server/lists";
 
 // Datos de ejemplo de V16, solo para /muestra. Las vistas reales los piden al gestor,
 // que filtra, ordena y pagina.
@@ -121,30 +121,3 @@ export const URDANETA_STOP: StopDraft = {
   elevation: "905,40",
   nearby: [LANDMARK_OPTIONS[0]],
 };
-
-// Búsqueda, orden y página en memoria, como lo haría la rutina con WHERE, ORDER BY,
-// LIMIT y OFFSET.
-export function samplePage<Row>(
-  rows: Row[],
-  params: ListParams,
-  text: (row: Row) => string,
-  sortValue: (row: Row, column: string) => string | number,
-): { rows: Row[]; total: number } {
-  const needle = params.query.toLowerCase();
-  function matches(row: Row): boolean {
-    return text(row).toLowerCase().includes(needle);
-  }
-  function compare(left: Row, right: Row): number {
-    const first = sortValue(left, params.sort);
-    const second = sortValue(right, params.sort);
-    if (typeof first === "number" && typeof second === "number") {
-      return first - second;
-    }
-    return String(first).localeCompare(String(second), "es");
-  }
-  const filtered = rows.filter(matches).sort(compare);
-  if (params.direction === "desc") {
-    filtered.reverse();
-  }
-  return { rows: filtered.slice(params.offset, params.offset + params.limit), total: filtered.length };
-}

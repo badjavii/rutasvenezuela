@@ -6,7 +6,7 @@ import { decodeGuideKey, encodeGuideKey } from "@/lib/guide-key";
 import { firstValue } from "@/server/lists";
 import type { RawSearchParams } from "@/server/lists";
 import { hireSampleGuide } from "../actions";
-import { RoutePreviewShell } from "../preview-shell";
+import { RoutePreviewShell, previewVariant } from "../preview-shell";
 import { BASE_PATH, GUIDES, OVERVIEW } from "../sample";
 
 // Muestra de V04, pestaña Guías (VA-3). «Contratar este guía» lo deja elegido en el
@@ -16,7 +16,8 @@ export const metadata: Metadata = { title: "Guías de la ruta · Muestra" };
 
 async function GuidesPreview({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const raw = await searchParams;
-  const empty = firstValue(raw.vacio) === "1";
+  const variant = previewVariant(raw);
+  const empty = variant !== "datos";
   let guides = GUIDES;
   if (empty) {
     guides = [];
@@ -27,7 +28,7 @@ async function GuidesPreview({ searchParams }: { searchParams: Promise<RawSearch
     selected = encodeGuideKey(chosen);
   }
   return (
-    <RoutePreviewShell active="guias" empty={empty}>
+    <RoutePreviewShell active="guias" variant={variant}>
       <GuidesPanel basePath={routeTabHref(BASE_PATH, "guias")} routeName={OVERVIEW.key.name} guides={guides} selected={selected} hireAction={hireSampleGuide} />
     </RoutePreviewShell>
   );

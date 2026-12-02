@@ -1,17 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import type { IconName } from "@/components/ui/icon";
 import { TabLinks } from "@/components/ui/tab-links";
 import type { TabLink } from "@/components/ui/tab-links";
 import { sentenceCase } from "@/lib/catalog-values";
 import { formatDistance, formatDuration, formatNumber, formatRating, formatTime } from "@/lib/format";
+import type { FormAction } from "@/lib/form-state";
 import type { RouteKey } from "@/lib/route-links";
 import type { GeoPoint } from "@/lib/route-sketch";
 import { RouteSketch } from "./route-sketch";
 import type { SketchStep } from "./route-sketch";
+import { StartTripButton } from "./start-trip-button";
 import { StepNode } from "./step-node";
 import type { StepKind } from "./step-node";
 
@@ -73,7 +74,7 @@ export interface RouteDetailProps {
   active: RouteTabId;
   counts: Partial<Record<RouteTabId, number>>;
   headerExtra?: ReactNode;
-  startHref: string | null;
+  startAction: FormAction | null;
   children: ReactNode;
 }
 
@@ -221,12 +222,7 @@ export function RouteDetail(props: RouteDetailProps) {
             Origen en {origin} · municipio {overview.key.municipality}, {overview.key.state}
           </p>
         </div>
-        {props.startHref !== null && (
-          <Link href={props.startHref} className={buttonClass("primary")}>
-            <Icon name="walk" size={16} />
-            Iniciar recorrido
-          </Link>
-        )}
+        {props.startAction !== null && <StartTripButton action={props.startAction} route={overview.key} />}
       </header>
 
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">

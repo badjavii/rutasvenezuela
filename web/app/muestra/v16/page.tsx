@@ -8,7 +8,8 @@ import { decodeRoadKey, encodeRoadKey } from "@/lib/segment-key";
 import { firstValue, parseListParams } from "@/server/lists";
 import type { RawSearchParams } from "@/server/lists";
 import { deleteSampleRoad, saveSampleRoad } from "./actions";
-import { COUNTS, ROADS, ROAD_LIST, TERRITORIES, roadDraft, samplePage } from "./sample";
+import { samplePage } from "../sample-page";
+import { COUNTS, ROADS, ROAD_LIST, TERRITORIES, roadDraft } from "./sample";
 
 // Muestra de V16, pestaña Vías. Registrar «Av. Urdaneta» en Libertador o sin modos
 // muestra los errores (HU-15.1, criterio 3); Av. Urdaneta y Av. Baralt tienen paradas y

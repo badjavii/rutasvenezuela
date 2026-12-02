@@ -34,14 +34,14 @@ export interface TimingPanelProps {
   landmarks: TimingLandmark[];
 }
 
-function landmarkRole(index: number, total: number): string {
+function landmarkRole(index: number, total: number, order: number): string {
   if (index === 0) {
     return "Origen";
   }
   if (index === total - 1) {
     return "Destino";
   }
-  return "Paso " + (index + 1);
+  return "Paso " + order;
 }
 
 function RangeForm({ basePath, range }: { basePath: string; range: DateRange }) {
@@ -122,7 +122,7 @@ export function TimingPanel({ basePath, routeName, range, summary, landmarks }: 
           <span className="num grid h-6 w-6 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white">{landmark.order}</span>
           <div className="min-w-0">
             <p className="truncate text-[13.5px] font-medium text-ink">{landmark.name}</p>
-            <p className="text-[12px] text-muted">{landmarkRole(index, landmarks.length)}</p>
+            <p className="text-[12px] text-muted">{landmarkRole(index, landmarks.length, landmark.order)}</p>
           </div>
           <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-track">
             <div className="h-full rounded-full bg-accent" style={{ width: Math.min(100, landmark.passedRatio * 100) + "%" }} />

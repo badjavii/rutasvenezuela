@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TimingPanel } from "@/components/views/route-detail/timing-panel";
-import { firstValue } from "@/server/lists";
 import type { RawSearchParams } from "@/server/lists";
 import { parseDateRange } from "@/server/routes/date-range";
 import { routeTabHref } from "@/components/views/route-detail/route-detail";
-import { RoutePreviewShell } from "../preview-shell";
+import { RoutePreviewShell, previewVariant } from "../preview-shell";
 import { BASE_PATH, NO_TRIPS, OVERVIEW, TIMING, TIMING_SUMMARY } from "../sample";
 
 // Muestra de V04, pestaña Tiempos reales (VA-1). Un rango que empieza después del
@@ -15,7 +14,8 @@ export const metadata: Metadata = { title: "Tiempos reales · Muestra" };
 
 async function TimingPreview({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const raw = await searchParams;
-  const empty = firstValue(raw.vacio) === "1";
+  const variant = previewVariant(raw);
+  const empty = variant !== "datos";
   const range = parseDateRange(raw);
   let summary = TIMING_SUMMARY;
   let landmarks = TIMING;
@@ -24,7 +24,7 @@ async function TimingPreview({ searchParams }: { searchParams: Promise<RawSearch
     landmarks = [];
   }
   return (
-    <RoutePreviewShell active="tiempos" empty={empty}>
+    <RoutePreviewShell active="tiempos" variant={variant}>
       <TimingPanel basePath={routeTabHref(BASE_PATH, "tiempos")} routeName={OVERVIEW.key.name} range={range} summary={summary} landmarks={landmarks} />
     </RoutePreviewShell>
   );

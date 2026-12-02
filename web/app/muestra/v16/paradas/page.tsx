@@ -7,7 +7,8 @@ import type { StopDraft } from "@/components/views/roads/stop-form";
 import { firstValue, parseListParams } from "@/server/lists";
 import type { RawSearchParams } from "@/server/lists";
 import { deleteSampleStop, saveSampleStop } from "../actions";
-import { ADEQUACY_LEVELS, COUNTS, LANDMARK_OPTIONS, ROAD_SEGMENTS, STOPS, STOP_LIST, URDANETA_STOP, samplePage } from "../sample";
+import { samplePage } from "../../sample-page";
+import { ADEQUACY_LEVELS, COUNTS, LANDMARK_OPTIONS, ROAD_SEGMENTS, STOPS, STOP_LIST, URDANETA_STOP } from "../sample";
 
 // Muestra de V16, pestaña Paradas. Registrar con el código MB-URD-03 o en Av. Baralt
 // muestra los errores (HU-16.1); eliminar la Estación Capitolio muestra el bloqueo.

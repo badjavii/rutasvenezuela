@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { formatDate } from "@/lib/format";
 import { submittedValues } from "@/lib/form-state";
 import type { FormState } from "@/lib/form-state";
@@ -41,4 +42,22 @@ export async function hireSampleGuide(previous: FormState, formData: FormData): 
     fieldErrors: {},
     values: previous.values,
   };
+}
+
+// Iniciar recorrido (HU-21). La muestra rechaza «Mi Pastora», una ruta dinámica privada
+// de otro visitante (criterio 2); cualquier otra lleva a la muestra de V06.
+export async function startSampleTrip(previous: FormState, formData: FormData): Promise<FormState> {
+  if (process.env.NODE_ENV === "production") {
+    return UNAVAILABLE;
+  }
+  const name = text(formData, "ruta_nombre");
+  if (name === "Mi Pastora") {
+    return {
+      status: "error",
+      message: "No puedes iniciar «Mi Pastora»: es una ruta dinámica privada de otro visitante. Solo puedes recorrer rutas fijas, rutas dinámicas públicas o tus propias rutas.",
+      fieldErrors: {},
+      values: previous.values,
+    };
+  }
+  redirect("/muestra/v06");
 }
