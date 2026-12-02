@@ -65,12 +65,13 @@ Toda operación protegida pasa por `withActor(sesion, operacion)` en `server/db/
 import { withActor } from "@/server/db/actor";
 import type { DatabaseClient } from "@/server/db/actor";
 
-async function listRoutes(client: DatabaseClient): Promise<RouteRow[]> {
-  const result = await client.query("SELECT * FROM rutasvzla.fn_listar_rutas($1)", [search]);
+// fn_<accion> es un marcador: cada capacidad usa el nombre real de su rutina.
+async function readRows(client: DatabaseClient): Promise<unknown[]> {
+  const result = await client.query("SELECT * FROM rutasvzla.fn_<accion>($1)", [parameter]);
   return result.rows;
 }
 
-const routes = await withActor(session, listRoutes);
+const rows = await withActor(session, readRows);
 ```
 
 - Abre una transacción en una sola conexión, ejecuta `SET LOCAL ROLE` con el rol de la sesión y fija `app.id_cuenta` con `set_config(…, true)`; confirma al terminar.
