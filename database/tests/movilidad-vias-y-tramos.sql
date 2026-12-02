@@ -2,8 +2,9 @@
 -- HU-15.1/3/4 y HU-35.1/3/4: tablas, claves, CHECK de RR-102 y RR-103, y acciones
 -- referenciales (sección 8 de la spec). RR-29 y RR-30 («al menos un tramo» y
 -- «al menos un modo») se prueban con sus triggers diferidos en 03_reglas.
--- HU-15.4 y HU-35.4, criterio 2 (paradas, incidencias e hitos que bloquean) se
--- prueban cuando existan esta_en, afecta_tramo y se_ubica_en.
+-- HU-15.4 y HU-35.4: las paradas que bloquean se prueban en movilidad-paradas.sql;
+-- las incidencias y los hitos (afecta_tramo y se_ubica_en, Javier), al final de este
+-- archivo.
 
 BEGIN;
 SET LOCAL ROLE rv_owner;
@@ -279,3 +280,113 @@ $$;
 
 ROLLBACK;
 \echo 'OK: movilidad-vias-y-tramos (RR-29 y RR-30)'
+
+
+-- HU-35.4, criterio 2, y HU-15.4, criterio 1: un tramo con incidencias o hitos no se
+-- elimina, ni la vía que lo contiene. Lo cumplen fk_afecta_tramo_tramo y
+-- fk_se_ubica_en_tramo con ON DELETE RESTRICT (sección 8 de la spec); la prueba
+-- comprueba que el rechazo viene de esa clave y no de otra. Las reglas diferidas de la
+-- incidencia (quién la generó, RR-5; secuencia de tramos, RR-84) son de Javier y no se
+-- verifican aquí: la transacción termina en ROLLBACK sin adelantarlas, así la prueba no
+-- depende de las cuentas de los actores.
+BEGIN;
+SET LOCAL ROLE rv_owner;
+SET LOCAL search_path TO rutasvzla, pg_catalog;
+
+\ir fixtures/hitos-prueba.sql
+
+DO $$
+DECLARE
+    v_reporte integer;
+    v_clave text;
+BEGIN
+    INSERT INTO estado VALUES ('Test VB');
+    INSERT INTO municipio VALUES ('Test VB', 'Municipio A');
+    -- Dos tramos por vía: así ninguna eliminación deja una vía sin tramos (RR-29).
+    INSERT INTO via VALUES ('Test VB', 'Municipio A', 'Calle Incidencia', 'calle', 'asfalto', 'habilitada'),
+                           ('Test VB', 'Municipio A', 'Calle Hito', 'calle', 'asfalto', 'habilitada');
+    INSERT INTO via_modo VALUES ('Test VB', 'Municipio A', 'Calle Incidencia', 'a pie'),
+                                ('Test VB', 'Municipio A', 'Calle Hito', 'a pie');
+    INSERT INTO tramo VALUES ('Test VB', 'Municipio A', 'Calle Incidencia', 1, false, false),
+                             ('Test VB', 'Municipio A', 'Calle Incidencia', 2, false, false),
+                             ('Test VB', 'Municipio A', 'Calle Hito', 1, false, false),
+                             ('Test VB', 'Municipio A', 'Calle Hito', 2, false, false);
+
+    -- Una incidencia sobre el tramo 1 de Calle Incidencia.
+    INSERT INTO incidencia (fecha_hora_deteccion, nivel_severidad, narrativa_evento, estado_operativo, fecha_estimada_resolucion)
+        VALUES ('2026-11-20 09:00', 'medio', 'Hundimiento de la calzada', 'activa', '2026-12-20')
+        RETURNING numero_reporte INTO v_reporte;
+    INSERT INTO afecta_tramo VALUES (v_reporte, 'Test VB', 'Municipio A', 'Calle Incidencia', 1);
+
+    -- Un hito ubicado sobre el tramo 1 de Calle Hito.
+    PERFORM pg_temp.crear_hitos('Test VB', 'Municipio A', 'Parroquia A', 'Plaza VB');
+    INSERT INTO se_ubica_en VALUES ('Test VB', 'Municipio A', 'Parroquia A', 'Plaza VB',
+                                    'Test VB', 'Municipio A', 'Calle Hito', 1);
+
+    -- HU-35.4, criterio 2: el tramo con una incidencia no se elimina.
+    -- PostgreSQL 18 lo reporta como restrict_violation; las versiones anteriores, como foreign_key_violation.
+    BEGIN
+        DELETE FROM tramo WHERE nombre_estado = 'Test VB' AND nombre_via = 'Calle Incidencia' AND numero_tramo = 1;
+        RAISE EXCEPTION 'Se eliminó un tramo con incidencias (HU-35.4)';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
+        GET STACKED DIAGNOSTICS v_clave = CONSTRAINT_NAME;
+        IF v_clave <> 'fk_afecta_tramo_tramo' THEN
+            RAISE EXCEPTION 'El tramo con incidencias se rechazó por % y no por fk_afecta_tramo_tramo', v_clave;
+        END IF;
+    END;
+
+    -- HU-35.4, criterio 2: el tramo con un hito no se elimina.
+    BEGIN
+        DELETE FROM tramo WHERE nombre_estado = 'Test VB' AND nombre_via = 'Calle Hito' AND numero_tramo = 1;
+        RAISE EXCEPTION 'Se eliminó un tramo con hitos (HU-35.4)';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
+        GET STACKED DIAGNOSTICS v_clave = CONSTRAINT_NAME;
+        IF v_clave <> 'fk_se_ubica_en_tramo' THEN
+            RAISE EXCEPTION 'El tramo con hitos se rechazó por % y no por fk_se_ubica_en_tramo', v_clave;
+        END IF;
+    END;
+
+    -- HU-15.4, criterio 1: la vía no se elimina si alguno de sus tramos tiene incidencias.
+    BEGIN
+        DELETE FROM via WHERE nombre_estado = 'Test VB' AND nombre_via = 'Calle Incidencia';
+        RAISE EXCEPTION 'Se eliminó una vía con un tramo con incidencias (HU-15.4)';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
+        GET STACKED DIAGNOSTICS v_clave = CONSTRAINT_NAME;
+        IF v_clave <> 'fk_afecta_tramo_tramo' THEN
+            RAISE EXCEPTION 'La vía con incidencias se rechazó por % y no por fk_afecta_tramo_tramo', v_clave;
+        END IF;
+    END;
+
+    -- HU-15.4, criterio 1: la vía no se elimina si alguno de sus tramos tiene hitos.
+    BEGIN
+        DELETE FROM via WHERE nombre_estado = 'Test VB' AND nombre_via = 'Calle Hito';
+        RAISE EXCEPTION 'Se eliminó una vía con un tramo con hitos (HU-15.4)';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
+        GET STACKED DIAGNOSTICS v_clave = CONSTRAINT_NAME;
+        IF v_clave <> 'fk_se_ubica_en_tramo' THEN
+            RAISE EXCEPTION 'La vía con hitos se rechazó por % y no por fk_se_ubica_en_tramo', v_clave;
+        END IF;
+    END;
+
+    -- Los rechazos no borraron nada: los cuatro tramos siguen.
+    IF (SELECT count(*) FROM tramo WHERE nombre_estado = 'Test VB') <> 4 THEN
+        RAISE EXCEPTION 'Un rechazo de eliminación dejó tramos borrados';
+    END IF;
+
+    -- HU-35.4, criterio 1: el otro tramo de la misma vía, sin incidencias ni hitos, sí se elimina.
+    DELETE FROM tramo WHERE nombre_estado = 'Test VB' AND nombre_via = 'Calle Incidencia' AND numero_tramo = 2;
+    IF EXISTS (SELECT 1 FROM tramo WHERE nombre_estado = 'Test VB' AND nombre_via = 'Calle Incidencia' AND numero_tramo = 2) THEN
+        RAISE EXCEPTION 'No se eliminó un tramo sin incidencias, paradas ni hitos';
+    END IF;
+
+    -- HU-15.4, criterio 1: sin el hito en su tramo, la vía se elimina con sus tramos.
+    DELETE FROM se_ubica_en WHERE estado_hito = 'Test VB' AND nombre_hito = 'Plaza VB';
+    DELETE FROM via WHERE nombre_estado = 'Test VB' AND nombre_via = 'Calle Hito';
+    IF EXISTS (SELECT 1 FROM tramo WHERE nombre_estado = 'Test VB' AND nombre_via = 'Calle Hito') THEN
+        RAISE EXCEPTION 'Quitar el hito no permitió eliminar la vía con sus tramos';
+    END IF;
+END
+$$;
+
+ROLLBACK;
+\echo 'OK: movilidad-vias-y-tramos (incidencias e hitos bloquean, HU-15.4 y HU-35.4)'
