@@ -1,4 +1,7 @@
--- 02_claves/incidencias-gestion.sql · Responsable: Javier Otero
+-- ==========================================
+-- 02_claves/incidencias-gestion.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Tablas: incidencia, genera, afecta_hito, afecta_tramo, verifica, prorroga, cierra
 -- Spec: specs/territory-heritage/incidencias-gestion/spec.md (sección 5)
 -- ALTER TABLE … ADD CONSTRAINT … FOREIGN KEY de las tablas de esta capacidad.
@@ -6,6 +9,8 @@
 
 SET search_path TO rutasvzla, public, extensions;
 
+-- ------------------------------------------
+-- genera → incidencia: exige que exista la clave referenciada.
 ALTER TABLE genera
     ADD CONSTRAINT fk_genera_incidencia
     FOREIGN KEY (numero_reporte)
@@ -13,6 +18,8 @@ ALTER TABLE genera
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- afecta_hito → incidencia: exige que exista la clave referenciada.
 ALTER TABLE afecta_hito
     ADD CONSTRAINT fk_afecta_hito_incidencia
     FOREIGN KEY (numero_reporte)
@@ -20,6 +27,8 @@ ALTER TABLE afecta_hito
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- afecta_tramo → incidencia: exige que exista la clave referenciada.
 ALTER TABLE afecta_tramo
     ADD CONSTRAINT fk_afecta_tramo_incidencia
     FOREIGN KEY (numero_reporte)
@@ -27,6 +36,8 @@ ALTER TABLE afecta_tramo
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- verifica → incidencia: exige que exista la clave referenciada.
 ALTER TABLE verifica
     ADD CONSTRAINT fk_verifica_incidencia
     FOREIGN KEY (numero_reporte)
@@ -34,6 +45,8 @@ ALTER TABLE verifica
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- prorroga → incidencia: exige que exista la clave referenciada.
 ALTER TABLE prorroga
     ADD CONSTRAINT fk_prorroga_incidencia
     FOREIGN KEY (numero_reporte)
@@ -41,6 +54,8 @@ ALTER TABLE prorroga
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- cierra → incidencia: exige que exista la clave referenciada.
 ALTER TABLE cierra
     ADD CONSTRAINT fk_cierra_incidencia
     FOREIGN KEY (numero_reporte)
@@ -48,6 +63,8 @@ ALTER TABLE cierra
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- afecta_hito → hito: exige que exista la clave referenciada.
 ALTER TABLE afecta_hito
     ADD CONSTRAINT fk_afecta_hito_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
@@ -55,6 +72,8 @@ ALTER TABLE afecta_hito
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- afecta_tramo → tramo: exige que exista la clave referenciada.
 ALTER TABLE afecta_tramo
     ADD CONSTRAINT fk_afecta_tramo_tramo
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_via, numero_tramo)
@@ -62,16 +81,22 @@ ALTER TABLE afecta_tramo
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- genera → cuenta: exige que exista la clave referenciada.
 ALTER TABLE genera
     ADD CONSTRAINT fk_genera_cuenta
     FOREIGN KEY (id_cuenta) REFERENCES cuenta (id_cuenta)
     ON UPDATE CASCADE ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- verifica → funcionario: exige que exista la clave referenciada.
 ALTER TABLE verifica
     ADD CONSTRAINT fk_verifica_funcionario
     FOREIGN KEY (cedula_funcionario) REFERENCES funcionario (cedula_funcionario)
     ON UPDATE CASCADE ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- cierra → funcionario: exige que exista la clave referenciada.
 ALTER TABLE cierra
     ADD CONSTRAINT fk_cierra_funcionario
     FOREIGN KEY (cedula_funcionario) REFERENCES funcionario (cedula_funcionario)
