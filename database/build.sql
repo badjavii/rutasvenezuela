@@ -73,7 +73,11 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/rutas-recorridos.sql
 \ir 03_reglas/territorio-catalogo.sql
 
--- 4 y 5. Seguridad (04_seguridad) y datos de prueba (05_datos):
--- se agregan aquí en la fase 2, con el mismo patrón de un archivo por capacidad.
+-- 4. Seguridad (04_seguridad): GRANT EXECUTE de las rutinas a los roles de actor,
+-- un archivo por capacidad.
+\ir 04_seguridad/movilidad-paradas.sql
+\ir 04_seguridad/movilidad-vias-y-tramos.sql
+
+-- 5. Datos de prueba (05_datos): se agregan aquí en la fase 2, con el mismo patrón.
 
 COMMIT;
