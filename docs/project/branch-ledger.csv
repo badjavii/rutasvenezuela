@@ -32,3 +32,4 @@ sebastian(feat/presentation)-mobility-route-views,Sebastián Armas,feat,presenta
 sebastian(test/database)-road-deletion-blockers,Sebastián Armas,test,database,Pruebas de HU-15.4 y HU-35.4: incidencias e hitos impiden eliminar un tramo o su vía,develop,develop,2026-12-02,https://github.com/badjavii/rutasvenezuela/pull/37,in_review,2026-12-02
 sebastian(feat/database)-closed-level-lists,Sebastián Armas,feat,database,"Listas cerradas de nivel_dificultad y nivel_adecuacion (baja, media, alta) acordadas el 02/12/2026",develop,develop,2026-12-02,https://github.com/badjavii/rutasvenezuela/pull/39,in_review,2026-12-02
 valeria(feat/database)-actor-identities,Valeria Loreto,feat,database,Implementar identidades y funciones de cuenta y administrador para el issue #34.,develop,develop,2026-12-02,,in_progress,2026-12-02
+valeria(feat/database)-actores-comercios,Valeria Loreto,feat,database,"Tablas, claves y reglas de comercios",develop,develop,2026-12-01,,ready_for_pr,2026-12-01
