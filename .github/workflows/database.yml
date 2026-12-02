@@ -39,4 +39,4 @@ jobs:
       - name: Run independent-session concurrency tests
         env:
           RV_CONCURRENCY_TEST: '1'
-        run: python3 database/tests/concurrencia.py
+        run: python3 tests/integration/database/concurrencia.py
