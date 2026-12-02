@@ -27,6 +27,13 @@
   --color-crit-soft: #fae9e4;
   --color-crit-line: #edc0b5;
 
+  /* Series de gráficos (RP-3: completados, abandonados, en curso). Validadas con la
+     comprobación de daltonismo; el naranja tiene poco contraste con el fondo, por eso
+     cada gráfico lleva leyenda y una tabla con los números. */
+  --color-series-1: #00775b;
+  --color-series-2: #e8935f;
+  --color-series-3: #6a8dcb;
+
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Consolas, monospace;
 

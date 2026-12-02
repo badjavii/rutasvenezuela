@@ -2,7 +2,7 @@
 // por defecto, los últimos 90 días según la definición de V21) y estado y municipio,
 // solo entre los de competencia de la institución (criterio 5).
 import { describe, expect, it } from "vitest";
-import { parseRouteFlowFilters } from "./route-flow-filters";
+import { caracasDate, parseRouteFlowFilters } from "./route-flow-filters";
 
 const COMPETENCE = [
   { state: "Distrito Capital", municipalities: ["Libertador"] },
@@ -30,7 +30,13 @@ function acceptsOnlyCompetenceTerritory(): void {
   expect(parseRouteFlowFilters({ municipio: "Libertador" }, COMPETENCE, "2026-12-01")).toMatchObject({ state: "", municipality: "" });
 }
 
+function usesVenezuelanDate(): void {
+  expect(caracasDate(new Date("2026-12-02T02:30:00Z"))).toBe("2026-12-01");
+  expect(caracasDate(new Date("2026-12-02T04:30:00Z"))).toBe("2026-12-02");
+}
+
 function describeRouteFlowFilters(): void {
+  it("el día de hoy es el de Venezuela, no el de UTC", usesVenezuelanDate);
   it("sin fechas usa los últimos 90 días", defaultsToLastNinetyDays);
   it("respeta el rango elegido", keepsTheChosenRange);
   it("avisa si el rango está invertido", reportsAnInvertedRange);

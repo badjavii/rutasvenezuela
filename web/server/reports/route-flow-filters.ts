@@ -20,6 +20,13 @@ export interface RouteFlowFilters {
 
 const DEFAULT_DAYS = 90;
 
+const caracasFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas", year: "numeric", month: "2-digit", day: "2-digit" });
+
+// Fecha de hoy en Venezuela (AAAA-MM-DD), para el rango por defecto.
+export function caracasDate(now: Date): string {
+  return caracasFormat.format(now);
+}
+
 function daysBefore(isoDate: string, days: number): string {
   const date = new Date(isoDate + "T00:00:00Z");
   date.setUTCDate(date.getUTCDate() - days);
