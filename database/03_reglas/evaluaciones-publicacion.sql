@@ -1,4 +1,7 @@
--- 03_reglas/evaluaciones-publicacion.sql · Responsable: Javier Otero
+-- ==========================================
+-- 03_reglas/evaluaciones-publicacion.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Spec: specs/territory-heritage/evaluaciones-publicacion/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
 -- Cada objeto que implementa una RR lleva su comentario -- RR-n.
@@ -8,6 +11,8 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-19, RR-95 a RR-100. Verificación al escribir evaluaciones y sus relaciones.
 -- También se revisan cambios de los recorridos que respaldan evaluaciones.
 -- Cambiar la secuencia de una ruta no altera los pasos históricos registrados.
+-- ------------------------------------------
+-- Rutina: fn_verificar_evaluacion
 CREATE FUNCTION fn_verificar_evaluacion(p_codigo VARCHAR) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -67,6 +72,8 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Rutina: tf_evaluacion_relaciones
 CREATE FUNCTION tf_evaluacion_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -80,21 +87,29 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Trigger: tg_evaluacion_experiencia_evaluacion
 CREATE CONSTRAINT TRIGGER tg_evaluacion_experiencia_evaluacion
     AFTER INSERT OR UPDATE OR DELETE ON evaluacion_experiencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_respaldada_por_evaluacion
 CREATE CONSTRAINT TRIGGER tg_respaldada_por_evaluacion
     AFTER INSERT OR UPDATE OR DELETE ON respaldada_por
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_evalua_hito_evaluacion
 CREATE CONSTRAINT TRIGGER tg_evalua_hito_evaluacion
     AFTER INSERT OR UPDATE OR DELETE ON evalua_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_evalua_ruta_evaluacion
 CREATE CONSTRAINT TRIGGER tg_evalua_ruta_evaluacion
     AFTER INSERT OR UPDATE OR DELETE ON evalua_ruta
     DEFERRABLE INITIALLY DEFERRED
@@ -102,6 +117,8 @@ CREATE CONSTRAINT TRIGGER tg_evalua_ruta_evaluacion
 
 -- RR-96 a RR-100: revalidar el respaldo cuando cambia el recorrido, su ruta
 -- o sus pasos históricos. Las cascadas válidas se comprueban al final.
+-- ------------------------------------------
+-- Rutina: tf_recorrido_verificar_evaluaciones
 CREATE FUNCTION tf_recorrido_verificar_evaluaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -126,16 +143,22 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Trigger: tg_recorrido_evaluaciones
 CREATE CONSTRAINT TRIGGER tg_recorrido_evaluaciones
     AFTER UPDATE ON recorrido
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_verificar_evaluaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_sobre_evaluaciones
 CREATE CONSTRAINT TRIGGER tg_sobre_evaluaciones
     AFTER UPDATE OR DELETE ON sobre
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_verificar_evaluaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_transita_evaluaciones
 CREATE CONSTRAINT TRIGGER tg_transita_evaluaciones
     AFTER UPDATE OR DELETE ON transita
     DEFERRABLE INITIALLY DEFERRED
