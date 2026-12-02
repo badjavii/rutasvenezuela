@@ -8,6 +8,8 @@ const moneyFormat = new Intl.NumberFormat("es-VE", {
   useGrouping: "always",
 });
 
+const ratingFormat = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export function formatNumber(value: number): string {
   return numberFormat.format(value);
 }
@@ -53,4 +55,12 @@ export function formatTime(time: string): string {
     displayHours = 12;
   }
   return displayHours + ":" + minutes + " " + suffix;
+}
+
+// Promedio de las evaluaciones de una ruta o un hito; null si nadie la ha evaluado.
+export function formatRating(average: number | null): string {
+  if (average === null) {
+    return "Sin evaluaciones";
+  }
+  return ratingFormat.format(average);
 }

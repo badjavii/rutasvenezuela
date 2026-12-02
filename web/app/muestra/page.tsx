@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn, DataRow } from "@/components/data-table/data-table";
@@ -14,9 +13,9 @@ import { parseListParams } from "@/server/lists";
 import type { ListConfig, ListParams, RawSearchParams } from "@/server/lists";
 import type { ActorRole } from "@/server/db/session";
 
-// Muestra de la base de presentación, solo en desarrollo (npm run dev → /muestra).
-// Sirve para revisar los componentes compartidos sin base de datos: los datos son de
-// ejemplo y viven en esta página. En producción la ruta no existe.
+// Muestra de la base de presentación, solo en desarrollo (npm run dev → /muestra; ver
+// layout.tsx). Sirve para revisar los componentes compartidos sin base de datos: los
+// datos son de ejemplo y viven en esta página.
 
 export const metadata: Metadata = { title: "Muestra · RutasVenezuela" };
 
@@ -163,9 +162,6 @@ async function Showcase({ searchParams }: { searchParams: Promise<RawSearchParam
 }
 
 export default function ShowcasePage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  if (process.env.NODE_ENV === "production") {
-    notFound();
-  }
   return (
     <Suspense>
       <Showcase searchParams={searchParams} />

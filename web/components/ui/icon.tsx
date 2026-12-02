@@ -19,7 +19,12 @@ export type IconName =
   | "chevron-right"
   | "alert"
   | "info"
-  | "lock";
+  | "lock"
+  | "check"
+  | "clock"
+  | "gauge"
+  | "star"
+  | "arrow-right";
 
 function IconPaths({ name }: { name: IconName }) {
   switch (name) {
@@ -90,6 +95,27 @@ function IconPaths({ name }: { name: IconName }) {
           <path d="M8 11V7a4 4 0 0 1 8 0v4" />
         </>
       );
+    case "check":
+      return <path d="M5 12.5l4.5 4.5L19 7" />;
+    case "clock":
+      return (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </>
+      );
+    case "gauge":
+      return (
+        <>
+          <path d="M4 17a8 8 0 1 1 16 0" />
+          <path d="M12 17l-3.5-5" />
+          <circle cx="12" cy="17" r="1" />
+        </>
+      );
+    case "star":
+      return <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />;
+    case "arrow-right":
+      return <path d="M5 12h14M13 6l6 6-6 6" />;
   }
 }
 

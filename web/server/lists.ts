@@ -26,7 +26,8 @@ export type RawSearchParams = Record<string, string | string[] | undefined>;
 const MAX_QUERY_LENGTH = 100;
 const MAX_PAGE = 100000;
 
-function firstValue(value: string | string[] | undefined): string {
+// Primer valor de un parámetro de la URL; Next.js entrega un arreglo si se repite.
+export function firstValue(value: string | string[] | undefined): string {
   if (value === undefined) {
     return "";
   }
