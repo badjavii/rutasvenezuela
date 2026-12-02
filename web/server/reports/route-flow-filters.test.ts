@@ -17,6 +17,7 @@ function keepsTheChosenRange(): void {
   const filters = parseRouteFlowFilters({ desde: "2026-08-01", hasta: "2026-10-31" }, COMPETENCE, "2026-12-01");
   expect(filters.from).toBe("2026-08-01");
   expect(filters.to).toBe("2026-10-31");
+  expect(parseRouteFlowFilters({ hasta: "2026-10-31" }, COMPETENCE, "2026-12-01")).toMatchObject({ from: "", to: "2026-10-31" });
 }
 
 function reportsAnInvertedRange(): void {
