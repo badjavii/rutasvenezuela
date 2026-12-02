@@ -23,7 +23,7 @@ INSERT INTO via VALUES ('Test RT', 'Municipio A', 'Calle Hito', 'calle', 'asfalt
 INSERT INTO via_modo VALUES ('Test RT', 'Municipio A', 'Calle Hito', 'a pie');
 INSERT INTO tramo VALUES ('Test RT', 'Municipio A', 'Calle Hito', 1, false, false),
                          ('Test RT', 'Municipio A', 'Calle Hito', 2, false, false);
-SELECT pg_temp.crear_hitos('Test RT', 'Municipio A', 'Parroquia A', 'Plaza RT');
+DO $$ BEGIN PERFORM pg_temp.crear_hitos('Test RT', 'Municipio A', 'Parroquia A', 'Plaza RT'); END $$;
 INSERT INTO se_ubica_en VALUES ('Test RT', 'Municipio A', 'Parroquia A', 'Plaza RT',
                                 'Test RT', 'Municipio A', 'Calle Hito', 1);
 SET CONSTRAINTS ALL IMMEDIATE;
@@ -327,6 +327,48 @@ BEGIN
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
 END;
+$$;
+
+-- ------------------------------------------
+-- Caso: privilegios efectivos (contrato de seguridad, sección 5). Solo rol_administrador
+-- ejecuta cada rutina, y cada una comprueba la cuenta con fn_administrador_actual():
+-- así un GRANT de más o una rutina sin esa comprobación no pasan inadvertidos.
+DO $$
+DECLARE
+    v_rutina regprocedure;
+    v_rol TEXT;
+    v_total INTEGER := 0;
+BEGIN
+    FOR v_rutina IN SELECT p.oid::regprocedure FROM pg_proc p
+                    WHERE p.pronamespace = 'rutasvzla'::regnamespace
+                      AND p.proname = ANY (ARRAY['sp_registrar_via',
+                                         'fn_consultar_vias',
+                                         'sp_modificar_via',
+                                         'sp_eliminar_via',
+                                         'sp_registrar_tramo',
+                                         'fn_consultar_tramos',
+                                         'sp_modificar_tramo',
+                                         'sp_conectar_tramos',
+                                         'sp_desconectar_tramos',
+                                         'sp_eliminar_tramo']) LOOP
+        v_total := v_total + 1;
+        IF NOT has_function_privilege('rol_administrador', v_rutina, 'EXECUTE') THEN
+            RAISE EXCEPTION 'rol_administrador no puede ejecutar %', v_rutina;
+        END IF;
+        FOREACH v_rol IN ARRAY ARRAY['rol_visitante', 'rol_guia', 'rol_comercio', 'rol_ente',
+                                     'rol_funcionario', 'rol_autenticacion'] LOOP
+            IF has_function_privilege(v_rol, v_rutina, 'EXECUTE') THEN
+                RAISE EXCEPTION '% puede ejecutar %', v_rol, v_rutina;
+            END IF;
+        END LOOP;
+        IF (SELECT p.prosrc FROM pg_proc p WHERE p.oid = v_rutina) NOT LIKE '%PERFORM fn_administrador_actual();%' THEN
+            RAISE EXCEPTION '% no comprueba la cuenta del administrador', v_rutina;
+        END IF;
+    END LOOP;
+    IF v_total <> 10 THEN
+        RAISE EXCEPTION 'Se esperaban 10 rutinas y hay %', v_total;
+    END IF;
+END
 $$;
 
 -- ------------------------------------------
