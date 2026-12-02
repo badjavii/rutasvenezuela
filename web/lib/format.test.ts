@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBolivars, formatDate, formatDuration, formatNumber, formatRating, formatTime } from "./format";
+import { formatBolivars, formatDate, formatDistance, formatDuration, formatNumber, formatPercent, formatRating, formatTime } from "./format";
 
 function bolivars(): void {
   expect(formatBolivars(1572.5)).toBe("Bs. 1.572,50");
@@ -81,3 +81,35 @@ function describeRating(): void {
 }
 
 describe("formatRating", describeRating);
+
+function shortDistances(): void {
+  expect(formatDistance(0)).toBe("0 m");
+  expect(formatDistance(350.4)).toBe("350 m");
+  expect(formatDistance(999.4)).toBe("999 m");
+}
+
+function longDistances(): void {
+  expect(formatDistance(999.6)).toBe("1 km");
+  expect(formatDistance(1240)).toBe("1,2 km");
+  expect(formatDistance(12345)).toBe("12,3 km");
+}
+
+function describeDistance(): void {
+  it("muestra metros enteros por debajo de un kilómetro", shortDistances);
+  it("pasa a kilómetros con un decimal desde 1 000 m", longDistances);
+}
+
+describe("formatDistance", describeDistance);
+
+function percents(): void {
+  expect(formatPercent(0.982)).toBe("98,2 %");
+  expect(formatPercent(1)).toBe("100,0 %");
+  expect(formatPercent(0)).toBe("0,0 %");
+  expect(formatPercent(0.48734)).toBe("48,7 %");
+}
+
+function describePercent(): void {
+  it("muestra una proporción como porcentaje con un decimal", percents);
+}
+
+describe("formatPercent", describePercent);
