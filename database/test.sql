@@ -24,3 +24,4 @@
 \ir tests/actores-comercios.sql
 \ir tests/incidencias-gestion.sql
 \ir tests/reglas-seguridad.sql
+\ir tests/identidad-transaccional.sql
