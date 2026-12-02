@@ -96,6 +96,32 @@ Base compartida por las 21 vistas, tomada del prototipo de la primera entrega. C
 
 Cada integrante construye las vistas de sus specs sobre esta base. Si una vista necesita un ícono o una variante nueva, se agrega al componente compartido en vez de copiarlo.
 
+### Formularios y pestañas compartidos
+
+| Pieza | Archivo | Uso |
+|---|---|---|
+| Pestañas | `components/ui/tab-links.tsx` | Cada pestaña es una subruta (`/rutas/x/paradas`), no un parámetro: `<TabLinks tabs={…} active="paradas" label="Secciones">` |
+| Panel lateral | `components/forms/drawer.tsx` | Registrar y editar desde una tabla con `?registrar=1` o `?editar=<clave>`; al cerrar vuelve a la tabla |
+| Eliminar | `components/forms/confirm-delete.tsx` | Pide confirmación y muestra en el mismo diálogo el rechazo del gestor |
+| Elegir registros | `components/forms/multi-picker.tsx` | Varios registros de una lista cerrada (guías de una ruta, municipios de un guía); `field` le da estilo de campo |
+| Lista de texto libre | `components/forms/text-list.tsx`, `lib/text-list.ts` | Idiomas o especialidades: agrega con Enter, sin repetidos ni más largo que la columna |
+| Respuesta de una acción | `lib/form-state.ts` | `FormState` con `values` para no perder lo escrito cuando el gestor rechaza; `submittedOr` y `submittedListOr` |
+
+### Muestras de las vistas
+
+Solo en desarrollo, con datos de ejemplo y acciones que imitan las respuestas del gestor (en producción responden «No disponible.»). Las pestañas de otro integrante aparecen como «Pestaña pendiente».
+
+| Muestra | Vista | Historias |
+|---|---|---|
+| `/muestra/v02` | Explorar rutas | HU-03 |
+| `/muestra/v04` | Detalle de una ruta: servicios, paradas, tiempos reales y guías | HU-04, HU-05, HU-21, VA-1, VA-3 |
+| `/muestra/v06` | Mis recorridos: en curso con desvíos e historial | HU-21, VA-2 |
+| `/muestra/v07` | Mis rutas dinámicas | HU-25 |
+| `/muestra/v16` | Vías, tramos y conexiones, paradas | HU-15, HU-16, HU-35 |
+| `/muestra/v17` | Rutas fijas | HU-17, HU-28 |
+| `/muestra/v18/guias` | Actores, pestaña Guías | HU-29 |
+| `/muestra/v21` | Reporte de afluencia y calidad por ruta | RP-3 |
+
 ## Créditos
 
 Módulo perteneciente al proyecto RutasVenezuela, desarrollado para la asignatura Sistemas de Bases de Datos de la UCAB.
