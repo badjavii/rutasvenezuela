@@ -44,6 +44,10 @@ PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RE
 
 01/12/2026: `conforma`, `transita` y `cercana` → `hito`, `se_localiza` → `ubicacion_geografica` y `funciona` → `horario` verificaron RED (`df5a7f1`) y GREEN (`324d86c`); los 10 mutantes (quitar cada clave o invertir su `ON DELETE`) mueren. `conforma` va con `RESTRICT` (Eliminar hito, criterio 2); `transita` y `cercana` con `CASCADE`, porque el criterio 1 elimina el hito sin contar recorridos ni paradas cercanas (Javier debe confirmarlo para `transita`, que borra pasos del historial). Las pruebas usan hitos completos de `database/tests/fixtures/hitos-prueba.sql`. Renombrar un municipio con rutas se prueba en `database/tests/renombrar-municipio.sql` con datos confirmados: con filas creadas en la misma transacción, PostgreSQL revisa `fk_conforma_hito` entre los dos caminos de la cascada y la rechaza; con datos confirmados no ocurre (comprobado en PostgreSQL 18).
 
+## Base web (fase 2b)
+
+01/12/2026: Sebastián inicializa `web/` (Next.js 16.4.6, React 19.3, Tailwind 4.3, Node 24) con ESLint según las convenciones TypeScript, `typecheck`, Vitest y el workflow `web.yml`. `withActor` implementa `conActor` del contrato de seguridad: RED (`8ec6c47`) y GREEN (`3042436`), 9 pruebas sin base y 5 contra PostgreSQL como `app_rv` (SEC-07, SEC-09, SEC-12, SEC-13, SEC-18 y SEC-20 en la capa de aplicación); los 5 mutantes probados mueren. Sin fuentes de Google: se descargan al compilar y la defensa puede ser sin conexión. Pendiente: inicio de sesión y cookie firmada, que esperan las funciones de identidad de Valeria y los acuerdos de sesión.
+
 ## Aprobación de specs
 
 27/11/2026: Sebastián aprobó sus 8 especificaciones de `mobility-routes`. Sus 33 historias pasan a `ESPECIFICADO_APROBADO` en la [matriz](../docs/requirements/traceability-detailed.csv), y cada spec registra sus decisiones de implementación en la sección 8. Javier y Valeria aprueban las suyas del mismo modo.

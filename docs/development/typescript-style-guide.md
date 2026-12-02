@@ -73,7 +73,7 @@ const readabilityRules = {
 
 No desactivar reglas por comodidad. Cualquier excepción indispensable se delimita a una línea, se documenta y se revisa. Los archivos generados y dependencias se excluyen; no excluir código de aplicación o de pruebas.
 
-Añadir scripts npm para lint (eslint), typecheck (tsc --noEmit), test y build en la inicialización del proyecto. GitHub Actions deberá ejecutar estos comandos cuando exista una aplicación ejecutable. Esta propuesta no declara que esos controles estén activos ni inventa una versión del framework.
+Añadir scripts npm para lint (eslint), typecheck (tsc --noEmit), test y build en la inicialización del proyecto. Desde la inicialización de `web/` (01/12/2026) están en `web/eslint.config.mjs` y `web/package.json`, y GitHub Actions los ejecuta en cada PR (`.github/workflows/web.yml`).
 
 ## 5. Revisión
 

@@ -248,7 +248,7 @@ Que esté documentada no la hace terminada. Solo cuenta lo que se ejecutó.
 | Zona horaria también a nivel de base, no solo en `app_rv`, para que un `now()` ejecutado por el build dé la hora de Venezuela | Comprobar si Supabase lo permite | Fase 2 |
 | Modelo entidad-relación corregido (entregable 1, S2) | Aplicar las observaciones del [ERE](ere-feedback.md), R/V Javier | Documento de la segunda entrega |
 | Quién crea el proyecto de Supabase y cómo se comparte el `.env` | Acordar | Fase 2b |
-| Quién inicializa `web/` | Acordar | Fase 2b |
+| Quién inicializa `web/` | Resuelto el 01/12/2026: Sebastián, mientras Valeria prepara las funciones de identidad | Fase 2b |
 
 ## 10. Dudas frecuentes
 

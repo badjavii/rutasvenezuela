@@ -26,7 +26,7 @@ SELECT set_config('app.id_cuenta', $1, true);
 COMMIT;
 ```
 
-El rol se obtiene de una lista blanca estática del servidor, no de una cadena aportada por el navegador. El ejemplo usa un rol fijo; el identificador de cuenta es un parámetro de la consulta. En cualquier error se ejecuta ROLLBACK antes de devolver el cliente al pool. Si el rollback falla, descartar la conexión. No usar pool.query para una secuencia transaccional. No usar SET ROLE o set_config con alcance de sesión.
+En el código, `conActor` es `withActor` (`web/server/db/actor.ts`), con la lista blanca de roles en `web/server/db/session.ts`. El rol se obtiene de una lista blanca estática del servidor, no de una cadena aportada por el navegador. El ejemplo usa un rol fijo; el identificador de cuenta es un parámetro de la consulta. En cualquier error se ejecuta ROLLBACK antes de devolver el cliente al pool. Si el rollback falla, descartar la conexión. No usar pool.query para una secuencia transaccional. No usar SET ROLE o set_config con alcance de sesión.
 
 Las membresías de `app_rv` en PostgreSQL 17 deben verificarse con INHERIT FALSE, SET TRUE y ADMIN FALSE; comprobar que no tenga acceso a `rv_owner` ni privilegios ajenos. `NOINHERIT` por sí solo no sustituye la verificación de las opciones de membresía.
 
