@@ -1,6 +1,7 @@
-// Clave de un hito en el modelo (pk_hito): estado, municipio, parroquia y nombre. Viaja
-// en los formularios como arreglo JSON, para que ningún carácter del nombre se confunda
-// con un separador.
+import { decodeKeyParts, encodeKeyParts } from "./key-parts";
+
+// Clave de un hito en el modelo (pk_hito): estado, municipio, parroquia y nombre, los
+// cuatro VARCHAR(100) NOT NULL.
 
 export interface LandmarkKey {
   state: string;
@@ -9,33 +10,24 @@ export interface LandmarkKey {
   name: string;
 }
 
-// Los cuatro campos son VARCHAR(100) NOT NULL.
-const MAX_LENGTH = 100;
+const MAX_LENGTHS = [100, 100, 100, 100];
+
+export function landmarkKeyParts(key: LandmarkKey): string[] {
+  return [key.state, key.municipality, key.parish, key.name];
+}
 
 export function encodeLandmarkKey(key: LandmarkKey): string {
-  return JSON.stringify([key.state, key.municipality, key.parish, key.name]);
+  return encodeKeyParts(landmarkKeyParts(key));
 }
 
-function isKeyPart(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= MAX_LENGTH;
-}
-
-function parseJson(value: string): unknown {
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
+export function landmarkKeyFromParts(parts: string[]): LandmarkKey {
+  return { state: parts[0], municipality: parts[1], parish: parts[2], name: parts[3] };
 }
 
 export function decodeLandmarkKey(value: string): LandmarkKey | null {
-  const parsed = parseJson(value);
-  if (!Array.isArray(parsed) || parsed.length !== 4) {
+  const parts = decodeKeyParts(value, MAX_LENGTHS);
+  if (parts === null) {
     return null;
   }
-  const [state, municipality, parish, name] = parsed;
-  if (!isKeyPart(state) || !isKeyPart(municipality) || !isKeyPart(parish) || !isKeyPart(name)) {
-    return null;
-  }
-  return { state: state, municipality: municipality, parish: parish, name: name };
+  return landmarkKeyFromParts(parts);
 }

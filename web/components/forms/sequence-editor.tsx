@@ -15,6 +15,7 @@ export interface SequenceItem {
   value: string;
   label: string;
   detail: string;
+  kind?: string;
 }
 
 export interface SequenceEditorProps {
@@ -122,6 +123,7 @@ export function SequenceEditor(props: SequenceEditorProps) {
           {item.label}
           <span className="block text-xs text-muted">{item.detail}</span>
         </span>
+        {item.kind && <span className="hidden w-14 text-xs text-muted sm:block">{item.kind}</span>}
         {role}
         <span className="flex gap-0.5">
           <button type="button" onClick={handleUp} disabled={index === 0} aria-label={"Subir " + item.label} className={ICON_BUTTON}>

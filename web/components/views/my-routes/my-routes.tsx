@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { classNames } from "@/lib/class-names";
 import { formatNumber } from "@/lib/format";
 import type { FormAction } from "@/lib/form-state";
+import { routeEditHref } from "@/lib/route-links";
 import type { RouteKey } from "@/lib/route-links";
 import { RouteEditor } from "./route-editor";
 import type { DynamicRouteDraft, Visibility } from "./route-editor";
@@ -35,11 +36,6 @@ export interface MyRoutesProps {
 
 function sameKey(first: RouteKey, second: RouteKey): boolean {
   return first.state === second.state && first.municipality === second.municipality && first.name === second.name;
-}
-
-export function editHref(basePath: string, key: RouteKey): string {
-  const search = new URLSearchParams({ estado: key.state, municipio: key.municipality, ruta: key.name });
-  return basePath + "?" + search.toString();
 }
 
 function journeysLabel(count: number): string {
@@ -85,7 +81,7 @@ export function MyRoutes(props: MyRoutesProps) {
         </div>
         <div className="flex flex-none gap-0.5">
           <Link
-            href={editHref(basePath, route.key)}
+            href={routeEditHref(basePath, route.key)}
             title="Editar"
             aria-label={"Editar " + route.key.name}
             className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-side hover:text-ink"
@@ -105,7 +101,7 @@ export function MyRoutes(props: MyRoutesProps) {
 
   let editorKey = "nueva";
   if (editing !== null) {
-    editorKey = editHref(basePath, editing.key);
+    editorKey = routeEditHref(basePath, editing.key);
   }
 
   return (

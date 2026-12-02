@@ -10,3 +10,9 @@ export interface RouteKey {
 export function routeHref(key: RouteKey): string {
   return "/rutas/" + encodeURIComponent(key.state) + "/" + encodeURIComponent(key.municipality) + "/" + encodeURIComponent(key.name);
 }
+
+// Abrir una ruta en su editor (V07, V17): la misma página con la clave en la URL.
+export function routeEditHref(basePath: string, key: RouteKey): string {
+  const search = new URLSearchParams({ estado: key.state, municipio: key.municipality, ruta: key.name });
+  return basePath + "?" + search.toString();
+}

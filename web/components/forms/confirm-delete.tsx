@@ -14,9 +14,10 @@ export interface ConfirmDeleteProps {
   description: string;
   action: FormAction;
   fields: Record<string, string>;
+  triggerLabel?: string;
 }
 
-export function ConfirmDelete({ itemLabel, description, action, fields }: ConfirmDeleteProps) {
+export function ConfirmDelete({ itemLabel, description, action, fields, triggerLabel }: ConfirmDeleteProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, formAction, pending] = useActionState(action, INITIAL_FORM_STATE);
 
@@ -81,17 +82,28 @@ export function ConfirmDelete({ itemLabel, description, action, fields }: Confir
     );
   }
 
+  let trigger = (
+    <button
+      type="button"
+      onClick={handleOpen}
+      title="Eliminar"
+      aria-label={"Eliminar " + itemLabel}
+      className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-side hover:text-crit"
+    >
+      <Icon name="trash" size={16} />
+    </button>
+  );
+  if (triggerLabel !== undefined) {
+    trigger = (
+      <button type="button" onClick={handleOpen} className={buttonClass("danger")}>
+        {triggerLabel}
+      </button>
+    );
+  }
+
   return (
     <>
-      <button
-        type="button"
-        onClick={handleOpen}
-        title="Eliminar"
-        aria-label={"Eliminar " + itemLabel}
-        className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-side hover:text-crit"
-      >
-        <Icon name="trash" size={16} />
-      </button>
+      {trigger}
       <dialog ref={dialog} className="m-auto w-[min(440px,calc(100vw-32px))] rounded-[14px] border border-line bg-surface p-6 text-ink backdrop:bg-ink/30">
         {body}
       </dialog>
