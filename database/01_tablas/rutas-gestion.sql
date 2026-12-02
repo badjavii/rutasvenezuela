@@ -11,8 +11,9 @@ SET search_path TO rutasvzla, public, extensions;
 -- duracion_estimada, mejor_horario_inicio y nivel_dificultad admiten null porque la
 -- ruta dinámica puede dejarlos en blanco (cap. 6, «Atributos opcionales»); en la
 -- fija los exige RR-107 (03_reglas).
--- nivel_dificultad figura como lista cerrada en las convenciones, pero el informe no
--- define sus valores: queda sin CHECK hasta que el equipo los acuerde.
+-- nivel_dificultad es lista cerrada (convenciones). El informe no define sus valores:
+-- baja, media o alta los aprobó Sebastián Armas el 02/12/2026 (sección 8 de la spec).
+-- No es una RR del capítulo 7.
 CREATE TABLE ruta_turistica (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -22,7 +23,9 @@ CREATE TABLE ruta_turistica (
     nivel_dificultad VARCHAR(30),
     CONSTRAINT pk_ruta_turistica PRIMARY KEY (nombre_estado, nombre_municipio, nombre_ruta),
     -- RR-106
-    CONSTRAINT ck_ruta_turistica_duracion CHECK (duracion_estimada IS NULL OR duracion_estimada > 0)
+    CONSTRAINT ck_ruta_turistica_duracion CHECK (duracion_estimada IS NULL OR duracion_estimada > 0),
+    -- Valores aprobados el 02/12/2026; null se admite (ruta dinámica).
+    CONSTRAINT ck_ruta_turistica_nivel_dificultad CHECK (nivel_dificultad IN ('baja', 'media', 'alta'))
 );
 
 -- Subclase fija. RR-35 (fija o dinámica, exactamente una) y RR-107 están en 03_reglas.
