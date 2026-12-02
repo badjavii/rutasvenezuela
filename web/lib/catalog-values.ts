@@ -26,6 +26,18 @@ export const STOP_EQUIPMENT = [
   "resguardo de bicicletas",
 ];
 
+// Tipologías de servicio de HU-04 (criterio 1): la categoría comercial del comercio.
+export const SERVICE_TYPOLOGIES = ["gastronómico", "sanitario", "alquiler de equipos"];
+
+// Velocidades fijas por modo de transporte, en km/h (HU-04, criterio 5). El gestor
+// calcula el tiempo; aquí solo se muestran en el selector y en la nota del cálculo.
+export const MODE_SPEEDS: Record<string, number> = {
+  "a pie": 5,
+  bicicleta: 15,
+  "transporte público": 20,
+  "vehículo adaptado": 20,
+};
+
 // Primera letra en mayúscula para mostrar un valor guardado en minúsculas.
 export function sentenceCase(value: string): string {
   if (value === "") {

@@ -64,3 +64,21 @@ export function formatRating(average: number | null): string {
   }
   return ratingFormat.format(average);
 }
+
+const kilometerFormat = new Intl.NumberFormat("es-VE", { maximumFractionDigits: 1 });
+const percentFormat = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// Distancia en metros, como la calcula el gestor (HU-04): metros enteros y, desde un
+// kilómetro, kilómetros con un decimal.
+export function formatDistance(meters: number): string {
+  const rounded = Math.round(meters);
+  if (rounded < 1000) {
+    return formatNumber(rounded) + " m";
+  }
+  return kilometerFormat.format(meters / 1000) + " km";
+}
+
+// Proporción entre 0 y 1 (por ejemplo, la parte de los recorridos que pasó por un hito).
+export function formatPercent(ratio: number): string {
+  return percentFormat.format(ratio * 100) + " %";
+}
