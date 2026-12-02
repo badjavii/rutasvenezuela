@@ -40,3 +40,6 @@ Aplicar la [guía de TypeScript](docs/development/typescript-style-guide.md) al 
 ## Seguridad transversal
 
 Consultar [el contrato de seguridad](docs/development/security.md) antes de implementar autenticación, acceso a datos o rutinas protegidas. No asumir que el rol autoriza cada registro. La aprobación del contrato precede a las rutinas, no a las tablas.
+
+- No implementar DDL, FK ni reglas de capacidades asignadas a otro integrante. Escribir dependencias propias contra el modelo aprobado; declarar bloqueada la integración si falta una relación ajena.
+- Repositorios de aplicación solo invocan SP y funciones, no tablas/vistas directamente. Aplicar el estándar de comentarios SQL; separar pruebas de integración/concurrencia de unitarias.
