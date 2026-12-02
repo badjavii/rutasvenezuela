@@ -149,7 +149,7 @@ export function DataTable(props: DataTableProps) {
           <EmptyState title={props.emptyTitle}>{props.emptyText}</EmptyState>
         )}
         {rows.length > 0 && (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full border-collapse text-[13.5px]">
               <thead className="bg-paper text-[12.5px] text-muted">
                 <tr>{columns.map(renderHeader)}</tr>

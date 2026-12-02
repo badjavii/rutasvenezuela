@@ -1,0 +1,15 @@
+// Estados con sus municipios, como los devuelve el gestor para los selectores.
+
+export interface TerritoryOption {
+  state: string;
+  municipalities: string[];
+}
+
+export function municipalitiesOf(territories: TerritoryOption[], state: string): string[] {
+  for (const territory of territories) {
+    if (territory.state === state) {
+      return territory.municipalities;
+    }
+  }
+  return [];
+}

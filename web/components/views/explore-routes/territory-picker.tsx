@@ -3,7 +3,9 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
 import { classNames } from "@/lib/class-names";
-import type { TerritoryOption, TerritoryScope } from "@/server/routes/explore-filters";
+import { municipalitiesOf } from "@/lib/territory";
+import type { TerritoryOption } from "@/lib/territory";
+import type { TerritoryScope } from "@/server/routes/explore-filters";
 
 // "Buscar por" municipio o estado (HU-03, criterio 1). Al cambiar de estado, la lista
 // de municipios se limita a los de ese estado.
@@ -17,14 +19,6 @@ export interface TerritoryPickerProps {
 
 const FIELD = "h-9 w-full rounded-[9px] border border-line bg-surface px-2.5 text-[13.5px]";
 
-function municipalitiesOf(territories: TerritoryOption[], state: string): string[] {
-  for (const territory of territories) {
-    if (territory.state === state) {
-      return territory.municipalities;
-    }
-  }
-  return [];
-}
 
 export function TerritoryPicker(props: TerritoryPickerProps) {
   const [scope, setScope] = useState<TerritoryScope>(props.scope);

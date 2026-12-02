@@ -1,6 +1,9 @@
 import "server-only";
 import { firstValue } from "@/server/lists";
 import type { RawSearchParams } from "@/server/lists";
+import type { TerritoryOption } from "@/lib/territory";
+
+export type { TerritoryOption };
 
 // Filtros de Explorar rutas (V02, HU-03, criterio 1). La URL trae categoría, ámbito
 // (municipio o estado), estado, municipio y orden; cada valor se acepta solo si está
@@ -10,11 +13,6 @@ import type { RawSearchParams } from "@/server/lists";
 export type TerritoryScope = "municipio" | "estado";
 
 export type ExploreOrder = "calificacion" | "duracion" | "dificultad";
-
-export interface TerritoryOption {
-  state: string;
-  municipalities: string[];
-}
 
 export interface ExploreCatalog {
   categories: string[];
