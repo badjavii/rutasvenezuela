@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBolivars, formatDate, formatDuration, formatNumber, formatTime } from "./format";
+import { formatBolivars, formatDate, formatDuration, formatNumber, formatRating, formatTime } from "./format";
 
 function bolivars(): void {
   expect(formatBolivars(1572.5)).toBe("Bs. 1.572,50");
@@ -64,3 +64,20 @@ function describeTime(): void {
 }
 
 describe("formatTime", describeTime);
+
+function ratings(): void {
+  expect(formatRating(4.7)).toBe("4,7");
+  expect(formatRating(4)).toBe("4,0");
+  expect(formatRating(4.66)).toBe("4,7");
+}
+
+function missingRating(): void {
+  expect(formatRating(null)).toBe("Sin evaluaciones");
+}
+
+function describeRating(): void {
+  it("muestra la calificación con un decimal y coma", ratings);
+  it("dice que no hay evaluaciones cuando la ruta no tiene", missingRating);
+}
+
+describe("formatRating", describeRating);
