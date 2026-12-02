@@ -18,7 +18,7 @@ services:
       - ./database:/workspace/database:ro
       - ./docker:/workspace/docker:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d rutasvenezuela"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d rutasvenezuela"]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -32,6 +32,12 @@ services:
       RV_SESSION_SECRET: ${RV_SESSION_SECRET:?Run python3 scripts/defense.py init}
     ports:
       - "127.0.0.1:${RV_WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
     depends_on:
       db:
         condition: service_healthy

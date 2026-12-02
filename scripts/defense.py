@@ -94,7 +94,7 @@ def main():
             start_db()
             if not schema_exists():
                 parser.error("Falta el esquema; ejecute init.")
-            run("--profile", "web", "up", "-d", "--build", "web")
+            run("--profile", "web", "up", "-d", "--wait", "--build", "web")
     elif args.command == "stop":
         if args.target == "db":
             # No dejar el servidor web ejecutándose con su dependencia parada.

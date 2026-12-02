@@ -23,7 +23,10 @@ jobs:
       - name: Start web
         run: python3 scripts/defense.py start web
       - name: Smoke test HTTP
-        run: curl --retry 20 --retry-delay 2 --retry-connrefused --fail http://127.0.0.1:3000/ -o /dev/null
+        run: curl --retry 20 --retry-delay 2 --retry-all-errors --fail http://127.0.0.1:3000/ -o /dev/null
+      - name: Report startup failure
+        if: failure()
+        run: python3 scripts/defense.py logs all
       - name: Stop stack
         if: always()
         run: python3 scripts/defense.py down
