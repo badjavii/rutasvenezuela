@@ -1,0 +1,39 @@
+# Entorno local de defensa. No apunta a Supabase.
+services:
+  db:
+    build:
+      context: .
+      dockerfile: docker/postgres.Dockerfile
+    environment:
+      POSTGRES_DB: rutasvenezuela
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${RV_DB_PASSWORD:?Run python3 scripts/defense.py init}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      RV_APP_PASSWORD: ${RV_APP_PASSWORD:?Run python3 scripts/defense.py init}
+    command: ["postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=rutasvenezuela", "-c", "cron.use_background_workers=on", "-c", "password_encryption=scram-sha-256"]
+    ports:
+      - "127.0.0.1:${RV_DB_PORT:-55432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./database:/workspace/database:ro
+      - ./docker:/workspace/docker:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rutasvenezuela"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  web:
+    profiles: ["web"]
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://app_rv:${RV_APP_PASSWORD}@db:5432/rutasvenezuela
+      RV_SESSION_SECRET: ${RV_SESSION_SECRET:?Run python3 scripts/defense.py init}
+    ports:
+      - "127.0.0.1:${RV_WEB_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  db_data:
