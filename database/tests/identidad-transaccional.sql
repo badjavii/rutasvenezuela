@@ -1,4 +1,4 @@
-﻿-- Casos de sesión transaccional y de correspondencia cuenta-administrador.
+-- Casos de sesión transaccional y de correspondencia cuenta-administrador.
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path = rutasvzla, pg_temp;
@@ -41,5 +41,22 @@ BEGIN
        fn_administrador_actual() IS DISTINCT FROM 'ADMIN-SESION' THEN
         RAISE EXCEPTION 'La identidad no coincide con la sesión';
     END IF;
+END $$;
+-- Simular una rutina de negocio que concede EXECUTE únicamente al administrador.
+CREATE FUNCTION prueba_operacion_administrativa() RETURNS varchar
+LANGUAGE sql SECURITY DEFINER SET search_path = rutasvzla, pg_temp
+AS 'SELECT fn_administrador_actual()';
+GRANT EXECUTE ON FUNCTION prueba_operacion_administrativa() TO rol_administrador;
+SET LOCAL ROLE rol_administrador;
+DO $$
+BEGIN
+    ASSERT prueba_operacion_administrativa() = 'ADMIN-SESION';
+    ASSERT NOT has_function_privilege('fn_cuenta_actual()', 'EXECUTE');
+    ASSERT NOT has_table_privilege('cuenta', 'SELECT');
+END $$;
+SET LOCAL ROLE rol_visitante;
+DO $$
+BEGIN
+    ASSERT NOT has_function_privilege('prueba_operacion_administrativa()', 'EXECUTE');
 END $$;
 ROLLBACK;

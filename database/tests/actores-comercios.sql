@@ -193,7 +193,7 @@ BEGIN
 
     -- Integridad referencial hacia catálogos externos y ON UPDATE CASCADE / ON DELETE CASCADE.
     BEGIN
-        INSERT INTO ubicado VALUES ('J-40518822-1', 89.000000, 179.000000, 1.00);
+        UPDATE ubicado SET latitud = 89, longitud = 179, elevacion = 1 WHERE rif_juridico = 'J-40518822-1';
         RAISE EXCEPTION 'FK de ubicado aceptó ubicación inexistente';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;

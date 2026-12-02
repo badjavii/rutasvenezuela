@@ -4,8 +4,8 @@ El estado de implementación se registra solo aquí. La implementación adelanta
 
 ## T-01. Capa de datos
 
-- [ ] Crear `cuenta`, `visitante`, `cuenta_visitante`, `funcionario`, `cuenta_funcionario`, `pertenece_a`, `administrador`, `cuenta_administrador` en `database/01_tablas/actores-identidades.sql`.
-- [ ] Agregar sus claves foráneas en `database/02_claves/actores-identidades.sql`.
+- [x] Crear `cuenta`, `visitante`, `cuenta_visitante`, `funcionario`, `cuenta_funcionario`, `pertenece_a`, `administrador`, `cuenta_administrador` en `database/01_tablas/actores-identidades.sql`.
+- [x] Agregar sus claves foráneas en `database/02_claves/actores-identidades.sql`.
 - [ ] Escribir las pruebas SQL de RR-46, RR-49, RR-50, RR-51, RR-61, RR-62, RR-64, RR-65, RR-68, RR-120 y confirmar RED.
 - [ ] Implementar en `database/03_reglas/actores-identidades.sql` hasta GREEN y refactorizar.
 - [ ] Otorgar privilegios a `rol_visitante`, `rol_guia`, `rol_comercio`, `rol_ente`, `rol_funcionario`, `rol_administrador` en `database/04_seguridad/actores-identidades.sql`.
@@ -29,3 +29,7 @@ El estado de implementación se registra solo aquí. La implementación adelanta
 ## Dependencias
 
 Valeria implementa las ocho relaciones, sus FK y RR; el código histórico de PR #25 no acredita su autoría. Mantener firmas y tipos del modelo aprobado. El build integral está bloqueado hasta incorporar su implementación. No eliminar FK ni pruebas de otras capacidades.
+
+## Primer bloque de identidades del issue #34
+
+Se integraron las ocho tablas, las ocho FK y las verificaciones diferidas, incluidas las seis asociaciones de RR-61. Las rutinas internas fn_cuenta_actual() y fn_administrador_actual() se invocan desde rutinas de negocio con privilegios por firma. El caso identidad-transaccional comprueba el contexto, el tipo de actor y los permisos efectivos. Prueba local en PostgreSQL 17.12: dos construcciones consecutivas, suite SQL y concurrencia del repositorio correctas. Pendientes: los demás actores y el inicio de sesión.
