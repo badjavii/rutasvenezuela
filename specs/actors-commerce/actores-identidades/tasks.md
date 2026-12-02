@@ -33,3 +33,7 @@ Valeria implementa las ocho relaciones, sus FK y RR; el código histórico de PR
 ## Primer bloque de identidades del issue #34
 
 Se integraron las ocho tablas, las ocho FK y las verificaciones diferidas, incluidas las seis asociaciones de RR-61. Las rutinas internas fn_cuenta_actual() y fn_administrador_actual() se invocan desde rutinas de negocio con privilegios por firma. El caso identidad-transaccional comprueba el contexto, el tipo de actor y los permisos efectivos. Prueba local en PostgreSQL 17.12: dos construcciones consecutivas, suite SQL y concurrencia del repositorio correctas. Pendientes: los demás actores y el inicio de sesión.
+
+### Entrega parcial del #34
+
+La rama reúne 12 de las 24 relaciones solicitadas: ocho de identidades y cuatro de comercios. En una base temporal PostgreSQL 17.12 se verificó la compatibilidad con el PR #32 (c0274da): pasaron las pruebas de territorio, eventos e instituciones con las funciones de identidad de esta rama. Quedan pendientes las doce relaciones de promociones y credenciales, los demás actores y el inicio de sesión. El issue #34 continúa abierto.
