@@ -82,3 +82,20 @@ export function formatDistance(meters: number): string {
 export function formatPercent(ratio: number): string {
   return percentFormat.format(ratio * 100) + " %";
 }
+
+// Recibe un TIMESTAMP de PostgreSQL (AAAA-MM-DD HH:MM[:SS], con espacio o T).
+export function formatDateTime(timestamp: string): string {
+  return formatDate(timestamp) + " " + formatTime(timestamp.slice(11, 16));
+}
+
+function twoDigits(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+// Tiempo transcurrido de un recorrido en curso, en H:MM:SS.
+export function formatElapsed(milliseconds: number): string {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours + ":" + twoDigits(minutes) + ":" + twoDigits(seconds % 60);
+}
