@@ -22,7 +22,7 @@ BEGIN
     INSERT INTO municipio VALUES ('Test RG', 'Municipio A'), ('Test RG', 'Municipio B');
     PERFORM pg_temp.crear_hitos('Test RG', 'Municipio A', 'Parroquia A', 'Hito 1');
     PERFORM pg_temp.crear_hitos('Test RG', 'Municipio B', 'Parroquia B', 'Hito 3');
-    INSERT INTO parada_transporte VALUES ('RG-P1', 'Parada', 'metro', 1, 'alto', 'activa', 5, 10);
+    INSERT INTO parada_transporte VALUES ('RG-P1', 'Parada', 'metro', 1, 'alta', 'activa', 5, 10);
 
     -- HU-17.1, criterio 4: una ruta con duración, mejor horario de inicio y dificultad.
     INSERT INTO ruta_turistica (nombre_estado, nombre_municipio, nombre_ruta,
@@ -48,6 +48,16 @@ BEGIN
     -- HU-25.1, criterio 5: la dinámica puede dejar en blanco duración, horario y dificultad.
     INSERT INTO ruta_turistica VALUES ('Test RG', 'Municipio A', 'Mi ruta', NULL, NULL, NULL);
     INSERT INTO ruta_dinamica VALUES ('Test RG', 'Municipio A', 'Mi ruta', 'privada', 'a pie');
+
+    -- Nivel de dificultad: baja, media o alta (acuerdo del 02/12/2026, sección 8 de la spec);
+    -- la ruta dinámica puede dejarlo en blanco (arriba).
+    INSERT INTO ruta_turistica VALUES ('Test RG', 'Municipio B', 'Ruta Alta', 60, '09:00', 'alta');
+    INSERT INTO ruta_fija VALUES ('Test RG', 'Municipio B', 'Ruta Alta');
+    BEGIN
+        INSERT INTO ruta_turistica VALUES ('Test RG', 'Municipio A', 'Ruta Extrema', 60, '09:00', 'extrema');
+        RAISE EXCEPTION 'Se aceptó un nivel de dificultad fuera de la lista';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
 
     -- RR-106: la duración, si la hay, es positiva.
     BEGIN
@@ -229,8 +239,8 @@ BEGIN
     INSERT INTO via VALUES ('Test RS', 'Municipio A', 'Calle R', 'calle', 'asfalto', 'habilitada');
     INSERT INTO via_modo VALUES ('Test RS', 'Municipio A', 'Calle R', 'a pie');
     INSERT INTO tramo VALUES ('Test RS', 'Municipio A', 'Calle R', 1, false, false);
-    INSERT INTO parada_transporte VALUES ('RS-P1', 'Parada 1', 'metro', 1, 'alto', 'activa', 5, 10),
-                                         ('RS-P2', 'Parada 2', 'metro', 1, 'alto', 'activa', 5, 10);
+    INSERT INTO parada_transporte VALUES ('RS-P1', 'Parada 1', 'metro', 1, 'alta', 'activa', 5, 10),
+                                         ('RS-P2', 'Parada 2', 'metro', 1, 'alta', 'activa', 5, 10);
     INSERT INTO se_localiza VALUES ('RS-P1', 10.5, -66.9, 900), ('RS-P2', 10.6, -66.8, 900);
     INSERT INTO esta_en VALUES ('RS-P1', 'Test RS', 'Municipio A', 'Calle R', 1),
                                ('RS-P2', 'Test RS', 'Municipio A', 'Calle R', 1);

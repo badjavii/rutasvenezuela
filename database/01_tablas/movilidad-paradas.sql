@@ -8,8 +8,9 @@ SET search_path TO rutasvzla, public, extensions;
 
 -- Capítulo 6.2; HU-16.1. La parada se identifica por su código oficial de terminal
 -- (HU-16.1, criterio 1).
--- nivel_adecuacion figura como lista cerrada en las convenciones, pero el informe no
--- define sus valores: queda sin CHECK hasta que el equipo los acuerde.
+-- nivel_adecuacion es lista cerrada (convenciones). El informe no define sus valores:
+-- baja, media o alta los aprobó Sebastián Armas el 02/12/2026 (sección 8 de la spec).
+-- No es una RR del capítulo 7.
 CREATE TABLE parada_transporte (
     codigo_terminal VARCHAR(30) NOT NULL,
     nombre_parada VARCHAR(100) NOT NULL,
@@ -33,7 +34,9 @@ CREATE TABLE parada_transporte (
     -- RR-104
     CONSTRAINT ck_parada_transporte_frecuencia CHECK (frecuencia_paso > 0),
     -- RR-104
-    CONSTRAINT ck_parada_transporte_aforo CHECK (aforo_maximo > 0)
+    CONSTRAINT ck_parada_transporte_aforo CHECK (aforo_maximo > 0),
+    -- Valores aprobados el 02/12/2026.
+    CONSTRAINT ck_parada_transporte_nivel_adecuacion CHECK (nivel_adecuacion IN ('baja', 'media', 'alta'))
 );
 
 -- Atributo multivaluado de la parada (HU-16.1, criterio 4).

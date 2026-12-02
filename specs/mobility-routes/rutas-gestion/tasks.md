@@ -4,7 +4,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 
 ## T-01. Capa de datos
 
-- [x] Crear `ruta_turistica`, `ruta_fija`, `ruta_dinamica`, `conforma`, `usa`, `crea` en `database/01_tablas/rutas-gestion.sql` (GREEN, `1925caf`). `nivel_dificultad` queda sin `CHECK`: el informe no define sus valores.
+- [x] Crear `ruta_turistica`, `ruta_fija`, `ruta_dinamica`, `conforma`, `usa`, `crea` en `database/01_tablas/rutas-gestion.sql` (GREEN, `1925caf`). `nivel_dificultad` quedó sin `CHECK` porque el informe no define sus valores; el 02/12/2026 se aprobaron `baja`, `media` y `alta` (RED `d56dfee`).
 - [x] Agregar las claves foráneas hacia `municipio`, `ruta_turistica`, `ruta_dinamica` y `parada_transporte` en `database/02_claves/rutas-gestion.sql` (GREEN, `1925caf`).
 - [x] Agregar `crea` → `visitante` y probarla (RED `a1035b7`, GREEN `3591917`).
 - [x] Agregar `conforma` → `hito` y probarla (RED `df5a7f1`, GREEN `324d86c`).
