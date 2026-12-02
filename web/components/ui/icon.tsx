@@ -24,7 +24,9 @@ export type IconName =
   | "clock"
   | "gauge"
   | "star"
-  | "arrow-right";
+  | "arrow-right"
+  | "trash"
+  | "pencil";
 
 function IconPaths({ name }: { name: IconName }) {
   switch (name) {
@@ -116,6 +118,10 @@ function IconPaths({ name }: { name: IconName }) {
       return <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />;
     case "arrow-right":
       return <path d="M5 12h14M13 6l6 6-6 6" />;
+    case "trash":
+      return <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />;
+    case "pencil":
+      return <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />;
   }
 }
 
