@@ -1,24 +1,47 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Estilo del prototipo de la primera entrega (BaseDeDatos_logica/03_proyecto/interfaces):
+ * neutros cálidos, un solo acento verde y Geist. Los nombres sirven como clases de
+ * Tailwind: bg-paper, text-ink, border-line, bg-accent-soft, text-crit, etc.
+ */
+@theme {
+  --color-paper: #faf9f6;
+  --color-side: #f5f4f0;
+  --color-surface: #ffffff;
+  --color-ink: #1b1d1c;
+  --color-ink-2: #3b3e3c;
+  --color-muted: #6c6f6a;
+  --color-faint: #9b9d97;
+  --color-line: #e3e0d9;
+  --color-line-2: #efede8;
+  --color-track: #f1efea;
+  --color-accent: #1d5c4a;
+  --color-accent-2: #174a3c;
+  --color-accent-soft: #e6efea;
+  --color-accent-line: #bfd6cc;
+  --color-warn: #8f5600;
+  --color-warn-soft: #fbf0dc;
+  --color-warn-line: #ebcf9c;
+  --color-crit: #a3301d;
+  --color-crit-soft: #fae9e4;
+  --color-crit-line: #edc0b5;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Consolas, monospace;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --radius-card: 12px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+/* Cifras, códigos y coordenadas en Geist Mono, como en el prototipo. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
