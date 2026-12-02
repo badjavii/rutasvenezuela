@@ -1,0 +1,6 @@
+.git
+.env.defense*
+web/node_modules
+web/.next
+web/.env*
+**/__pycache__/
