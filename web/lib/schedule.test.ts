@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeEntry, encodeEntry, expandSchedule, groupSchedule } from "./schedule";
+import { decodeEntry, encodeEntry, expandSchedule, groupSchedule, summarizeDays } from "./schedule";
 import type { ScheduleEntry, ScheduleRow } from "./schedule";
 
 function expands(): void {
@@ -90,3 +90,27 @@ function describeCodec(): void {
 }
 
 describe("encodeEntry y decodeEntry", describeCodec);
+
+function collapsesRunsOfThreeOrMore(): void {
+  expect(summarizeDays(["lunes", "martes", "miércoles", "jueves", "viernes"])).toBe("lun a vie");
+  expect(summarizeDays(["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"])).toBe("lun a dom");
+}
+
+function listsShortRuns(): void {
+  expect(summarizeDays(["sábado", "domingo"])).toBe("sáb y dom");
+  expect(summarizeDays(["miércoles"])).toBe("mié");
+  expect(summarizeDays(["lunes", "miércoles", "viernes"])).toBe("lun, mié y vie");
+}
+
+function mixesRunsInWeekOrder(): void {
+  expect(summarizeDays(["sábado", "lunes", "martes", "miércoles"])).toBe("lun a mié y sáb");
+  expect(summarizeDays([])).toBe("");
+}
+
+function describeSummarizeDays(): void {
+  it("junta tres o más días seguidos con «a»", collapsesRunsOfThreeOrMore);
+  it("enumera los días sueltos con coma e «y»", listsShortRuns);
+  it("ordena los días de la semana y mezcla tramos", mixesRunsInWeekOrder);
+}
+
+describe("summarizeDays", describeSummarizeDays);

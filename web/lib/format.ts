@@ -8,6 +8,8 @@ const moneyFormat = new Intl.NumberFormat("es-VE", {
   useGrouping: "always",
 });
 
+const ratingFormat = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export function formatNumber(value: number): string {
   return numberFormat.format(value);
 }
@@ -53,4 +55,47 @@ export function formatTime(time: string): string {
     displayHours = 12;
   }
   return displayHours + ":" + minutes + " " + suffix;
+}
+
+// Promedio de las evaluaciones de una ruta o un hito; null si nadie la ha evaluado.
+export function formatRating(average: number | null): string {
+  if (average === null) {
+    return "Sin evaluaciones";
+  }
+  return ratingFormat.format(average);
+}
+
+const kilometerFormat = new Intl.NumberFormat("es-VE", { maximumFractionDigits: 1 });
+const percentFormat = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// Distancia en metros, como la calcula el gestor (HU-04): metros enteros y, desde un
+// kilómetro, kilómetros con un decimal.
+export function formatDistance(meters: number): string {
+  const rounded = Math.round(meters);
+  if (rounded < 1000) {
+    return formatNumber(rounded) + " m";
+  }
+  return kilometerFormat.format(meters / 1000) + " km";
+}
+
+// Proporción entre 0 y 1 (por ejemplo, la parte de los recorridos que pasó por un hito).
+export function formatPercent(ratio: number): string {
+  return percentFormat.format(ratio * 100) + " %";
+}
+
+// Recibe un TIMESTAMP de PostgreSQL (AAAA-MM-DD HH:MM[:SS], con espacio o T).
+export function formatDateTime(timestamp: string): string {
+  return formatDate(timestamp) + " " + formatTime(timestamp.slice(11, 16));
+}
+
+function twoDigits(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+// Tiempo transcurrido de un recorrido en curso, en H:MM:SS.
+export function formatElapsed(milliseconds: number): string {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours + ":" + twoDigits(minutes) + ":" + twoDigits(seconds % 60);
 }

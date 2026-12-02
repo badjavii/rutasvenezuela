@@ -93,3 +93,47 @@ export function decodeEntry(value: string): ScheduleEntry | null {
   }
   return { day: day, opens: opens, closes: closes };
 }
+
+const DAY_SHORT: Record<WeekDay, string> = {
+  lunes: "lun",
+  martes: "mar",
+  miércoles: "mié",
+  jueves: "jue",
+  viernes: "vie",
+  sábado: "sáb",
+  domingo: "dom",
+};
+
+function joinParts(parts: string[]): string {
+  if (parts.length <= 1) {
+    return parts.join("");
+  }
+  return parts.slice(0, -1).join(", ") + " y " + parts[parts.length - 1];
+}
+
+// Días de una franja en pocas letras para una tabla: «lun a vie», «sáb y dom».
+export function summarizeDays(days: WeekDay[]): string {
+  const sorted: WeekDay[] = [];
+  for (const day of WEEK_DAYS) {
+    if (days.includes(day)) {
+      sorted.push(day);
+    }
+  }
+  const parts: string[] = [];
+  let start = 0;
+  while (start < sorted.length) {
+    let end = start;
+    while (end + 1 < sorted.length && dayIndex(sorted[end + 1]) === dayIndex(sorted[end]) + 1) {
+      end++;
+    }
+    if (end - start >= 2) {
+      parts.push(DAY_SHORT[sorted[start]] + " a " + DAY_SHORT[sorted[end]]);
+    } else {
+      for (let index = start; index <= end; index++) {
+        parts.push(DAY_SHORT[sorted[index]]);
+      }
+    }
+    start = end + 1;
+  }
+  return joinParts(parts);
+}
