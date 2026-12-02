@@ -21,6 +21,7 @@ Aplicación Next.js (App Router, TypeScript) que reúne dos de las tres capas. L
 web/
 ├── app/               # Capa de presentación: páginas (server components)
 ├── components/        # Capa de presentación: componentes; los interactivos con "use client"
+├── lib/               # Funciones puras sin servidor: formatos y horario semanal
 └── server/            # Capa de aplicación: solo corre en el servidor
     ├── actions/       # Server actions ("use server"), un archivo por capacidad
     └── db/            # Conexión, sesión y transacción con SET LOCAL ROLE (import 'server-only')
@@ -79,10 +80,26 @@ const rows = await withActor(session, readRows);
 - Ante cualquier error hace `ROLLBACK` y propaga el error del gestor; si el `ROLLBACK` falla, descarta la conexión.
 - El inicio de sesión (cookie firmada y `rol_autenticacion`) queda pendiente de los acuerdos de sesión del contrato.
 
+## Presentación
+
+Base compartida por las 21 vistas, tomada del prototipo de la primera entrega. Con `npm run dev`, la página `/muestra` reúne todos los componentes con datos de ejemplo; en producción esa ruta no existe.
+
+| Pieza | Archivo | Uso |
+|---|---|---|
+| Colores, radios y fuentes | `app/globals.css`, `app/layout.tsx` | Clases de Tailwind con los tokens del prototipo: `bg-paper`, `text-ink`, `text-muted`, `border-line`, `bg-accent`, `bg-warn-soft`, `bg-crit-soft`… Fuentes Geist desde el paquete `geist`, sin descargas al compilar |
+| Marco por rol | `components/layout/app-shell.tsx`, `navigation.ts` | `<AppShell role={sesion.role} user={…}>`: barra superior para visitante, guía, comercio, funcionario e institución; barra lateral para el administrador. Los enlaces de cada rol están en `navigationFor` |
+| Listados | `components/data-table/data-table.tsx`, `server/lists.ts` | La página valida la URL con `parseListParams(searchParams, { sortable, defaultSort, pageSize })` y le pasa a la rutina `query`, `sort`, `direction`, `limit` y `offset`; `<DataTable>` dibuja búsqueda, orden por columna y paginación. Las columnas ordenables salen de una lista blanca |
+| Horario semanal | `components/schedule/weekly-schedule.tsx`, `lib/schedule.ts` | `<WeeklySchedule name="horario" initialRows={groupSchedule(filas)}>` en V14, V16 y V18. Envía un campo `dia\|apertura\|cierre` por día marcado; la server action los lee con `decodeEntry` y el gestor rechaza los solapamientos |
+| Formatos | `lib/format.ts` | `formatBolivars`, `formatNumber`, `formatDuration` (minutos), `formatDate`, `formatTime` |
+| Piezas pequeñas | `components/ui/` | `PageHeader`, `Badge`, `Callout`, `EmptyState`, `Icon`, `buttonClass` |
+| Páginas del sistema | `app/not-found.tsx`, `app/error.tsx`, `app/sin-permiso/page.tsx` | Página inexistente, error inesperado sin detalles del servidor y rol sin acceso |
+
+Cada integrante construye las vistas de sus specs sobre esta base. Si una vista necesita un ícono o una variante nueva, se agrega al componente compartido en vez de copiarlo.
+
 ## Créditos
 
 Módulo perteneciente al proyecto RutasVenezuela, desarrollado para la asignatura Sistemas de Bases de Datos de la UCAB.
 
 ## Estilo de código
 
-Consultar [convenciones TypeScript](../docs/development/typescript-style-guide.md) antes de inicializar o escribir código de la aplicación. Los controles de lint y typecheck se incorporarán con el proyecto Next.js.
+Consultar [convenciones TypeScript](../docs/development/typescript-style-guide.md) antes de inicializar o escribir código de la aplicación. `npm run lint` aplica sus reglas.
