@@ -181,7 +181,7 @@ CREATE TRIGGER tg_esta_en_via_habilitada
 -- Los horarios llegan como tres listas paralelas: p_dias[i], p_aperturas[i] y
 -- p_cierres[i] son el horario i. La ubicación y los horarios son catálogos de
 -- patrimonio-hitos (Javier): se insertan si todavía no existen (sección 8 de la spec).
--- nivel_adecuacion no tiene valores en el informe: se guarda tal como llega.
+-- nivel_adecuacion lo valida su CHECK (baja, media o alta, 01_tablas).
 
 -- ------------------------------------------
 -- HU-16.1: la parada se registra con su equipamiento (criterio 4), su ubicación

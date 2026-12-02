@@ -95,3 +95,7 @@ Se construyeron las vistas V02, V04 (servicios, paradas, tiempos reales y guías
 ## 02/12/2026: rutinas de vías, tramos y paradas
 
 Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.
+
+## 02/12/2026: valores de nivel
+
+Sebastián aprobó `baja`, `media` y `alta` para `nivel_dificultad` (rutas, admite null en la ruta dinámica) y `nivel_adecuacion` (paradas), con su `CHECK` (RED `d56dfee`). Las pruebas que usaban `'alto'` pasan a `'alta'`.
