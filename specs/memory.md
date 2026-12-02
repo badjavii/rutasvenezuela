@@ -91,3 +91,7 @@ PR #24 registra aprobación académica de RLS selectivo y pg_cron; propone excep
 ## 01/12/2026: vistas de Sebastián con datos de ejemplo
 
 Se construyeron las vistas V02, V04 (servicios, paradas, tiempos reales y guías), V06 (en curso con desvíos e historial), V07, V16, V17, la pestaña Guías de V18 y V21 (RP-3), cada una con su muestra en `/muestra/vNN` (solo desarrollo). Las acciones de muestra imitan las respuestas del gestor; las reales esperan `fn_cuenta_actual()` y `fn_<actor>_actual()` de Valeria. Las pestañas de otros integrantes (HU-06, HU-32, VA-4, HU-22 y las demás de V18) quedan como «Pestaña pendiente». Decisiones de presentación: las pestañas son subrutas; la paleta de los gráficos (`--color-series-*`) pasó la comprobación de daltonismo y siempre va con leyenda y tabla; el rango de RP-3 usa por defecto los últimos 90 días con la fecha de Venezuela, como dice la definición de V21. Pendiente de acuerdo del equipo: los valores de `nivel_dificultad` y `nivel_adecuacion`.
+
+## 02/12/2026: restitución de responsabilidad académica
+
+A petición del responsable del proyecto se retira el DDL, FK y reglas de actores-identidades adelantados por Javier en PR #25. Se conserva el historial y las dependencias de Javier y Sebastián; la construcción integral debe fallar hasta integrar la implementación de Valeria. El contrato SQL de pruebas existente queda como referencia de integración, no evidencia de trabajo de Valeria. No se ejecuta DROP sobre bases desplegadas.
