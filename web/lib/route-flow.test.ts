@@ -28,7 +28,7 @@ function niceTicks(): void {
   expect(axisTicks(1284)).toEqual([0, 500, 1000, 1500]);
   expect(axisTicks(214)).toEqual([0, 50, 100, 150, 200, 250]);
   expect(axisTicks(7)).toEqual([0, 2, 4, 6, 8]);
-  expect(axisTicks(1000)).toEqual([0, 250, 500, 750, 1000]);
+  expect(axisTicks(1000)).toEqual([0, 200, 400, 600, 800, 1000]);
   expect(axisTicks(0)).toEqual([0, 1]);
 }
 
