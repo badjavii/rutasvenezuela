@@ -8,12 +8,12 @@ El estado de implementación se registra solo aquí. Pruebas estructurales: RED 
 - [x] Agregar sus claves foráneas en `database/02_claves/movilidad-vias-y-tramos.sql` (GREEN, `be59af0`).
 - [x] Escribir las pruebas estructurales (RR-102, RR-103, claves y acciones referenciales de HU-15.4 y HU-35.4, criterio 1) y confirmar RED (`3e4ea47`).
 - [x] Escribir las pruebas SQL de RR-29 y RR-30 y confirmar RED (`6f5dfce`).
-- [ ] Escribir las pruebas SQL de las rutinas (registrar, consultar, modificar y eliminar vías y tramos) y confirmar RED.
+- [x] Escribir las pruebas SQL de las rutinas (registrar, consultar, modificar y eliminar vías y tramos) y confirmar RED (`483c140`: las rutinas no existían). Se ejecutan como `app_rv` con `rol_administrador` y la cuenta del administrador.
 - [x] Probar HU-15.4 y HU-35.4, criterio 2, para paradas (`esta_en`, en las pruebas de movilidad-paradas, `6fab451`).
 - [x] Probar HU-15.4 y HU-35.4, criterio 2, para incidencias e hitos (`afecta_tramo` y `se_ubica_en`, Javier) (`ccf34ba`). Pasó al primer intento porque `fk_afecta_tramo_tramo` y `fk_se_ubica_en_tramo` ya tenían `ON DELETE RESTRICT`; en lugar de RED se comprobó que la prueba falla si cualquiera de las dos pasa a `CASCADE`.
 - [x] Implementar RR-29 y RR-30 en `database/03_reglas/movilidad-vias-y-tramos.sql` con triggers de restricción diferidos (GREEN, `e95b135`).
-- [ ] Implementar las rutinas en `database/03_reglas/movilidad-vias-y-tramos.sql` hasta GREEN y refactorizar.
-- [ ] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/movilidad-vias-y-tramos.sql`.
+- [x] Implementar las rutinas en `database/03_reglas/movilidad-vias-y-tramos.sql` hasta GREEN (`d555e4f`, verificado en PostgreSQL 17 local con una `fn_administrador_actual()` provisional que no entra al repositorio; en la CI falla hasta que Valeria integre actores-identidades). De 11 mutantes de las rutinas y sus privilegios sobrevivieron 2 (un GRANT de más y una rutina sin comprobar la cuenta); los mata la prueba de privilegios efectivos (`d233306`).
+- [x] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/movilidad-vias-y-tramos.sql` (`d555e4f`).
 - [ ] Cargar datos de prueba en `database/05_datos/movilidad-vias-y-tramos.sql`.
 
 ## T-02. Capa de aplicación

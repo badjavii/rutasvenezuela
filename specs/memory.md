@@ -91,3 +91,7 @@ PR #24 registra aprobación académica de RLS selectivo y pg_cron; propone excep
 ## 01/12/2026: vistas de Sebastián con datos de ejemplo
 
 Se construyeron las vistas V02, V04 (servicios, paradas, tiempos reales y guías), V06 (en curso con desvíos e historial), V07, V16, V17, la pestaña Guías de V18 y V21 (RP-3), cada una con su muestra en `/muestra/vNN` (solo desarrollo). Las acciones de muestra imitan las respuestas del gestor; las reales esperan `fn_cuenta_actual()` y `fn_<actor>_actual()` de Valeria. Las pestañas de otros integrantes (HU-06, HU-32, VA-4, HU-22 y las demás de V18) quedan como «Pestaña pendiente». Decisiones de presentación: las pestañas son subrutas; la paleta de los gráficos (`--color-series-*`) pasó la comprobación de daltonismo y siempre va con leyenda y tabla; el rango de RP-3 usa por defecto los últimos 90 días con la fecha de Venezuela, como dice la definición de V21. Pendiente de acuerdo del equipo: los valores de `nivel_dificultad` y `nivel_adecuacion`.
+
+## 02/12/2026: rutinas de vías, tramos y paradas
+
+Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.

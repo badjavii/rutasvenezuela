@@ -163,3 +163,4 @@ Aprobadas por Sebastián Armas el 27/11/2026, junto con la especificación. No a
 - `conecta` guarda cada conexión una sola vez y se lee en los dos sentidos, como la RR-85. La rutina no inserta (B, A) si ya existe (A, B).
 - Los `CHECK` de la RR-102 usan los textos exactos del capítulo 7, con tildes (`'caminería'`, `'transporte público'`, `'vehículo adaptado'`…).
 - Integración: cambiar el municipio de una vía con un hito en alguno de sus tramos lo rechaza la RR-79 (`patrimonio-hitos`, Javier).
+- Rutinas (02/12/2026, pendiente de aprobar en su PR): `sp_registrar_via` recibe los modos y los datos de cada tramo; `sp_modificar_via` recibe la lista completa de modos y quita los que faltan; las conexiones se agregan y se quitan con `sp_conectar_tramos` y `sp_desconectar_tramos`. Los rechazos de las claves y las reglas se devuelven con un mensaje para la interfaz, con el mismo código de error y la misma restricción.
