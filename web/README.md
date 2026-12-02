@@ -7,7 +7,7 @@ _Capas de presentación y de aplicación con Next.js_
 
 <!-- Insignias -->
 ![Módulo](https://img.shields.io/badge/Módulo-Web-94e2d5?labelColor=181825&style=for-the-badge)
-![Estado](https://img.shields.io/badge/Estado-Planificación-f5c2e7?labelColor=181825&style=for-the-badge)
+![Estado](https://img.shields.io/badge/Estado-En_desarrollo-f5c2e7?labelColor=181825&style=for-the-badge)
 
 </div>
 
@@ -38,7 +38,45 @@ Ver [arquitectura](../docs/architecture.md) y [contratos por capa](../docs/devel
 
 ## Instalación y uso
 
-Se documentarán al crear el proyecto Next.js.
+Requiere Node.js 24 o posterior. Next.js 16, React 19 y Tailwind CSS 4, con las versiones fijadas en `package.json` y `package-lock.json`.
+
+```bash
+cd web
+npm install
+cp .env.example .env.local   # completar DATABASE_URL (siempre app_rv)
+npm run dev                  # http://localhost:3000
+```
+
+| Comando | Qué hace |
+|---|---|
+| `npm run lint` | ESLint con las reglas de las [convenciones TypeScript](../docs/development/typescript-style-guide.md) |
+| `npm run typecheck` | Genera los tipos de rutas de Next.js (`next typegen`) y ejecuta `tsc --noEmit` |
+| `npm test` | Pruebas sin base de datos (Vitest) |
+| `npm run test:db` | Pruebas de `server/db` contra PostgreSQL como `app_rv`; requiere `RV_TEST_DATABASE_URL` hacia una base construida con `database/build.sql` |
+| `npm run build` | Compilación de producción |
+
+GitHub Actions ejecuta los cinco en cada PR (`.github/workflows/web.yml`).
+
+## Acceso a datos
+
+Toda operación protegida pasa por `withActor(sesion, operacion)` en `server/db/actor.ts`, que implementa `conActor` del [contrato de seguridad](../docs/development/security.md#3-contexto-de-ejecución):
+
+```ts
+import { withActor } from "@/server/db/actor";
+import type { DatabaseClient } from "@/server/db/actor";
+
+async function listRoutes(client: DatabaseClient): Promise<RouteRow[]> {
+  const result = await client.query("SELECT * FROM rutasvzla.fn_listar_rutas($1)", [search]);
+  return result.rows;
+}
+
+const routes = await withActor(session, listRoutes);
+```
+
+- Abre una transacción en una sola conexión, ejecuta `SET LOCAL ROLE` con el rol de la sesión y fija `app.id_cuenta` con `set_config(…, true)`; confirma al terminar.
+- El rol sale de una lista blanca (`server/db/session.ts`); `parseSession` valida el valor que llega de la cookie y devuelve `null` si no es una sesión válida.
+- Ante cualquier error hace `ROLLBACK` y propaga el error del gestor; si el `ROLLBACK` falla, descarta la conexión.
+- El inicio de sesión (cookie firmada y `rol_autenticacion`) queda pendiente de los acuerdos de sesión del contrato.
 
 ## Créditos
 
