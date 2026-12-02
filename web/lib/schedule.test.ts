@@ -50,8 +50,20 @@ function groups(): void {
   ]);
 }
 
+function sameOpeningOtherClosing(): void {
+  const entries: ScheduleEntry[] = [
+    { day: "lunes", opens: "08:00", closes: "12:00" },
+    { day: "martes", opens: "08:00", closes: "17:00" },
+  ];
+  expect(groupSchedule(entries)).toEqual([
+    { days: ["lunes"], opens: "08:00", closes: "12:00" },
+    { days: ["martes"], opens: "08:00", closes: "17:00" },
+  ]);
+}
+
 function describeGroup(): void {
   it("agrupa los días que comparten horario, para editarlos como una franja", groups);
+  it("separa los días que abren a la misma hora pero cierran a otra", sameOpeningOtherClosing);
 }
 
 describe("groupSchedule", describeGroup);
@@ -66,12 +78,15 @@ function rejects(): void {
   expect(decodeEntry("feriado|05:30|21:00")).toBeNull();
   expect(decodeEntry("lunes|5:30|21:00")).toBeNull();
   expect(decodeEntry("lunes|25:00|21:00")).toBeNull();
+  expect(decodeEntry("lunes|05:30|24:00")).toBeNull();
+  expect(decodeEntry("lunes|05:30|9:00")).toBeNull();
   expect(decodeEntry("lunes|05:30")).toBeNull();
+  expect(decodeEntry("lunes|05:30|21:00|martes")).toBeNull();
 }
 
 function describeCodec(): void {
   it("ida y vuelta de una fila del formulario", roundTrip);
-  it("rechaza días fuera de la lista y horas mal escritas", rejects);
+  it("rechaza días fuera de la lista, horas mal escritas y campos de más o de menos", rejects);
 }
 
 describe("encodeEntry y decodeEntry", describeCodec);
