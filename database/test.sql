@@ -23,3 +23,4 @@
 \ir tests/actores-identidades.sql
 \ir tests/incidencias-gestion.sql
 \ir tests/reglas-seguridad.sql
+\ir tests/territorio-eventos-rutinas.sql
