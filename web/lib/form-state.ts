@@ -47,3 +47,47 @@ export function submittedValues(formData: FormData, fields: string[]): Record<st
   }
   return values;
 }
+
+// Campos con varios valores (casillas): se devuelven como arreglo JSON.
+export function submittedLists(formData: FormData, fields: string[]): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const field of fields) {
+    const list: string[] = [];
+    for (const value of formData.getAll(field)) {
+      if (typeof value === "string") {
+        list.push(value);
+      }
+    }
+    values[field] = JSON.stringify(list);
+  }
+  return values;
+}
+
+function parseList(text: string): string[] | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!Array.isArray(parsed)) {
+      return null;
+    }
+    const list: string[] = [];
+    for (const item of parsed) {
+      if (typeof item === "string") {
+        list.push(item);
+      }
+    }
+    return list;
+  } catch {
+    return null;
+  }
+}
+
+export function submittedListOr(state: FormState, field: string, stored: string[]): string[] {
+  if (state.values === undefined || state.values[field] === undefined) {
+    return stored;
+  }
+  const list = parseList(state.values[field]);
+  if (list === null) {
+    return stored;
+  }
+  return list;
+}
