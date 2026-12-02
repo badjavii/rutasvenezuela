@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBolivars, formatDate, formatDistance, formatDuration, formatNumber, formatPercent, formatRating, formatTime } from "./format";
+import { formatBolivars, formatDate, formatDateTime, formatDistance, formatDuration, formatElapsed, formatNumber, formatPercent, formatRating, formatTime } from "./format";
 
 function bolivars(): void {
   expect(formatBolivars(1572.5)).toBe("Bs. 1.572,50");
@@ -113,3 +113,31 @@ function describePercent(): void {
 }
 
 describe("formatPercent", describePercent);
+
+function dateTimes(): void {
+  expect(formatDateTime("2026-11-02 08:12:00")).toBe("02/11/2026 8:12 a. m.");
+  expect(formatDateTime("2026-11-02T15:31:09")).toBe("02/11/2026 3:31 p. m.");
+}
+
+function describeDateTime(): void {
+  it("junta la fecha y la hora de un TIMESTAMP", dateTimes);
+}
+
+describe("formatDateTime", describeDateTime);
+
+function elapsed(): void {
+  expect(formatElapsed(5000)).toBe("0:00:05");
+  expect(formatElapsed((1 * 3600 + 6 * 60 + 24) * 1000 + 999)).toBe("1:06:24");
+  expect(formatElapsed(26 * 3600 * 1000)).toBe("26:00:00");
+}
+
+function elapsedNeverNegative(): void {
+  expect(formatElapsed(-3000)).toBe("0:00:00");
+}
+
+function describeElapsed(): void {
+  it("muestra horas, minutos y segundos transcurridos", elapsed);
+  it("no muestra tiempo negativo si los relojes no coinciden", elapsedNeverNegative);
+}
+
+describe("formatElapsed", describeElapsed);
