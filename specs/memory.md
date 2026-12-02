@@ -95,3 +95,7 @@ Se construyeron las vistas V02, V04 (servicios, paradas, tiempos reales y guías
 ## 02/12/2026: valores de nivel
 
 Sebastián aprobó `baja`, `media` y `alta` para `nivel_dificultad` (rutas, admite null en la ruta dinámica) y `nivel_adecuacion` (paradas), con su `CHECK` (RED `d56dfee`). Las pruebas que usaban `'alto'` pasan a `'alta'`.
+
+## 02/12/2026: restitución de responsabilidad académica
+
+A petición del responsable del proyecto se retira el DDL, FK y reglas de actores-identidades adelantados por Javier en PR #25. Se conserva el historial y las dependencias de Javier y Sebastián; la construcción integral debe fallar hasta integrar la implementación de Valeria. El contrato SQL de pruebas existente queda como referencia de integración, no evidencia de trabajo de Valeria. No se ejecuta DROP sobre bases desplegadas.
