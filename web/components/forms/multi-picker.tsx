@@ -22,6 +22,9 @@ export interface MultiPickerProps {
   placeholder: string;
   help?: string;
   emptyText: string;
+  // Etiqueta con el estilo de un campo del formulario (y su asterisco si es
+  // obligatorio) en vez del de un título de sección.
+  field?: { required: boolean };
 }
 
 export function MultiPicker(props: MultiPickerProps) {
@@ -92,7 +95,13 @@ export function MultiPicker(props: MultiPickerProps) {
 
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">{props.label}</legend>
+      {props.field === undefined && <legend className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">{props.label}</legend>}
+      {props.field !== undefined && (
+        <legend className="mb-1.5 text-[13px] font-medium text-ink-2">
+          {props.label}
+          {props.field.required && <span className="text-crit"> *</span>}
+        </legend>
+      )}
       {chosen.length === 0 && <p className="text-[13px] text-muted">{props.emptyText}</p>}
       {chosen.length > 0 && <ul className="grid gap-2 sm:grid-cols-2">{chosen.map(renderChosen)}</ul>}
       <select
