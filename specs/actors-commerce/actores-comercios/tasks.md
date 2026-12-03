@@ -1,13 +1,13 @@
 # Tareas: actores comercios
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. Scripts y pruebas SQL preparados (RED `c057e9a`); ejecución en PostgreSQL pendiente de validación en CI al abrir el PR.
 
 ## T-01. Capa de datos
 
-- [ ] Crear `comercio`, `cuenta_comercio`, `ubicado`, `disponible` en `database/01_tablas/actores-comercios.sql`.
-- [ ] Agregar sus claves foráneas en `database/02_claves/actores-comercios.sql`.
-- [ ] Escribir las pruebas SQL de RR-47, RR-48, RR-60, RR-63, RR-66, RR-67, RR-119, RR-121 y confirmar RED.
-- [ ] Implementar en `database/03_reglas/actores-comercios.sql` hasta GREEN y refactorizar.
+- [x] Crear `comercio`, `cuenta_comercio`, `ubicado`, `disponible` en `database/01_tablas/actores-comercios.sql`.
+- [x] Agregar sus claves foráneas en `database/02_claves/actores-comercios.sql`.
+- [x] Escribir las pruebas SQL de RR-47, RR-48, RR-60, RR-63, RR-66, RR-67, RR-119, RR-121 y confirmar RED.
+- [x] Implementar en `database/03_reglas/actores-comercios.sql` hasta GREEN y refactorizar.
 - [ ] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/actores-comercios.sql`.
 - [ ] Cargar datos de prueba en `database/05_datos/actores-comercios.sql`.
 

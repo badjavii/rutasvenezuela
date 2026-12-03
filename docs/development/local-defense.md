@@ -1,0 +1,25 @@
+# Entorno local para la defensa
+
+Docker Compose + Python 3, sin librerías Python adicionales. PostgreSQL 17 y Node 24. No necesita acceso a Supabase una vez descargadas las imágenes/dependencias. Next.js contiene presentación y aplicación en un solo servicio web; no es posible encenderlas por separado sin cambiar la arquitectura. Sí se pueden iniciar o detener la base y la aplicación web por separado (parar DB para también web).
+
+```bash
+python3 scripts/defense.py init
+python3 scripts/defense.py start web
+python3 scripts/defense.py status
+python3 scripts/defense.py test
+python3 scripts/defense.py stop web
+python3 scripts/defense.py start db
+python3 scripts/defense.py down
+```
+
+Windows: sustituir python3 por py -3. Requiere Docker Engine/Desktop con Compose v2. DB en localhost:55432 y web en http://localhost:3000. Los puertos pueden ajustarse en .env.defense; no se publica en la red. El primer init genera secretos locales aleatorios, construye build.sql (tablas, FK, reglas y permisos enumerados) y configura contraseña técnica y pg_cron. En sucesivos init conserva el esquema. No se ejecuta contra Supabase ni se usa una URL remota. El entorno local no pretende simular TLS de producción; loopback y red privada, SCRAM para TCP. No subir .env.defense.
+
+La reconstrucción explícita borra el esquema de datos y se solicita con:
+
+```bash
+python3 scripts/defense.py rebuild --confirm
+```
+
+down conserva el volumen. No utilizar rebuild con datos que deban preservarse. El script de RR-91 se instala tras el build, no en él; las pruebas SQL no requieren scheduler. El stack usa el contrato vigente app_rv; adaptar pools/secretos al integrar el diseño de seguridad objetivo. Los datos persistentes se añadirán como fase 05 cuando estén validados. La conexión de la UI con rutinas y login aún está pendiente; no equivale a una demo funcional completa.
+
+Referencia: [Docker Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/).
