@@ -7,9 +7,10 @@ El estado de implementación se registra solo aquí. Existe evidencia parcial de
 - [x] Crear `ente_publico`, `cuenta_ente_publico`, `competencia` en `database/01_tablas/instituciones-entes.sql`.
 - [x] Agregar las 3 claves foráneas hacia destinos disponibles.
 - [x] Integrar la FK a CUENTA en el PR #25.
-- [ ] Escribir las pruebas SQL de RR-4, RR-12, RR-16, RR-17, RR-82 y confirmar RED.
-- [ ] Implementar en `database/03_reglas/instituciones-entes.sql` hasta GREEN y refactorizar.
-- [ ] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/instituciones-entes.sql`.
+- [ ] Completar cobertura individual de RR-4, RR-12, RR-16, RR-17, RR-82.
+- [x] Escribir pruebas de operaciones HU-31 y observar RED/GREEN.
+- [x] Implementar rutinas CRUD en `database/03_reglas/instituciones-entes.sql` hasta GREEN.
+- [x] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/instituciones-entes.sql`.
 - [ ] Cargar datos de prueba en `database/05_datos/instituciones-entes.sql`.
 
 ## T-02. Capa de aplicación
@@ -37,3 +38,7 @@ Auditoría del contrato físico completo (30 relaciones y 33 FK disponibles) y r
 ## Avance del PR #25
 
 Cuarta FK `fk_cuenta_ente_publico_cuenta` incorporada, con cuentas reales en los fixtures. Prueba RR-16 bajo dos sesiones READ COMMITTED verificada en `631dacc` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46461060540)): dos borrados concurrentes no eliminan la última competencia. Pendientes las rutinas, permisos y aceptación.
+
+## Rutinas protegidas (PR #32)
+
+RED `bc6dbb8` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46893024825)): procedimiento de registro inexistente. GREEN `737613a` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46893148049)): construcción repetible, pruebas SQL y concurrencia. Tres procedimientos de escritura y dos funciones de consulta; cuenta y competencias se crean/modifican/eliminan en la misma transacción, contraseña bcrypt mediante pgcrypto (coste 10, máximo 72 bytes, NULL al modificar conserva el hash). Consultas no exponen el hash. Se comprueba el rol y la identidad del administrador; se conservan restricciones y FK. JSONB transporta solo las claves de los municipios y no agrega atributos al modelo. Coordinar el contrato de hash y autenticación con Valeria; seeds, cobertura individual restante, backend y UI pendientes.

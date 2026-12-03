@@ -73,7 +73,11 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/rutas-recorridos.sql
 \ir 03_reglas/territorio-catalogo.sql
 
--- 4 y 5. Seguridad (04_seguridad) y datos de prueba (05_datos):
--- se agregan aquí en la fase 2, con el mismo patrón de un archivo por capacidad.
+-- 4. Privilegios explícitos por capacidad.
+\ir 04_seguridad/territorio-catalogo.sql
+\ir 04_seguridad/patrimonio-eventos.sql
+\ir 04_seguridad/instituciones-entes.sql
+
+-- 5. Datos persistentes se integran por separado del build.
 
 COMMIT;

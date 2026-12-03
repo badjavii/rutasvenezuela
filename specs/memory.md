@@ -109,3 +109,13 @@ La rama de identidades reúne el relevo del #33 y las asociaciones de comercios 
 Ratificación de la profesora y contrato objetivo DAC/RBAC/RLS, cuentas técnicas separadas, token y auditoría. Repositorios solo invocan rutinas. Se conserva FK en segunda fase. PR #32 borrador; PR #33 e issue #34 coordinan responsabilidad de Valeria. No se afirma implementación del nuevo contrato.
 
 PR #40 integrado: implementación propia de Valeria de 12 relaciones y auxiliares de identidad; PR #33 incorporado en su historial, no se aplica una segunda retirada. Issue #34 sigue abierto.
+
+## 02/12/2026: rutinas de territorio y eventos
+
+PR #32: 12 operaciones territoriales y 4 de eventos (12 procedimientos y 4 consultas), con SECURITY DEFINER, search_path fijo, privilegios por firma y verificación de la identidad administrativa. Auxiliares compartidos `fn_cuenta_actual()` y `fn_administrador_actual()` en `identidad-contexto.sql`; coordinar con Valeria para reutilizarlos sin redefinirlos. No implementan autenticación ni firma de sesión. RED `9b31d01`, GREEN `d2edbf7`; evidencia en tasks de ambas capacidades. Los PR #24–31 están integrados. Pendientes: rutinas de hitos, recursos 3D, instituciones, incidencias, evaluaciones y reportes; RLS selectivo, datos persistentes y conexión real a Supabase. Las ramas de Valeria siguen fuera de develop. No se fusiona este PR sin autorización.
+
+Ampliación del PR #32: HU-31 (instituciones) con tres procedimientos y dos consultas, competencia y cuenta atómicas, pgcrypto bcrypt. RED `bc6dbb8`, GREEN `737613a` (ver tasks de instituciones). Total 21 operaciones públicas protegidas (15 procedimientos y 6 consultas), además de auxiliares internos. Los 68 CREATE TABLE en develop corresponden a 30 de Javier, 30 de Sebastián y 8 de Valeria. Faltan 16 tablas para el modelo de 84; cuatro de comercios existen en rama de Valeria, aún no integrada. No equivale a completar la lógica de negocio ni la seguridad transversal.
+
+## 02/12/2026: contrato de identidad y autoría
+
+Se retiran los auxiliares de identidad adelantados por Javier en PR #32 (fn_cuenta_actual y fn_administrador_actual), reservados a Valeria. Nuestras 21 operaciones conservan su dependencia de fn_administrador_actual() y pruebas de autorización. La evidencia GREEN anterior es histórica; el CI debe fallar mientras falte el contrato de identidad. Revisar el diseño objetivo de seguridad del PR #35 antes de integrar. No añadir implementaciones provisionales de otra capacidad.

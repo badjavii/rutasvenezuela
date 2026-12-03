@@ -36,3 +36,4 @@ valeria(feat/database)-actores-comercios,Valeria Loreto,feat,database,"Tablas, c
 javier(fix/database)-restore-identity-ownership,Javier Otero,fix,database,Restituir responsabilidad de identidades a Valeria,develop,develop,2026-12-02,https://github.com/badjavii/rutasvenezuela/pull/33,merged,2026-12-02
 javier(refactor/database)-sql-conventions-and-security,Javier Otero,refactor,database,Legibilidad SQL y modelo de seguridad,develop,develop,2026-12-02,https://github.com/badjavii/rutasvenezuela/pull/35,in_review,2026-12-02
 javier(feat/infra)-local-defense-orchestrator,Javier Otero,feat,infra,Entorno Docker y orquestador de defensa,develop,develop,2026-12-02,https://github.com/badjavii/rutasvenezuela/pull/36,merged,2026-12-02
+javier(feat/database)-territory-event-routines,Javier Otero,feat,database,Rutinas protegidas de territorio eventos e instituciones,develop,develop,2026-12-02,https://github.com/badjavii/rutasvenezuela/pull/32,in_review,2026-12-02
