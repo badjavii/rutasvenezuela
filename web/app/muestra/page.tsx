@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table/data-table";
@@ -119,6 +120,11 @@ async function Showcase({ searchParams }: { searchParams: Promise<RawSearchParam
       />
 
       <div className="mt-4 flex flex-wrap gap-2">{ROLES.map(renderRoleLink)}</div>
+
+      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Muestras administrativas">
+        <Link href="/muestra/v13" className={buttonClass("ghost")}>V13 · Territorio</Link>
+        <Link href="/muestra/v18/instituciones" className={buttonClass("ghost")}>V18 · Instituciones</Link>
+      </nav>
 
       <DataTable
         basePath="/muestra"

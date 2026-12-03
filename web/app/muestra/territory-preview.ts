@@ -26,6 +26,9 @@ export function territoryRows(records: TerritoryRecord[], parent: string[]): Ter
 }
 
 export function findTerritory(records: TerritoryRecord[], key: string, length: number): TerritoryRecord | null {
+  if (![1, 2, 3].includes(length)) {
+    return null;
+  }
   const lengths = Array<number>(length).fill(100);
   const parts = decodeKeyParts(key, lengths);
   if (parts === null) {
