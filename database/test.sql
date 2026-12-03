@@ -28,3 +28,6 @@
 
 \ir tests/territorio-eventos-rutinas.sql
 \ir tests/instituciones-rutinas.sql
+
+\ir tests/movilidad-vias-y-tramos-rutinas.sql
+\ir tests/movilidad-paradas-rutinas.sql

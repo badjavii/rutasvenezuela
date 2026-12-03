@@ -119,3 +119,7 @@ Ampliación del PR #32: HU-31 (instituciones) con tres procedimientos y dos cons
 ## 02/12/2026: contrato de identidad y autoría
 
 Se retiran los auxiliares de identidad adelantados por Javier en PR #32 (fn_cuenta_actual y fn_administrador_actual), reservados a Valeria. Nuestras 21 operaciones conservan su dependencia de fn_administrador_actual() y pruebas de autorización. La evidencia GREEN anterior es histórica; el CI debe fallar mientras falte el contrato de identidad. Revisar el diseño objetivo de seguridad del PR #35 antes de integrar. No añadir implementaciones provisionales de otra capacidad.
+
+## 02/12/2026: rutinas de vías, tramos y paradas
+
+Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.

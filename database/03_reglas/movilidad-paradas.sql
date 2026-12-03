@@ -168,3 +168,302 @@ $$;
 CREATE TRIGGER tg_esta_en_via_habilitada
     AFTER INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_via, numero_tramo ON esta_en
     FOR EACH ROW EXECUTE FUNCTION tf_esta_en_via_habilitada();
+
+-- ==========================================
+-- Rutinas de HU-16.1 a HU-16.4 (paradas)
+-- ==========================================
+-- Solo el administrador las ejecuta (04_seguridad/movilidad-paradas.sql). Cada una
+-- empieza por fn_administrador_actual(), de actores-identidades (Valeria), que rechaza
+-- una cuenta que no sea de administrador. Las reglas siguen en las restricciones y los
+-- triggers de arriba; las rutinas traducen sus rechazos a mensajes que la interfaz
+-- puede mostrar, con el mismo código de error y la misma restricción.
+--
+-- Los horarios llegan como tres listas paralelas: p_dias[i], p_aperturas[i] y
+-- p_cierres[i] son el horario i. La ubicación y los horarios son catálogos de
+-- patrimonio-hitos (Javier): se insertan si todavía no existen (sección 8 de la spec).
+-- nivel_adecuacion lo valida su CHECK (baja, media o alta, 01_tablas).
+
+-- ------------------------------------------
+-- HU-16.1: la parada se registra con su equipamiento (criterio 4), su ubicación
+-- (criterio 5), su tramo en una vía habilitada (criterio 6) y sus horarios
+-- (criterio 2) en la misma operación. RR-31, RR-32 y RR-33 se verifican al confirmar;
+-- RR-101 y la vía habilitada, al escribir. Los hitos cercanos (criterio 7) se agregan
+-- con sp_agregar_hito_cercano, y las rutas que la usan, desde rutas-gestion.
+CREATE PROCEDURE sp_registrar_parada(
+    p_codigo_terminal VARCHAR, p_nombre_parada VARCHAR, p_modalidad VARCHAR, p_tarifa_basica NUMERIC,
+    p_nivel_adecuacion VARCHAR, p_estado_parada VARCHAR, p_frecuencia_paso INTEGER, p_aforo_maximo INTEGER,
+    p_equipamiento VARCHAR[],
+    p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC,
+    p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR, p_numero_tramo INTEGER,
+    p_dias VARCHAR[], p_aperturas TIME[], p_cierres TIME[])
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    IF cardinality(p_dias) IS DISTINCT FROM cardinality(p_aperturas)
+       OR cardinality(p_dias) IS DISTINCT FROM cardinality(p_cierres) THEN
+        RAISE EXCEPTION 'Cada horario tiene día, hora de apertura y hora de cierre.'
+            USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+
+    BEGIN
+        INSERT INTO parada_transporte (codigo_terminal, nombre_parada, modalidad, tarifa_basica,
+                                       nivel_adecuacion, estado_parada, frecuencia_paso, aforo_maximo)
+            VALUES (p_codigo_terminal, p_nombre_parada, p_modalidad, p_tarifa_basica,
+                    p_nivel_adecuacion, p_estado_parada, p_frecuencia_paso, p_aforo_maximo);
+    -- HU-16.1, criterio 1.
+    EXCEPTION WHEN unique_violation THEN
+        RAISE EXCEPTION 'Ya existe una parada con el código de terminal %.', p_codigo_terminal
+            USING ERRCODE = 'unique_violation', CONSTRAINT = 'pk_parada_transporte';
+    END;
+
+    INSERT INTO equipamiento_urbano (codigo_terminal, tipo_equipamiento)
+        SELECT DISTINCT p_codigo_terminal, e.tipo
+        FROM unnest(p_equipamiento) AS e(tipo);
+
+    INSERT INTO ubicacion_geografica (latitud, longitud, elevacion)
+        VALUES (p_latitud, p_longitud, p_elevacion)
+        ON CONFLICT DO NOTHING;
+    INSERT INTO se_localiza (codigo_terminal, latitud, longitud, elevacion)
+        VALUES (p_codigo_terminal, p_latitud, p_longitud, p_elevacion);
+
+    BEGIN
+        INSERT INTO esta_en (codigo_terminal, nombre_estado, nombre_municipio, nombre_via, numero_tramo)
+            VALUES (p_codigo_terminal, p_nombre_estado, p_nombre_municipio, p_nombre_via, p_numero_tramo);
+    EXCEPTION WHEN foreign_key_violation THEN
+        RAISE EXCEPTION 'El tramo % de la vía % no existe.', p_numero_tramo, p_nombre_via
+            USING ERRCODE = 'foreign_key_violation', CONSTRAINT = 'fk_esta_en_tramo';
+    END;
+
+    INSERT INTO horario (dia_semana, hora_apertura, hora_cierre)
+        SELECT DISTINCT h.dia, h.apertura, h.cierre
+        FROM unnest(p_dias, p_aperturas, p_cierres) AS h(dia, apertura, cierre)
+        ON CONFLICT DO NOTHING;
+    INSERT INTO funciona (codigo_terminal, dia_semana, hora_apertura, hora_cierre)
+        SELECT DISTINCT p_codigo_terminal, h.dia, h.apertura, h.cierre
+        FROM unnest(p_dias, p_aperturas, p_cierres) AS h(dia, apertura, cierre);
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-16.2, criterio 1: las paradas de una vía con su estado y su tramo.
+CREATE FUNCTION fn_consultar_paradas(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR)
+RETURNS TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR, estado_parada VARCHAR,
+               numero_tramo INTEGER)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    RETURN QUERY
+        SELECT p.codigo_terminal, p.nombre_parada, p.modalidad, p.estado_parada, e.numero_tramo
+        FROM parada_transporte p
+        JOIN esta_en e ON e.codigo_terminal = p.codigo_terminal
+        WHERE e.nombre_estado = p_nombre_estado AND e.nombre_municipio = p_nombre_municipio
+          AND e.nombre_via = p_nombre_via
+        ORDER BY e.numero_tramo, p.nombre_parada;
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-16.2, criterio 2: todos los datos de una parada, su tramo, los hitos cercanos y
+-- las rutas que la usan. Sin filas si la parada no existe.
+CREATE FUNCTION fn_consultar_parada(p_codigo_terminal VARCHAR)
+RETURNS TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR, tarifa_basica NUMERIC,
+               nivel_adecuacion VARCHAR, estado_parada VARCHAR, frecuencia_paso INTEGER, aforo_maximo INTEGER,
+               equipamiento VARCHAR[],
+               latitud NUMERIC, longitud NUMERIC, elevacion NUMERIC,
+               nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_via VARCHAR, numero_tramo INTEGER,
+               horarios JSONB, hitos_cercanos JSONB, rutas JSONB)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    RETURN QUERY
+        SELECT p.codigo_terminal, p.nombre_parada, p.modalidad, p.tarifa_basica::NUMERIC,
+               p.nivel_adecuacion, p.estado_parada, p.frecuencia_paso, p.aforo_maximo,
+               ARRAY(SELECT q.tipo_equipamiento FROM equipamiento_urbano q
+                     WHERE q.codigo_terminal = p.codigo_terminal ORDER BY q.tipo_equipamiento),
+               s.latitud::NUMERIC, s.longitud::NUMERIC, s.elevacion::NUMERIC,
+               e.nombre_estado, e.nombre_municipio, e.nombre_via, e.numero_tramo,
+               (SELECT coalesce(jsonb_agg(jsonb_build_object('dia', f.dia_semana, 'apertura', f.hora_apertura,
+                                                             'cierre', f.hora_cierre)
+                                          ORDER BY array_position(ARRAY['lunes', 'martes', 'miércoles', 'jueves',
+                                                                        'viernes', 'sábado', 'domingo']::VARCHAR[],
+                                                                  f.dia_semana),
+                                                   f.hora_apertura), '[]'::jsonb)
+                FROM funciona f WHERE f.codigo_terminal = p.codigo_terminal),
+               (SELECT coalesce(jsonb_agg(jsonb_build_object('estado', c.nombre_estado, 'municipio', c.nombre_municipio,
+                                                             'parroquia', c.nombre_parroquia, 'hito', c.nombre_hito)
+                                          ORDER BY c.nombre_hito), '[]'::jsonb)
+                FROM cercana c WHERE c.codigo_terminal = p.codigo_terminal),
+               (SELECT coalesce(jsonb_agg(jsonb_build_object('estado', u.nombre_estado, 'municipio', u.nombre_municipio,
+                                                             'ruta', u.nombre_ruta, 'orden', u.orden)
+                                          ORDER BY u.nombre_ruta), '[]'::jsonb)
+                FROM usa u WHERE u.codigo_terminal = p.codigo_terminal)
+        FROM parada_transporte p
+        LEFT JOIN se_localiza s ON s.codigo_terminal = p.codigo_terminal
+        LEFT JOIN esta_en e ON e.codigo_terminal = p.codigo_terminal
+        WHERE p.codigo_terminal = p_codigo_terminal;
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-16.3: datos, estado y código (criterios 1 y 2), equipamiento, ubicación, tramo
+-- (criterio 3) y horarios. Las listas son completas: lo que falta se quita. El tramo
+-- solo se escribe si cambia: si la vía se cerró después, la parada conserva su tramo
+-- y sus otros datos se pueden modificar (sección 8 de la spec).
+CREATE PROCEDURE sp_modificar_parada(
+    p_codigo_terminal VARCHAR, p_nuevo_codigo VARCHAR,
+    p_nombre_parada VARCHAR, p_modalidad VARCHAR, p_tarifa_basica NUMERIC,
+    p_nivel_adecuacion VARCHAR, p_estado_parada VARCHAR, p_frecuencia_paso INTEGER, p_aforo_maximo INTEGER,
+    p_equipamiento VARCHAR[],
+    p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC,
+    p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR, p_numero_tramo INTEGER,
+    p_dias VARCHAR[], p_aperturas TIME[], p_cierres TIME[])
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    IF cardinality(p_dias) IS DISTINCT FROM cardinality(p_aperturas)
+       OR cardinality(p_dias) IS DISTINCT FROM cardinality(p_cierres) THEN
+        RAISE EXCEPTION 'Cada horario tiene día, hora de apertura y hora de cierre.'
+            USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+
+    -- Un código nuevo pasa a los datos de la parada y a sus rutas (ON UPDATE CASCADE).
+    BEGIN
+        UPDATE parada_transporte
+        SET codigo_terminal = p_nuevo_codigo, nombre_parada = p_nombre_parada, modalidad = p_modalidad,
+            tarifa_basica = p_tarifa_basica, nivel_adecuacion = p_nivel_adecuacion,
+            estado_parada = p_estado_parada, frecuencia_paso = p_frecuencia_paso, aforo_maximo = p_aforo_maximo
+        WHERE codigo_terminal = p_codigo_terminal;
+    -- HU-16.3, criterio 2.
+    EXCEPTION WHEN unique_violation THEN
+        RAISE EXCEPTION 'Ya existe una parada con el código de terminal %.', p_nuevo_codigo
+            USING ERRCODE = 'unique_violation', CONSTRAINT = 'pk_parada_transporte';
+    END;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La parada % no existe.', p_codigo_terminal
+            USING ERRCODE = 'no_data_found';
+    END IF;
+
+    DELETE FROM equipamiento_urbano q
+    WHERE q.codigo_terminal = p_nuevo_codigo
+      AND NOT (q.tipo_equipamiento = ANY (coalesce(p_equipamiento, ARRAY[]::VARCHAR[])));
+    INSERT INTO equipamiento_urbano (codigo_terminal, tipo_equipamiento)
+        SELECT DISTINCT p_nuevo_codigo, e.tipo
+        FROM unnest(p_equipamiento) AS e(tipo)
+        ON CONFLICT DO NOTHING;
+
+    INSERT INTO ubicacion_geografica (latitud, longitud, elevacion)
+        VALUES (p_latitud, p_longitud, p_elevacion)
+        ON CONFLICT DO NOTHING;
+    UPDATE se_localiza s
+    SET latitud = p_latitud, longitud = p_longitud, elevacion = p_elevacion
+    WHERE s.codigo_terminal = p_nuevo_codigo
+      AND (s.latitud, s.longitud, s.elevacion) IS DISTINCT FROM (p_latitud, p_longitud, p_elevacion);
+
+    BEGIN
+        UPDATE esta_en e
+        SET nombre_estado = p_nombre_estado, nombre_municipio = p_nombre_municipio,
+            nombre_via = p_nombre_via, numero_tramo = p_numero_tramo
+        WHERE e.codigo_terminal = p_nuevo_codigo
+          AND (e.nombre_estado, e.nombre_municipio, e.nombre_via, e.numero_tramo)
+              IS DISTINCT FROM (p_nombre_estado, p_nombre_municipio, p_nombre_via, p_numero_tramo);
+    EXCEPTION WHEN foreign_key_violation THEN
+        RAISE EXCEPTION 'El tramo % de la vía % no existe.', p_numero_tramo, p_nombre_via
+            USING ERRCODE = 'foreign_key_violation', CONSTRAINT = 'fk_esta_en_tramo';
+    END;
+
+    -- Primero se quitan los horarios que ya no están, para que RR-101 compare los nuevos
+    -- solo con los que se conservan. RR-33 se verifica al confirmar.
+    INSERT INTO horario (dia_semana, hora_apertura, hora_cierre)
+        SELECT DISTINCT h.dia, h.apertura, h.cierre
+        FROM unnest(p_dias, p_aperturas, p_cierres) AS h(dia, apertura, cierre)
+        ON CONFLICT DO NOTHING;
+    DELETE FROM funciona f
+    WHERE f.codigo_terminal = p_nuevo_codigo
+      AND NOT EXISTS (SELECT 1 FROM unnest(p_dias, p_aperturas, p_cierres) AS h(dia, apertura, cierre)
+                      WHERE h.dia = f.dia_semana AND h.apertura = f.hora_apertura AND h.cierre = f.hora_cierre);
+    INSERT INTO funciona (codigo_terminal, dia_semana, hora_apertura, hora_cierre)
+        SELECT DISTINCT p_nuevo_codigo, h.dia, h.apertura, h.cierre
+        FROM unnest(p_dias, p_aperturas, p_cierres) AS h(dia, apertura, cierre)
+        ON CONFLICT DO NOTHING;
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-16.1, criterio 7, y HU-16.3, criterio 4: asociar un hito cercano a la parada.
+CREATE PROCEDURE sp_agregar_hito_cercano(
+    p_codigo_terminal VARCHAR, p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR,
+    p_nombre_parroquia VARCHAR, p_nombre_hito VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    INSERT INTO cercana (codigo_terminal, nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+        VALUES (p_codigo_terminal, p_nombre_estado, p_nombre_municipio, p_nombre_parroquia, p_nombre_hito);
+EXCEPTION WHEN unique_violation THEN
+    RAISE EXCEPTION 'El hito % ya es cercano a la parada %.', p_nombre_hito, p_codigo_terminal
+        USING ERRCODE = 'unique_violation', CONSTRAINT = 'pk_cercana';
+WHEN foreign_key_violation THEN
+    RAISE EXCEPTION 'La parada % o el hito % no existe.', p_codigo_terminal, p_nombre_hito
+        USING ERRCODE = 'foreign_key_violation';
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-16.3, criterio 4: quitar un hito cercano.
+CREATE PROCEDURE sp_quitar_hito_cercano(
+    p_codigo_terminal VARCHAR, p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR,
+    p_nombre_parroquia VARCHAR, p_nombre_hito VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    DELETE FROM cercana
+    WHERE codigo_terminal = p_codigo_terminal AND nombre_estado = p_nombre_estado
+      AND nombre_municipio = p_nombre_municipio AND nombre_parroquia = p_nombre_parroquia
+      AND nombre_hito = p_nombre_hito;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El hito % no es cercano a la parada %.', p_nombre_hito, p_codigo_terminal
+            USING ERRCODE = 'no_data_found';
+    END IF;
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-16.4: la parada se elimina con sus datos (criterio 1), salvo que forme parte de
+-- una ruta (criterio 2): lo rechaza fk_usa_parada_transporte (ON DELETE RESTRICT).
+CREATE PROCEDURE sp_eliminar_parada(p_codigo_terminal VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+DECLARE
+    v_clave TEXT;
+BEGIN
+    PERFORM fn_administrador_actual();
+    DELETE FROM parada_transporte WHERE codigo_terminal = p_codigo_terminal;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La parada % no existe.', p_codigo_terminal
+            USING ERRCODE = 'no_data_found';
+    END IF;
+EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
+    GET STACKED DIAGNOSTICS v_clave = CONSTRAINT_NAME;
+    RAISE EXCEPTION 'La parada % no se elimina porque forma parte de una ruta.', p_codigo_terminal
+        USING ERRCODE = SQLSTATE, CONSTRAINT = v_clave;
+END;
+$$;
