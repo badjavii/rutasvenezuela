@@ -133,3 +133,11 @@ Un archivo por capacidad en cada carpeta, con el mismo nombre de la capacidad (p
 
 - En desarrollo: contra la base de Supabase con `psql` o con la herramienta PSQL de pgAdmin. El editor SQL de Supabase no entiende `\ir`.
 - En la defensa: el mismo `build.sql` sobre un PostgreSQL local, sin pasos manuales.
+
+## Legibilidad SQL (02/12/2026)
+
+Encabezado con separadores `-- ==========================================`, ruta, responsable, tablas, spec y propósito; subsecciones con `-- ------------------------------------------`. Cada CREATE TABLE lleva comentario con nombre y finalidad cuando se conoce. Separar atributos y restricciones de tabla por una línea vacía; NOT NULL e IDENTITY junto al atributo. Mantener RR-n junto a la restricción pertinente. En 02_claves documentar tabla origen, destino y razón de cada ALTER TABLE; no inventar RR. Conservar nombres, tipos y acciones referenciales.
+
+Los archivos sin DDL son plantillas pendientes, no implementaciones. Conservarlos cuando build.sql los incluye; añadir TODO por el responsable. No eliminar 02_claves: las referencias cruzadas y ciclos requieren que existan todas las tablas. Referencia de estilo: [proyecto Oracle](https://github.com/badjavii/sbd-project/blob/main/entrega2_parte1/scripts/tables.sql), solo formato, no COMMIT por tabla ni sintaxis Oracle.
+
+En pruebas SQL utilizar procedimientos/funciones temporales nombrados por caso, fixture separado y aserciones claras; revertir al final. Distinguir unidades de rutinas de contratos, integración y concurrencia. Las pruebas Python de sesiones reales deben estar fuera de database/tests.

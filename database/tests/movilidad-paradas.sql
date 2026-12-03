@@ -30,18 +30,18 @@ BEGIN
     -- HU-16.1, criterios 2 y 3: una parada con todos sus datos.
     INSERT INTO parada_transporte (codigo_terminal, nombre_parada, modalidad, tarifa_basica,
                                    nivel_adecuacion, estado_parada, frecuencia_paso, aforo_maximo)
-        VALUES ('PT-001', 'Parada Uno', 'autobús', 10.50, 'alto', 'activa', 15, 40);
+        VALUES ('PT-001', 'Parada Uno', 'autobús', 10.50, 'alta', 'activa', 15, 40);
 
     -- HU-16.1, criterio 1: un código de terminal repetido se rechaza.
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PT-001', 'Otra', 'metro', 1, 'alto', 'activa', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PT-001', 'Otra', 'metro', 1, 'alta', 'activa', 5, 10);
         RAISE EXCEPTION 'Se aceptó un código de terminal repetido';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
 
     -- HU-16.1, criterio 2: los datos de la parada son obligatorios.
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PT-X', NULL, 'metro', 1, 'alto', 'activa', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PT-X', NULL, 'metro', 1, 'alta', 'activa', 5, 10);
         RAISE EXCEPTION 'Se aceptó una parada sin nombre';
     EXCEPTION WHEN not_null_violation THEN NULL;
     END;
@@ -54,36 +54,47 @@ BEGIN
     -- RR-104: los tres estados y las cuatro modalidades se aceptan, con sus tildes.
     FOREACH v_valor IN ARRAY ARRAY['activa', 'en mantenimiento', 'fuera de servicio'] LOOP
         v_codigo := v_codigo + 1;
-        INSERT INTO parada_transporte VALUES ('PT-E' || v_codigo, 'Estado', 'metro', 0, 'alto', v_valor, 5, 10);
+        INSERT INTO parada_transporte VALUES ('PT-E' || v_codigo, 'Estado', 'metro', 0, 'alta', v_valor, 5, 10);
     END LOOP;
     FOREACH v_valor IN ARRAY ARRAY['metro', 'autobús', 'embarcadero', 'transporte por cable'] LOOP
         v_codigo := v_codigo + 1;
-        INSERT INTO parada_transporte VALUES ('PT-M' || v_codigo, 'Modalidad', v_valor, 0, 'alto', 'activa', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PT-M' || v_codigo, 'Modalidad', v_valor, 0, 'alta', 'activa', 5, 10);
     END LOOP;
+
+    -- Nivel de adecuación: baja, media o alta (acuerdo del 02/12/2026, sección 8 de la spec).
+    FOREACH v_valor IN ARRAY ARRAY['baja', 'media', 'alta'] LOOP
+        v_codigo := v_codigo + 1;
+        INSERT INTO parada_transporte VALUES ('PT-N' || v_codigo, 'Nivel', 'metro', 0, v_valor, 'activa', 5, 10);
+    END LOOP;
+    BEGIN
+        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'metro', 1, 'total', 'activa', 5, 10);
+        RAISE EXCEPTION 'Se aceptó un nivel de adecuación fuera de la lista';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
 
     -- RR-104: otro estado, otra modalidad, tarifa negativa, frecuencia o aforo no positivos.
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'metro', 1, 'alto', 'cerrada', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'metro', 1, 'alta', 'cerrada', 5, 10);
         RAISE EXCEPTION 'Se aceptó un estado de parada fuera de RR-104';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'tren', 1, 'alto', 'activa', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'tren', 1, 'alta', 'activa', 5, 10);
         RAISE EXCEPTION 'Se aceptó una modalidad fuera de RR-104';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'metro', -0.01, 'alto', 'activa', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'metro', -0.01, 'alta', 'activa', 5, 10);
         RAISE EXCEPTION 'Se aceptó una tarifa negativa (RR-104)';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'metro', 1, 'alto', 'activa', 0, 10);
+        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'metro', 1, 'alta', 'activa', 0, 10);
         RAISE EXCEPTION 'Se aceptó una frecuencia de paso no positiva (RR-104)';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'metro', 1, 'alto', 'activa', 5, 0);
+        INSERT INTO parada_transporte VALUES ('PT-X', 'X', 'metro', 1, 'alta', 'activa', 5, 0);
         RAISE EXCEPTION 'Se aceptó un aforo no positivo (RR-104)';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
@@ -277,7 +288,7 @@ BEGIN
                              ('Test PR', 'Municipio A', 'Cerrada', 1, false, false);
 
     -- HU-16.1: la parada, su ubicación, su tramo y sus horarios van en la misma transacción.
-    INSERT INTO parada_transporte VALUES ('PR-1', 'Completa', 'metro', 1, 'alto', 'activa', 5, 10);
+    INSERT INTO parada_transporte VALUES ('PR-1', 'Completa', 'metro', 1, 'alta', 'activa', 5, 10);
     INSERT INTO se_localiza VALUES ('PR-1', 10.5, -66.9, 900);
     INSERT INTO esta_en VALUES ('PR-1', 'Test PR', 'Municipio A', 'Abierta', 1);
     INSERT INTO funciona VALUES ('PR-1', 'lunes', '08:00', '12:00'),
@@ -287,7 +298,7 @@ BEGIN
 
     -- RR-31: una parada sin ubicación se rechaza.
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PR-2', 'Sin ubicación', 'metro', 1, 'alto', 'activa', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PR-2', 'Sin ubicación', 'metro', 1, 'alta', 'activa', 5, 10);
         INSERT INTO esta_en VALUES ('PR-2', 'Test PR', 'Municipio A', 'Abierta', 1);
         INSERT INTO funciona VALUES ('PR-2', 'lunes', '08:00', '12:00');
         SET CONSTRAINTS ALL IMMEDIATE;
@@ -298,7 +309,7 @@ BEGIN
 
     -- RR-32: una parada sin tramo se rechaza.
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PR-2', 'Sin tramo', 'metro', 1, 'alto', 'activa', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PR-2', 'Sin tramo', 'metro', 1, 'alta', 'activa', 5, 10);
         INSERT INTO se_localiza VALUES ('PR-2', 10.5, -66.9, 900);
         INSERT INTO funciona VALUES ('PR-2', 'lunes', '08:00', '12:00');
         SET CONSTRAINTS ALL IMMEDIATE;
@@ -309,7 +320,7 @@ BEGIN
 
     -- RR-33: una parada sin horarios se rechaza.
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PR-2', 'Sin horario', 'metro', 1, 'alto', 'activa', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PR-2', 'Sin horario', 'metro', 1, 'alta', 'activa', 5, 10);
         INSERT INTO se_localiza VALUES ('PR-2', 10.5, -66.9, 900);
         INSERT INTO esta_en VALUES ('PR-2', 'Test PR', 'Municipio A', 'Abierta', 1);
         SET CONSTRAINTS ALL IMMEDIATE;
@@ -373,7 +384,7 @@ BEGIN
 
     -- HU-16.1, criterio 6, y HU-16.3, criterio 3: la parada está en una vía habilitada.
     BEGIN
-        INSERT INTO parada_transporte VALUES ('PR-3', 'En vía cerrada', 'metro', 1, 'alto', 'activa', 5, 10);
+        INSERT INTO parada_transporte VALUES ('PR-3', 'En vía cerrada', 'metro', 1, 'alta', 'activa', 5, 10);
         INSERT INTO esta_en VALUES ('PR-3', 'Test PR', 'Municipio A', 'Cerrada', 1);
         RAISE EXCEPTION 'Se aceptó una parada en una vía cerrada';
     EXCEPTION WHEN check_violation THEN

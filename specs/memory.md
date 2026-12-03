@@ -92,6 +92,24 @@ PR #24 registra aprobación académica de RLS selectivo y pg_cron; propone excep
 
 Se construyeron las vistas V02, V04 (servicios, paradas, tiempos reales y guías), V06 (en curso con desvíos e historial), V07, V16, V17, la pestaña Guías de V18 y V21 (RP-3), cada una con su muestra en `/muestra/vNN` (solo desarrollo). Las acciones de muestra imitan las respuestas del gestor; las reales esperan `fn_cuenta_actual()` y `fn_<actor>_actual()` de Valeria. Las pestañas de otros integrantes (HU-06, HU-32, VA-4, HU-22 y las demás de V18) quedan como «Pestaña pendiente». Decisiones de presentación: las pestañas son subrutas; la paleta de los gráficos (`--color-series-*`) pasó la comprobación de daltonismo y siempre va con leyenda y tabla; el rango de RP-3 usa por defecto los últimos 90 días con la fecha de Venezuela, como dice la definición de V21. Pendiente de acuerdo del equipo: los valores de `nivel_dificultad` y `nivel_adecuacion`.
 
+## 02/12/2026: valores de nivel
+
+Sebastián aprobó `baja`, `media` y `alta` para `nivel_dificultad` (rutas, admite null en la ruta dinámica) y `nivel_adecuacion` (paradas), con su `CHECK` (RED `d56dfee`). Las pruebas que usaban `'alto'` pasan a `'alta'`.
+
+## 02/12/2026: restitución de responsabilidad académica
+
+A petición del responsable del proyecto se retira el DDL, FK y reglas de actores-identidades adelantados por Javier en PR #25. Se conserva el historial y las dependencias de Javier y Sebastián; la construcción integral debe fallar hasta integrar la implementación de Valeria. El contrato SQL de pruebas existente queda como referencia de integración, no evidencia de trabajo de Valeria. No se ejecuta DROP sobre bases desplegadas.
+
+## Identidades de Valeria, primer bloque
+
+La rama de identidades reúne el relevo del #33 y las asociaciones de comercios para comprobar RR-61 sobre los seis actores. Entrega las funciones internas de cuenta y administrador que consumen las rutinas del #32. El estado y las pruebas están en specs/actors-commerce/actores-identidades/tasks.md.
+
+## 02/12/2026: seguridad y legibilidad
+
+Ratificación de la profesora y contrato objetivo DAC/RBAC/RLS, cuentas técnicas separadas, token y auditoría. Repositorios solo invocan rutinas. Se conserva FK en segunda fase. PR #32 borrador; PR #33 e issue #34 coordinan responsabilidad de Valeria. No se afirma implementación del nuevo contrato.
+
+PR #40 integrado: implementación propia de Valeria de 12 relaciones y auxiliares de identidad; PR #33 incorporado en su historial, no se aplica una segunda retirada. Issue #34 sigue abierto.
+
 ## 02/12/2026: rutinas de territorio y eventos
 
 PR #32: 12 operaciones territoriales y 4 de eventos (12 procedimientos y 4 consultas), con SECURITY DEFINER, search_path fijo, privilegios por firma y verificación de la identidad administrativa. Auxiliares compartidos `fn_cuenta_actual()` y `fn_administrador_actual()` en `identidad-contexto.sql`; coordinar con Valeria para reutilizarlos sin redefinirlos. No implementan autenticación ni firma de sesión. RED `9b31d01`, GREEN `d2edbf7`; evidencia en tasks de ambas capacidades. Los PR #24–31 están integrados. Pendientes: rutinas de hitos, recursos 3D, instituciones, incidencias, evaluaciones y reportes; RLS selectivo, datos persistentes y conexión real a Supabase. Las ramas de Valeria siguen fuera de develop. No se fusiona este PR sin autorización.

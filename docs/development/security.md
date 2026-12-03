@@ -77,3 +77,33 @@ Referencia: [PostgreSQL 17, Row Security Policies](https://www.postgresql.org/do
 - Las funciones de consulta que dependan de RLS deben ejecutarse con un propietario interno distinto de `rv_owner`, sin `BYPASSRLS`, con SELECT mínimo y sin membresía para `app_rv`. La identidad se resuelve desde `app.id_cuenta`, no desde `current_user` dentro de SECURITY DEFINER.
 - Mantener denegado SELECT/INSERT/UPDATE/DELETE directo a los roles de actor. Las rutinas de escritura conservan las comprobaciones explícitas y atómicas. Probar por separado las políticas y los privilegios de ejecución.
 - Si faltan las relaciones de identidad y autorización de una capacidad, su política no se declara implementada. Verificar los casos del catálogo SEC y documentar evidencia RED/GREEN.
+
+## Ratificación académica del 02/12/2026 y evolución del modelo
+
+La profesora aceptó cuentas técnicas genéricas, solicitando profundizar su justificación frente a usuarios individuales del gestor; aprobó el contexto transaccional y controles de conexión/auditoría, y sugirió tokens entre usuario y aplicación y auditoría de datos sensibles. Se adopta DAC (GRANT/REVOKE) organizado por RBAC, con autorización por registro mediante rutinas y RLS selectivo. MAC/Bell-LaPadula no es el modelo de negocio: los actores no forman niveles de clasificación obligatoria.
+
+### Identidad y justificación
+
+Un LOGIN por usuario final da identidad nativa al gestor y facilita atribución y revocación individual, pero exige gestionar altas, bajas y credenciales SQL de cada persona; aumenta identidades y dificulta reutilizar pools entre usuarios. Los actores no consumen SQL. CUENTA y sus seis asociaciones son identidad lógica y fuente de rol (RR-61); no se duplica la tabla ni se separa la base de autenticación, preservando FK y transacciones locales. Las cuentas de servicio usan credenciales distintas de las web. El coste es confiar en el servidor y perder identidad individual nativa en logs SQL; se mitiga, no elimina, mediante controles de sesión, aislamiento y auditoría correlacionada.
+
+### Diseño objetivo, pendiente de implementación
+
+app_rv_auth LOGIN NOINHERIT miembro solo de rol_autenticacion; app_rv LOGIN NOINHERIT miembro de roles funcionales no administrativos; app_rv_admin LOGIN NOINHERIT miembro solo de rol_administrador. Los roles NOLOGIN reciben EXECUTE por firma, no las cuentas técnicas. Membresías INHERIT FALSE, SET TRUE, ADMIN FALSE, cuentas técnicas NOSUPERUSER, NOCREATEROLE, NOCREATEDB, NOBYPASSRLS. Verificar privilegios efectivos y revocar asociaciones sobrantes. Separar secretos/pools; un compromiso completo de Next.js puede comprometer todos los secretos accesibles, por lo que no se afirma aislamiento de procesos. rv_owner NOLOGIN nunca miembro de cuentas de servicio. rv_reader interno NOLOGIN/NOBYPASSRLS, no dueño de tablas ni asumible por cuentas técnicas; SELECT mínimo para funciones de lectura sujetas a RLS.
+
+### Token de aplicación
+
+Tras verificar credenciales en fn_iniciar_sesion, emitir token firmado (cookie HttpOnly, Secure en HTTPS, SameSite, expiración corta) con id de cuenta, rol, emisión y expiración; firma HMAC con clave exclusiva del servidor. Verificar firma, vigencia y forma antes de tomar una conexión, rechazar identidad/rol aportados por el cliente, revalidar asociación actual en el gestor. Proteger CSRF y limitar intentos; acordar revocación anticipada mediante almacenamiento de sesiones u otro mecanismo aprobado, sin añadir relaciones al modelo sin autorización. El token firmado no cifra su contenido ni es prueba criptográfica dentro de PostgreSQL. El GUC sigue siendo modificable por una conexión con SQL arbitrario: RLS basado en él no protege contra compromiso de la cuenta técnica. Mitigar mediante aislamiento de cuenta administrativa, parámetros, secretos privados y restricciones de conexión. Evaluar tokens verificables en BD si cambia la frontera de confianza.
+
+### Auditoría
+
+Registrar cuenta de aplicación, rol, operación, id de solicitud, fecha y resultado; no registrar contraseñas, hashes, cookies, tokens ni datos sensibles completos. Logs de aplicación para intentos fallidos fuera de transacciones revertidas; evaluar pgAudit y triggers para escrituras sensibles confirmadas (un trigger transaccional no conserva eventos tras rollback ni observa SELECT). No añadir tablas de auditoría al modelo académico sin aprobación; auditar cambios de permisos y acceso a datos personales, grupo sanguíneo y cuenta bancaria. Revisar acceso y retención de logs. pgAudit no atribuye por sí solo al usuario final.
+
+### ACID, CIA y despliegue
+
+Atomicidad/consistencia: transacciones y RR; aislamiento: concurrencia real bajo READ COMMITTED; durabilidad: WAL y respaldo/restauración comprobados. Confidencialidad: RBAC, RLS, TLS, hash; integridad: permisos, RR, bloqueos y auditoría; disponibilidad: pool acotado, timeouts, respaldos, restauración y monitoreo. ACID no garantiza por sí solo CIA. En local PostgreSQL controla pg_hba.conf (primera regla coincidente, sin trust para TCP de aplicación); en Supabase verificar red y TLS, no suponer acceso al archivo. SCRAM para logins técnicos; bcrypt de pgcrypto para cuentas de aplicación, coste/longitud acordados con Valeria; Argon2id preferente de OWASP si cambia la arquitectura.
+
+### Amenazas y pruebas pendientes
+
+OWASP Top 10:2025 A01 control de acceso (dos actores, registro ajeno, rol incorrecto); A02 configuración (PUBLIC, membresías, TLS, red); A04 criptografía (secreto, hash, certificado); A05 inyección (parámetros y roles de lista blanca); A06 diseño (frontera y pools); A07 autenticación (token ausente, alterado, expirado, revocado); A09 auditoría (fallo/éxito sin secretos). Probar rollback, reutilización de conexión, rol efectivo, bypass RLS y separación de cuentas. La implementación actual de app_rv y PR #32 no acredita el diseño objetivo.
+
+Referencias: [PostgreSQL GRANT](https://www.postgresql.org/docs/17/sql-grant.html), [RLS](https://www.postgresql.org/docs/17/ddl-rowsecurity.html), [OWASP Top 10](https://top10.owasp.org/), [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [TuxCare](https://tuxcare.com/es/blog/postgresql-security/).

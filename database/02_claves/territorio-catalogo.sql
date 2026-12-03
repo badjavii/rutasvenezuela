@@ -1,4 +1,7 @@
--- 02_claves/territorio-catalogo.sql · Responsable: Javier Otero
+-- ==========================================
+-- 02_claves/territorio-catalogo.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Tablas: estado, municipio, parroquia
 -- Spec: specs/territory-heritage/territorio-catalogo/spec.md (sección 5)
 -- ALTER TABLE … ADD CONSTRAINT … FOREIGN KEY de las tablas de esta capacidad.
@@ -9,6 +12,8 @@ SET search_path TO rutasvzla, public, extensions;
 -- HU-33.1/3/4: cada municipio pertenece a un estado existente.
 -- Las modificaciones de claves naturales conservan las relaciones;
 -- las eliminaciones con dependientes quedan prohibidas.
+-- ------------------------------------------
+-- municipio → estado: exige que exista la clave referenciada.
 ALTER TABLE municipio
     ADD CONSTRAINT fk_municipio_estado
     FOREIGN KEY (nombre_estado)
@@ -17,6 +22,8 @@ ALTER TABLE municipio
     ON DELETE RESTRICT;
 
 -- HU-34.1/3/4: cada parroquia pertenece al municipio del estado indicado.
+-- ------------------------------------------
+-- parroquia → municipio: exige que exista la clave referenciada.
 ALTER TABLE parroquia
     ADD CONSTRAINT fk_parroquia_municipio
     FOREIGN KEY (nombre_estado, nombre_municipio)

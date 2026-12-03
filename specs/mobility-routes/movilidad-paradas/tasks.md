@@ -4,7 +4,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 
 ## T-01. Capa de datos
 
-- [x] Crear `parada_transporte`, `equipamiento_urbano`, `se_localiza`, `esta_en`, `funciona`, `cercana` en `database/01_tablas/movilidad-paradas.sql` (GREEN, `6fab451`). `nivel_adecuacion` queda sin `CHECK`: el informe no define sus valores.
+- [x] Crear `parada_transporte`, `equipamiento_urbano`, `se_localiza`, `esta_en`, `funciona`, `cercana` en `database/01_tablas/movilidad-paradas.sql` (GREEN, `6fab451`). `nivel_adecuacion` quedó sin `CHECK` porque el informe no define sus valores; el 02/12/2026 se aprobaron `baja`, `media` y `alta` (RED `d56dfee`).
 - [x] Agregar las claves foráneas hacia `parada_transporte` y `tramo` en `database/02_claves/movilidad-paradas.sql` (GREEN, `6fab451`).
 - [x] Agregar `se_localiza` → `ubicacion_geografica`, `funciona` → `horario` y `cercana` → `hito` y probarlas (RED `df5a7f1`, GREEN `324d86c`).
 - [x] Escribir las pruebas SQL de RR-20, RR-21, RR-31, RR-32, RR-33, RR-101, RR-104, RR-105 y de la vía habilitada (HU-16.1, criterio 6) y confirmar RED (`51374d9`).

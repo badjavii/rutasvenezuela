@@ -1,4 +1,7 @@
--- 02_claves/instituciones-entes.sql · Responsable: Javier Otero
+-- ==========================================
+-- 02_claves/instituciones-entes.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Tablas: ente_publico, cuenta_ente_publico, competencia
 -- Spec: specs/territory-heritage/instituciones-entes/spec.md (sección 5)
 -- ALTER TABLE … ADD CONSTRAINT … FOREIGN KEY de las tablas de esta capacidad.
@@ -6,6 +9,8 @@
 
 SET search_path TO rutasvzla, public, extensions;
 
+-- ------------------------------------------
+-- cuenta_ente_publico → ente_publico: exige que exista la clave referenciada.
 ALTER TABLE cuenta_ente_publico
     ADD CONSTRAINT fk_cuenta_ente_publico_ente_publico
     FOREIGN KEY (rif_institucional)
@@ -13,6 +18,8 @@ ALTER TABLE cuenta_ente_publico
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- competencia → ente_publico: exige que exista la clave referenciada.
 ALTER TABLE competencia
     ADD CONSTRAINT fk_competencia_ente_publico
     FOREIGN KEY (rif_institucional)
@@ -20,6 +27,8 @@ ALTER TABLE competencia
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- competencia → municipio: exige que exista la clave referenciada.
 ALTER TABLE competencia
     ADD CONSTRAINT fk_competencia_municipio
     FOREIGN KEY (nombre_estado, nombre_municipio)
@@ -27,6 +36,8 @@ ALTER TABLE competencia
     ON UPDATE CASCADE
     ON DELETE RESTRICT;
 
+-- ------------------------------------------
+-- cuenta_ente_publico → cuenta: exige que exista la clave referenciada.
 ALTER TABLE cuenta_ente_publico
     ADD CONSTRAINT fk_cuenta_ente_publico_cuenta
     FOREIGN KEY (id_cuenta) REFERENCES cuenta (id_cuenta)

@@ -1,4 +1,7 @@
--- 03_reglas/patrimonio-eventos.sql · Responsable: Javier Otero
+-- ==========================================
+-- 03_reglas/patrimonio-eventos.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Spec: specs/territory-heritage/patrimonio-eventos/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
 -- Cada objeto que implementa una RR lleva su comentario -- RR-n.
@@ -36,4 +39,3 @@ BEGIN
     PERFORM fn_administrador_actual();
     RETURN QUERY SELECT t.* FROM evento t WHERE t.nombre_estado=p_nombre_estado AND t.nombre_municipio=p_nombre_municipio AND t.nombre_parroquia=p_nombre_parroquia AND t.nombre_hito=p_nombre_hito ORDER BY t.fecha_inicio, t.nombre_evento;
 END $$;
-

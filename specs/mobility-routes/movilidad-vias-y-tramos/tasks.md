@@ -10,7 +10,7 @@ El estado de implementación se registra solo aquí. Pruebas estructurales: RED 
 - [x] Escribir las pruebas SQL de RR-29 y RR-30 y confirmar RED (`6f5dfce`).
 - [ ] Escribir las pruebas SQL de las rutinas (registrar, consultar, modificar y eliminar vías y tramos) y confirmar RED.
 - [x] Probar HU-15.4 y HU-35.4, criterio 2, para paradas (`esta_en`, en las pruebas de movilidad-paradas, `6fab451`).
-- [ ] Probar HU-15.4 y HU-35.4, criterio 2, para incidencias e hitos cuando existan `afecta_tramo` y `se_ubica_en` (Javier).
+- [x] Probar HU-15.4 y HU-35.4, criterio 2, para incidencias e hitos (`afecta_tramo` y `se_ubica_en`, Javier) (`ccf34ba`). Pasó al primer intento porque `fk_afecta_tramo_tramo` y `fk_se_ubica_en_tramo` ya tenían `ON DELETE RESTRICT`; en lugar de RED se comprobó que la prueba falla si cualquiera de las dos pasa a `CASCADE`.
 - [x] Implementar RR-29 y RR-30 en `database/03_reglas/movilidad-vias-y-tramos.sql` con triggers de restricción diferidos (GREEN, `e95b135`).
 - [ ] Implementar las rutinas en `database/03_reglas/movilidad-vias-y-tramos.sql` hasta GREEN y refactorizar.
 - [ ] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/movilidad-vias-y-tramos.sql`.

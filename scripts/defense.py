@@ -1,0 +1,128 @@
+"""Orquestador local de RutasVenezuela, sin dependencias Python externas."""
+import argparse
+import os
+from pathlib import Path
+import secrets
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+ENV = ROOT / ".env.defense"
+COMPOSE = ["docker", "compose", "--env-file", str(ENV), "-p", "rutasvenezuela-defense"]
+
+
+def run(*args, capture=False):
+    """Ejecutar Compose; los fallos se propagan y detienen la operación."""
+    result = subprocess.run(
+        [*COMPOSE, *args], cwd=ROOT, check=True, text=True,
+        capture_output=capture,
+    )
+    return result.stdout.strip() if capture else None
+
+
+def create_env():
+    """Crear secretos de demostración una sola vez, sin imprimirlos."""
+    if ENV.exists():
+        return
+    values = {
+        "RV_DB_PASSWORD": secrets.token_urlsafe(32),
+        "RV_APP_PASSWORD": secrets.token_urlsafe(32),
+        "RV_SESSION_SECRET": secrets.token_urlsafe(48),
+        "RV_DB_PORT": "55432",
+        "RV_WEB_PORT": "3000",
+    }
+    fd = os.open(ENV, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        for key, value in values.items():
+            stream.write(f"{key}={value}\n")
+
+
+def psql(*args, capture=False):
+    return run("exec", "-T", "db", "psql", "-X", "-v", "ON_ERROR_STOP=1",
+               "-U", "postgres", "-d", "rutasvenezuela", *args, capture=capture)
+
+
+def start_db():
+    run("up", "-d", "--wait", "db")
+
+
+def configure():
+    psql("-f", "/workspace/docker/configure-local.sql")
+
+
+def schema_exists():
+    return psql("-Atc", "SELECT to_regnamespace('rutasvzla') IS NOT NULL;", capture=True) == "t"
+
+
+def build_db():
+    psql("-f", "/workspace/database/build.sql")
+    configure()
+
+
+def init():
+    create_env()
+    start_db()
+    if not schema_exists():
+        build_db()
+    else:
+        print("Esquema existente: se conserva. Use rebuild --confirm para reconstruir.")
+    print("Base local disponible. Use start web para iniciar Next.js.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("init", help="Generar secretos, iniciar DB y construir si no existe")
+    for action in ("start", "stop", "logs"):
+        cmd = sub.add_parser(action)
+        cmd.add_argument("target", choices=("db", "web", "all"), default="all", nargs="?")
+    sub.add_parser("status")
+    sub.add_parser("test")
+    rebuild = sub.add_parser("rebuild", help="Reconstruir el esquema local (borra datos)")
+    rebuild.add_argument("--confirm", action="store_true", required=True)
+    sub.add_parser("down", help="Detener contenedores conservando volumen")
+    args = parser.parse_args()
+
+    if args.command == "init":
+        init()
+        return
+    if not ENV.exists():
+        parser.error("Ejecute init primero.")
+    if args.command == "start":
+        if args.target == "db":
+            start_db()
+        else:
+            start_db()
+            if not schema_exists():
+                parser.error("Falta el esquema; ejecute init.")
+            run("--profile", "web", "up", "-d", "--wait", "--build", "web")
+    elif args.command == "stop":
+        if args.target == "db":
+            # No dejar el servidor web ejecutándose con su dependencia parada.
+            run("--profile", "web", "stop", "web", "db")
+        elif args.target == "all":
+            run("--profile", "web", "stop")
+        else:
+            run("--profile", "web", "stop", "web")
+    elif args.command == "logs":
+        targets = [] if args.target == "all" else [args.target]
+        run("--profile", "web", "logs", "--tail", "100", *targets)
+    elif args.command == "status":
+        run("--profile", "web", "ps", "-a")
+    elif args.command == "test":
+        start_db()
+        if not schema_exists():
+            parser.error("Falta el esquema; ejecute init.")
+        psql("-f", "/workspace/database/test.sql")
+    elif args.command == "rebuild":
+        start_db()
+        run("--profile", "web", "stop", "web")
+        build_db()
+    elif args.command == "down":
+        run("--profile", "web", "down")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(f"Operación fallida (código {error.returncode}).") from None

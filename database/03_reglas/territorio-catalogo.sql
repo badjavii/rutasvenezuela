@@ -1,4 +1,7 @@
--- 03_reglas/territorio-catalogo.sql · Responsable: Javier Otero
+-- ==========================================
+-- 03_reglas/territorio-catalogo.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Spec: specs/territory-heritage/territorio-catalogo/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
 -- Cada objeto que implementa una RR lleva su comentario -- RR-n.
@@ -102,4 +105,3 @@ BEGIN
     PERFORM fn_administrador_actual();
     RETURN QUERY SELECT t.* FROM parroquia t WHERE t.nombre_estado=p_nombre_estado AND t.nombre_municipio=p_nombre_municipio ORDER BY t.nombre_estado, t.nombre_municipio, t.nombre_parroquia;
 END $$;
-
