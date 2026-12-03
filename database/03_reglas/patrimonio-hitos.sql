@@ -1,4 +1,7 @@
--- 03_reglas/patrimonio-hitos.sql · Responsable: Javier Otero
+-- ==========================================
+-- 03_reglas/patrimonio-hitos.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Spec: specs/territory-heritage/patrimonio-hitos/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
 -- Cada objeto que implementa una RR lleva su comentario -- RR-n.
@@ -8,6 +11,8 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-13, RR-14, RR-75 y RR-77: verificar el estado final del hito.
 -- Las relaciones se escriben juntas en una transacción. Si el hito ya no
 -- existe (eliminado o renombrado), sus reglas no requieren verificación.
+-- ------------------------------------------
+-- Rutina: fn_verificar_hito
 CREATE FUNCTION fn_verificar_hito(
     p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR
 ) RETURNS void
@@ -72,6 +77,8 @@ END;
 $$;
 
 -- Revisar el hito anterior y el nuevo cuando una asociación cambia de dueño.
+-- ------------------------------------------
+-- Rutina: tf_hito_verificar_relaciones
 CREATE FUNCTION tf_hito_verificar_relaciones() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -90,21 +97,29 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Trigger: tg_hito_verificar_hito
 CREATE CONSTRAINT TRIGGER tg_hito_verificar_hito
     AFTER INSERT OR UPDATE OR DELETE ON hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_clasifica_verificar_hito
 CREATE CONSTRAINT TRIGGER tg_clasifica_verificar_hito
     AFTER INSERT OR UPDATE OR DELETE ON clasifica
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_registra_verificar_hito
 CREATE CONSTRAINT TRIGGER tg_registra_verificar_hito
     AFTER INSERT OR UPDATE OR DELETE ON registra
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_abre_verificar_hito
 CREATE CONSTRAINT TRIGGER tg_abre_verificar_hito
     AFTER INSERT OR UPDATE OR DELETE ON abre
     DEFERRABLE INITIALLY DEFERRED
@@ -112,6 +127,8 @@ CREATE CONSTRAINT TRIGGER tg_abre_verificar_hito
 
 -- RR-79: comprobar el estado final de la relación, no las etapas intermedias
 -- de una cascada que actualiza los nombres de municipio o estado.
+-- ------------------------------------------
+-- Rutina: tf_se_ubica_en_municipio
 CREATE FUNCTION tf_se_ubica_en_municipio() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -131,6 +148,8 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Trigger: tg_se_ubica_en_municipio
 CREATE CONSTRAINT TRIGGER tg_se_ubica_en_municipio
     AFTER INSERT OR UPDATE ON se_ubica_en
     DEFERRABLE INITIALLY DEFERRED

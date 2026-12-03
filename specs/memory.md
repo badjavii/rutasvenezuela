@@ -103,3 +103,9 @@ A petición del responsable del proyecto se retira el DDL, FK y reglas de actore
 ## Identidades de Valeria, primer bloque
 
 La rama de identidades reúne el relevo del #33 y las asociaciones de comercios para comprobar RR-61 sobre los seis actores. Entrega las funciones internas de cuenta y administrador que consumen las rutinas del #32. El estado y las pruebas están en specs/actors-commerce/actores-identidades/tasks.md.
+
+## 02/12/2026: seguridad y legibilidad
+
+Ratificación de la profesora y contrato objetivo DAC/RBAC/RLS, cuentas técnicas separadas, token y auditoría. Repositorios solo invocan rutinas. Se conserva FK en segunda fase. PR #32 borrador; PR #33 e issue #34 coordinan responsabilidad de Valeria. No se afirma implementación del nuevo contrato.
+
+PR #40 integrado: implementación propia de Valeria de 12 relaciones y auxiliares de identidad; PR #33 incorporado en su historial, no se aplica una segunda retirada. Issue #34 sigue abierto.

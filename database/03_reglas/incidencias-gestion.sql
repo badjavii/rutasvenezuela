@@ -1,4 +1,7 @@
--- 03_reglas/incidencias-gestion.sql · Responsable: Javier Otero
+-- ==========================================
+-- 03_reglas/incidencias-gestion.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Spec: specs/territory-heritage/incidencias-gestion/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
 -- Cada objeto que implementa una RR lleva su comentario -- RR-n.
@@ -8,6 +11,8 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-18, RR-84, RR-85, RR-87/88 (estado y verificación), RR-89 y RR-92.
 -- RR-86 a RR-90: tipos de cuenta y competencia institucional.
 -- RR-85 también se verifica al modificar CONECTA.
+-- ------------------------------------------
+-- Rutina: fn_verificar_incidencia
 CREATE FUNCTION fn_verificar_incidencia(p_reporte INTEGER) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -118,6 +123,8 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Rutina: tf_incidencia_relaciones
 CREATE FUNCTION tf_incidencia_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -131,36 +138,50 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Trigger: tg_incidencia_incidencia
 CREATE CONSTRAINT TRIGGER tg_incidencia_incidencia
     AFTER INSERT OR UPDATE OR DELETE ON incidencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_genera_incidencia
 CREATE CONSTRAINT TRIGGER tg_genera_incidencia
     AFTER INSERT OR UPDATE OR DELETE ON genera
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_afecta_hito_incidencia
 CREATE CONSTRAINT TRIGGER tg_afecta_hito_incidencia
     AFTER INSERT OR UPDATE OR DELETE ON afecta_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_afecta_tramo_incidencia
 CREATE CONSTRAINT TRIGGER tg_afecta_tramo_incidencia
     AFTER INSERT OR UPDATE OR DELETE ON afecta_tramo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_cierra_incidencia
 CREATE CONSTRAINT TRIGGER tg_cierra_incidencia
     AFTER INSERT OR UPDATE OR DELETE ON cierra
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_prorroga_incidencia
 CREATE CONSTRAINT TRIGGER tg_prorroga_incidencia
     AFTER INSERT OR UPDATE OR DELETE ON prorroga
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_verifica_incidencia
 CREATE CONSTRAINT TRIGGER tg_verifica_incidencia
     AFTER INSERT OR UPDATE OR DELETE ON verifica
     DEFERRABLE INITIALLY DEFERRED
@@ -168,6 +189,8 @@ CREATE CONSTRAINT TRIGGER tg_verifica_incidencia
 
 -- RR-85: eliminar o cambiar una conexión puede quitar el único vecino de un
 -- tramo afectado. Se comprueba el estado final, también durante las cascadas.
+-- ------------------------------------------
+-- Rutina: tf_conecta_verificar_incidencias
 CREATE FUNCTION tf_conecta_verificar_incidencias() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -194,12 +217,16 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Trigger: tg_conecta_incidencias
 CREATE CONSTRAINT TRIGGER tg_conecta_incidencias
     AFTER UPDATE OR DELETE ON conecta
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_conecta_verificar_incidencias();
 
 -- RR-86 a RR-88: revalidar incidencias cuando cambia el tipo de la cuenta.
+-- ------------------------------------------
+-- Rutina: tf_actor_verificar_incidencias
 CREATE FUNCTION tf_actor_verificar_incidencias() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -217,19 +244,27 @@ BEGIN
     RETURN NULL;
 END $$;
 
+-- ------------------------------------------
+-- Trigger: tg_cuenta_visitante_incidencias
 CREATE CONSTRAINT TRIGGER tg_cuenta_visitante_incidencias
     AFTER INSERT OR UPDATE OR DELETE ON cuenta_visitante
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_actor_verificar_incidencias();
 
+-- ------------------------------------------
+-- Trigger: tg_cuenta_guia_incidencias
 CREATE CONSTRAINT TRIGGER tg_cuenta_guia_incidencias
     AFTER INSERT OR UPDATE OR DELETE ON cuenta_guia
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_actor_verificar_incidencias();
 
+-- ------------------------------------------
+-- Trigger: tg_cuenta_funcionario_incidencias
 CREATE CONSTRAINT TRIGGER tg_cuenta_funcionario_incidencias
     AFTER INSERT OR UPDATE OR DELETE ON cuenta_funcionario
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_actor_verificar_incidencias();
 
 -- RR-90: revalidar cierres al cambiar la adscripción o competencia.
+-- ------------------------------------------
+-- Rutina: tf_competencia_verificar_cierres
 CREATE FUNCTION tf_competencia_verificar_cierres() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -241,15 +276,21 @@ BEGIN
     RETURN NULL;
 END $$;
 
+-- ------------------------------------------
+-- Trigger: tg_pertenece_a_cierres
 CREATE CONSTRAINT TRIGGER tg_pertenece_a_cierres
     AFTER UPDATE OR DELETE ON pertenece_a
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_competencia_verificar_cierres();
+-- ------------------------------------------
+-- Trigger: tg_competencia_cierres
 CREATE CONSTRAINT TRIGGER tg_competencia_cierres
     AFTER UPDATE OR DELETE ON competencia
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_competencia_verificar_cierres();
 
 -- RR-91: fecha explícita para pruebas deterministas. Solo cambia activa/vencida.
 -- La fecha límite es inclusiva. Se bloquea el reporte antes de leer prórrogas.
+-- ------------------------------------------
+-- Rutina: fn_actualizar_vencimientos
 CREATE FUNCTION fn_actualizar_vencimientos(p_fecha DATE) RETURNS INTEGER
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -280,6 +321,8 @@ BEGIN
 END $$;
 
 -- Punto de entrada del job. La fecha es la de Venezuela, no la zona del servidor.
+-- ------------------------------------------
+-- Rutina: fn_sincronizar_incidencias
 CREATE FUNCTION fn_sincronizar_incidencias() RETURNS INTEGER
 LANGUAGE sql SET search_path = rutasvzla, pg_temp AS $$
     SELECT fn_actualizar_vencimientos((statement_timestamp() AT TIME ZONE 'America/Caracas')::date);

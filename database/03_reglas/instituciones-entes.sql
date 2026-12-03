@@ -1,4 +1,7 @@
--- 03_reglas/instituciones-entes.sql · Responsable: Javier Otero
+-- ==========================================
+-- 03_reglas/instituciones-entes.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Spec: specs/territory-heritage/instituciones-entes/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
 -- Cada objeto que implementa una RR lleva su comentario -- RR-n.
@@ -6,6 +9,8 @@
 SET search_path TO rutasvzla, public, extensions;
 
 -- RR-16, RR-17, RR-82: verificar el ente y sus asociaciones al confirmar.
+-- ------------------------------------------
+-- Rutina: fn_verificar_ente
 CREATE FUNCTION fn_verificar_ente(p_rif VARCHAR) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -32,6 +37,8 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Rutina: tf_ente_relaciones
 CREATE FUNCTION tf_ente_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -45,16 +52,22 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------
+-- Trigger: tg_ente_publico_ente
 CREATE CONSTRAINT TRIGGER tg_ente_publico_ente
     AFTER INSERT OR UPDATE OR DELETE ON ente_publico
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ente_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_competencia_ente
 CREATE CONSTRAINT TRIGGER tg_competencia_ente
     AFTER INSERT OR UPDATE OR DELETE ON competencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ente_relaciones();
 
+-- ------------------------------------------
+-- Trigger: tg_cuenta_ente_publico_ente
 CREATE CONSTRAINT TRIGGER tg_cuenta_ente_publico_ente
     AFTER INSERT OR UPDATE OR DELETE ON cuenta_ente_publico
     DEFERRABLE INITIALLY DEFERRED

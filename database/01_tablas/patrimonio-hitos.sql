@@ -1,4 +1,7 @@
--- 01_tablas/patrimonio-hitos.sql · Responsable: Javier Otero
+-- ==========================================
+-- 01_tablas/patrimonio-hitos.sql
+-- Responsable: Javier Otero
+-- ==========================================
 -- Tablas: hito, categoria, clasifica, ubicacion_geografica, registra, horario, abre, se_ubica_en
 -- Spec: specs/territory-heritage/patrimonio-hitos/spec.md (sección 5)
 -- CREATE TABLE con clave primaria, NOT NULL, UNIQUE y CHECK simples, sin claves foráneas.
@@ -7,6 +10,7 @@
 SET search_path TO rutasvzla, public, extensions;
 
 -- Hito: clave natural, altura dentro de estructura opcional (cap. 6.1).
+-- Tabla "hito"
 CREATE TABLE hito (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -16,6 +20,7 @@ CREATE TABLE hito (
     libre_acceso BOOLEAN NOT NULL,
     estado_operativo VARCHAR(30) NOT NULL,
     altura_dentro_estructura NUMERIC(10,2),
+
     CONSTRAINT pk_hito PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito),
     -- RR-74
     CONSTRAINT ck_hito_estado CHECK (
@@ -23,31 +28,38 @@ CREATE TABLE hito (
     )
 );
 
+-- Tabla "categoria"
 CREATE TABLE categoria (
     denominacion VARCHAR(100) NOT NULL,
+
     CONSTRAINT pk_categoria PRIMARY KEY (denominacion)
 );
 
+-- Tabla "clasifica"
 CREATE TABLE clasifica (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
     nombre_parroquia VARCHAR(100) NOT NULL,
     nombre_hito VARCHAR(100) NOT NULL,
     denominacion VARCHAR(100) NOT NULL,
+
     CONSTRAINT pk_clasifica PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, denominacion)
 );
 
 -- Catálogo compartido: diferentes hitos o paradas pueden compartir coordenadas.
+-- Tabla "ubicacion_geografica"
 CREATE TABLE ubicacion_geografica (
     latitud NUMERIC(9,6) NOT NULL,
     longitud NUMERIC(9,6) NOT NULL,
     elevacion NUMERIC(10,2) NOT NULL,
+
     CONSTRAINT pk_ubicacion_geografica PRIMARY KEY (latitud, longitud, elevacion),
     -- RR-78
     CONSTRAINT ck_ubicacion_geografica_latitud CHECK (latitud BETWEEN -90 AND 90),
     CONSTRAINT ck_ubicacion_geografica_longitud CHECK (longitud BETWEEN -180 AND 180)
 );
 
+-- Tabla "registra"
 CREATE TABLE registra (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -57,20 +69,24 @@ CREATE TABLE registra (
     latitud NUMERIC(9,6) NOT NULL,
     longitud NUMERIC(9,6) NOT NULL,
     elevacion NUMERIC(10,2) NOT NULL,
+
     CONSTRAINT pk_registra PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
 );
 
 -- Catálogo compartido con FUNCIONA de movilidad-paradas.
+-- Tabla "horario"
 CREATE TABLE horario (
     dia_semana VARCHAR(30) NOT NULL,
     hora_apertura TIME NOT NULL,
     hora_cierre TIME NOT NULL,
+
     CONSTRAINT pk_horario PRIMARY KEY (dia_semana, hora_apertura, hora_cierre),
     -- RR-76
     CONSTRAINT ck_horario_dia CHECK (dia_semana IN ('lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo')),
     CONSTRAINT ck_horario_intervalo CHECK (hora_cierre > hora_apertura)
 );
 
+-- Tabla "abre"
 CREATE TABLE abre (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -79,10 +95,12 @@ CREATE TABLE abre (
     dia_semana VARCHAR(30) NOT NULL,
     hora_apertura TIME NOT NULL,
     hora_cierre TIME NOT NULL,
+
     CONSTRAINT pk_abre PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, dia_semana, hora_apertura, hora_cierre)
 );
 
 -- Opcional: si el hito no tiene tramo no se crea una fila (HU-10.1).
+-- Tabla "se_ubica_en"
 CREATE TABLE se_ubica_en (
     estado_hito VARCHAR(100) NOT NULL,
     municipio_hito VARCHAR(100) NOT NULL,
@@ -93,5 +111,6 @@ CREATE TABLE se_ubica_en (
     municipio_tramo VARCHAR(100) NOT NULL,
     nombre_via VARCHAR(100) NOT NULL,
     numero_tramo INTEGER NOT NULL,
+
     CONSTRAINT pk_se_ubica_en PRIMARY KEY (estado_hito, municipio_hito, parroquia_hito, nombre_hito)
 );
