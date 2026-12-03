@@ -92,10 +92,34 @@ PR #24 registra aprobación académica de RLS selectivo y pg_cron; propone excep
 
 Se construyeron las vistas V02, V04 (servicios, paradas, tiempos reales y guías), V06 (en curso con desvíos e historial), V07, V16, V17, la pestaña Guías de V18 y V21 (RP-3), cada una con su muestra en `/muestra/vNN` (solo desarrollo). Las acciones de muestra imitan las respuestas del gestor; las reales esperan `fn_cuenta_actual()` y `fn_<actor>_actual()` de Valeria. Las pestañas de otros integrantes (HU-06, HU-32, VA-4, HU-22 y las demás de V18) quedan como «Pestaña pendiente». Decisiones de presentación: las pestañas son subrutas; la paleta de los gráficos (`--color-series-*`) pasó la comprobación de daltonismo y siempre va con leyenda y tabla; el rango de RP-3 usa por defecto los últimos 90 días con la fecha de Venezuela, como dice la definición de V21. Pendiente de acuerdo del equipo: los valores de `nivel_dificultad` y `nivel_adecuacion`.
 
-## 02/12/2026: rutinas de vías, tramos y paradas
-
-Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.
-
 ## 02/12/2026: valores de nivel
 
 Sebastián aprobó `baja`, `media` y `alta` para `nivel_dificultad` (rutas, admite null en la ruta dinámica) y `nivel_adecuacion` (paradas), con su `CHECK` (RED `d56dfee`). Las pruebas que usaban `'alto'` pasan a `'alta'`.
+
+## 02/12/2026: restitución de responsabilidad académica
+
+A petición del responsable del proyecto se retira el DDL, FK y reglas de actores-identidades adelantados por Javier en PR #25. Se conserva el historial y las dependencias de Javier y Sebastián; la construcción integral debe fallar hasta integrar la implementación de Valeria. El contrato SQL de pruebas existente queda como referencia de integración, no evidencia de trabajo de Valeria. No se ejecuta DROP sobre bases desplegadas.
+
+## Identidades de Valeria, primer bloque
+
+La rama de identidades reúne el relevo del #33 y las asociaciones de comercios para comprobar RR-61 sobre los seis actores. Entrega las funciones internas de cuenta y administrador que consumen las rutinas del #32. El estado y las pruebas están en specs/actors-commerce/actores-identidades/tasks.md.
+
+## 02/12/2026: seguridad y legibilidad
+
+Ratificación de la profesora y contrato objetivo DAC/RBAC/RLS, cuentas técnicas separadas, token y auditoría. Repositorios solo invocan rutinas. Se conserva FK en segunda fase. PR #32 borrador; PR #33 e issue #34 coordinan responsabilidad de Valeria. No se afirma implementación del nuevo contrato.
+
+PR #40 integrado: implementación propia de Valeria de 12 relaciones y auxiliares de identidad; PR #33 incorporado en su historial, no se aplica una segunda retirada. Issue #34 sigue abierto.
+
+## 02/12/2026: rutinas de territorio y eventos
+
+PR #32: 12 operaciones territoriales y 4 de eventos (12 procedimientos y 4 consultas), con SECURITY DEFINER, search_path fijo, privilegios por firma y verificación de la identidad administrativa. Auxiliares compartidos `fn_cuenta_actual()` y `fn_administrador_actual()` en `identidad-contexto.sql`; coordinar con Valeria para reutilizarlos sin redefinirlos. No implementan autenticación ni firma de sesión. RED `9b31d01`, GREEN `d2edbf7`; evidencia en tasks de ambas capacidades. Los PR #24–31 están integrados. Pendientes: rutinas de hitos, recursos 3D, instituciones, incidencias, evaluaciones y reportes; RLS selectivo, datos persistentes y conexión real a Supabase. Las ramas de Valeria siguen fuera de develop. No se fusiona este PR sin autorización.
+
+Ampliación del PR #32: HU-31 (instituciones) con tres procedimientos y dos consultas, competencia y cuenta atómicas, pgcrypto bcrypt. RED `bc6dbb8`, GREEN `737613a` (ver tasks de instituciones). Total 21 operaciones públicas protegidas (15 procedimientos y 6 consultas), además de auxiliares internos. Los 68 CREATE TABLE en develop corresponden a 30 de Javier, 30 de Sebastián y 8 de Valeria. Faltan 16 tablas para el modelo de 84; cuatro de comercios existen en rama de Valeria, aún no integrada. No equivale a completar la lógica de negocio ni la seguridad transversal.
+
+## 02/12/2026: contrato de identidad y autoría
+
+Se retiran los auxiliares de identidad adelantados por Javier en PR #32 (fn_cuenta_actual y fn_administrador_actual), reservados a Valeria. Nuestras 21 operaciones conservan su dependencia de fn_administrador_actual() y pruebas de autorización. La evidencia GREEN anterior es histórica; el CI debe fallar mientras falte el contrato de identidad. Revisar el diseño objetivo de seguridad del PR #35 antes de integrar. No añadir implementaciones provisionales de otra capacidad.
+
+## 02/12/2026: rutinas de vías, tramos y paradas
+
+Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.

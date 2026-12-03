@@ -1,15 +1,15 @@
 # Tareas: territorio catalogo
 
-El estado de implementación se registra solo aquí. RED observado en CI: commit `ef17348`, la relación estado todavía no existía. GREEN observado en PostgreSQL 17 para el commit `fff4984` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/45542953133)); las pruebas de rutinas y permisos siguen pendientes.
+El estado de implementación se registra solo aquí. RED observado en CI: commit `ef17348`, la relación estado todavía no existía. GREEN observado en PostgreSQL 17 para el commit `fff4984` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/45542953133)); las pruebas de rutinas y permisos se verificaron en el PR #32.
 
 ## T-01. Capa de datos
 
 - [x] Verificar en GREEN la creación de `estado`, `municipio`, `parroquia` en `database/01_tablas/territorio-catalogo.sql`.
 - [x] Verificar en GREEN las claves foráneas en `database/02_claves/territorio-catalogo.sql`.
 - [x] Escribir pruebas estructurales y confirmar RED (commit `ef17348`, [CI](https://github.com/badjavii/rutasvenezuela/actions/runs/45542856563)).
-- [ ] Escribir las pruebas SQL de rutinas y criterios restantes, y confirmar RED.
-- [ ] Implementar en `database/03_reglas/territorio-catalogo.sql` hasta GREEN y refactorizar.
-- [ ] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/territorio-catalogo.sql`.
+- [x] Escribir las pruebas SQL de rutinas y criterios restantes, y confirmar RED.
+- [x] Implementar en `database/03_reglas/territorio-catalogo.sql` hasta GREEN y refactorizar.
+- [x] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/territorio-catalogo.sql`.
 - [ ] Cargar datos de prueba en `database/05_datos/territorio-catalogo.sql`.
 
 ## T-02. Capa de aplicación
@@ -25,3 +25,7 @@ El estado de implementación se registra solo aquí. RED observado en CI: commit
 
 - [ ] Ejecutar los casos de aceptación de HU-12.1, HU-12.2, HU-12.3, HU-12.4, HU-33.1, HU-33.2, HU-33.3, HU-33.4, HU-34.1, HU-34.2, HU-34.3, HU-34.4.
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
+
+## Evidencia PR #32
+
+RED `9b31d01` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46890909814)): falta `fn_administrador_actual()`. GREEN `d2edbf7` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46891049849)): operaciones CRUD, contexto de administrador, rechazo de identidad incorrecta, rol no autorizado y acceso directo. Pruebas con `SET SESSION AUTHORIZATION app_rv` y fixtures revertidos. No equivale a aceptación de interfaz ni carga persistente. Pendientes seeds y server actions.

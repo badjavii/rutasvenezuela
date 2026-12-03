@@ -5,3 +5,47 @@
 -- Cada restricción que implementa una RR lleva su comentario -- RR-n.
 
 SET search_path TO rutasvzla, public, extensions;
+
+CREATE TABLE comercio (
+    rif_juridico VARCHAR(30) NOT NULL,
+    -- RR-60
+    razon_social VARCHAR(100) NOT NULL,
+    categoria_comercial VARCHAR(30) NOT NULL,
+    aforo INTEGER NOT NULL,
+    permiso_sanitario VARCHAR(100) NOT NULL,
+    cuenta_bancaria VARCHAR(30) NOT NULL,
+    CONSTRAINT pk_comercio PRIMARY KEY (rif_juridico),
+    -- RR-60
+    CONSTRAINT uq_comercio_razon_social UNIQUE (razon_social),
+    -- RR-121
+    CONSTRAINT ck_comercio_categoria CHECK (
+        categoria_comercial IN ('gastronómico', 'sanitario', 'alquiler de equipos')
+    ),
+    -- RR-121
+    CONSTRAINT ck_comercio_aforo CHECK (aforo > 0)
+);
+
+-- RR-47
+CREATE TABLE cuenta_comercio (
+    rif_juridico VARCHAR(30) NOT NULL,
+    id_cuenta INTEGER NOT NULL,
+    CONSTRAINT pk_cuenta_comercio PRIMARY KEY (rif_juridico),
+    CONSTRAINT uq_cuenta_comercio_cuenta UNIQUE (id_cuenta)
+);
+
+-- RR-48
+CREATE TABLE ubicado (
+    rif_juridico VARCHAR(30) NOT NULL,
+    latitud NUMERIC(9,6) NOT NULL,
+    longitud NUMERIC(9,6) NOT NULL,
+    elevacion NUMERIC(10,2) NOT NULL,
+    CONSTRAINT pk_ubicado PRIMARY KEY (rif_juridico)
+);
+
+CREATE TABLE disponible (
+    rif_juridico VARCHAR(30) NOT NULL,
+    dia_semana VARCHAR(30) NOT NULL,
+    hora_apertura TIME NOT NULL,
+    hora_cierre TIME NOT NULL,
+    CONSTRAINT pk_disponible PRIMARY KEY (rif_juridico, dia_semana, hora_apertura, hora_cierre)
+);
