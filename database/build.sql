@@ -80,6 +80,16 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/movilidad-paradas.sql
 \ir 04_seguridad/movilidad-vias-y-tramos.sql
 
--- 5. Datos persistentes se integran por separado del build.
+-- 5. Datos iniciales de demostración. Las capacidades deben respetar este orden.
+-- Por defecto se cargan; usar -v load_demo_data=false para una base vacía de pruebas.
+\if :{?load_demo_data}
+\else
+\set load_demo_data true
+\endif
+\if :load_demo_data
+\ir 05_datos/territorio-catalogo.sql
+\ir 05_datos/patrimonio-hitos.sql
+\ir 05_datos/patrimonio-eventos.sql
+\endif
 
 COMMIT;
