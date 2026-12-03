@@ -123,3 +123,7 @@ Se retiran los auxiliares de identidad adelantados por Javier en PR #32 (fn_cuen
 ## 02/12/2026: rutinas de vías, tramos y paradas
 
 Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.
+
+## 02/12/2026: decisiones de login y sesión
+
+Javier acuerda rol derivado por el gestor sin selección de privilegios, sesión de 30 minutos y logout limitado al dispositivo/sesión actual. Se conserva CUENTA sin nombre de usuario adicional; desambiguación de identificadores naturales y formato de clave de guía pendientes. Revocación real por sesión necesita estado verificable por el servidor. Ver security.md y UI-V01-03. PR #40 integrado, funciones de cuenta y administrador disponibles; las otras cinco y fn_iniciar_sesion pendientes.
