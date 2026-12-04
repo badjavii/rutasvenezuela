@@ -31,3 +31,4 @@
 
 \ir tests/movilidad-vias-y-tramos-rutinas.sql
 \ir tests/movilidad-paradas-rutinas.sql
+\ir tests/promociones-experiencias.sql
