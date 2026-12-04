@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/02_claves/patrimonio-hitos.sql
+ * @author Javier Otero
+ * @brief Integridad referencial de patrimonio hitos.
+ * @note Las tablas referenciadas deben existir antes de ejecutar esta fase.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 02_claves/patrimonio-hitos.sql
 -- Responsable: Javier Otero
@@ -11,6 +20,12 @@ SET search_path TO rutasvzla, public, extensions;
 
 -- ------------------------------------------
 -- hito → parroquia: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de hito.
+ * @details Exige claves existentes en parroquia.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE hito
     ADD CONSTRAINT fk_hito_parroquia
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia)
@@ -19,6 +34,12 @@ ALTER TABLE hito
 
 -- ------------------------------------------
 -- clasifica → hito: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de clasifica.
+ * @details Exige claves existentes en hito.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE clasifica
     ADD CONSTRAINT fk_clasifica_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
@@ -27,6 +48,12 @@ ALTER TABLE clasifica
 
 -- ------------------------------------------
 -- registra → hito: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de registra.
+ * @details Exige claves existentes en hito.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE registra
     ADD CONSTRAINT fk_registra_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
@@ -35,6 +62,12 @@ ALTER TABLE registra
 
 -- ------------------------------------------
 -- abre → hito: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de abre.
+ * @details Exige claves existentes en hito.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE abre
     ADD CONSTRAINT fk_abre_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
@@ -43,6 +76,12 @@ ALTER TABLE abre
 
 -- ------------------------------------------
 -- clasifica → categoria: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de clasifica.
+ * @details Exige claves existentes en categoria.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE clasifica
     ADD CONSTRAINT fk_clasifica_categoria
     FOREIGN KEY (denominacion)
@@ -51,6 +90,12 @@ ALTER TABLE clasifica
 
 -- ------------------------------------------
 -- registra → ubicacion_geografica: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de registra.
+ * @details Exige claves existentes en ubicacion_geografica.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE registra
     ADD CONSTRAINT fk_registra_ubicacion
     FOREIGN KEY (latitud, longitud, elevacion)
@@ -59,6 +104,12 @@ ALTER TABLE registra
 
 -- ------------------------------------------
 -- abre → horario: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de abre.
+ * @details Exige claves existentes en horario.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE abre
     ADD CONSTRAINT fk_abre_horario
     FOREIGN KEY (dia_semana, hora_apertura, hora_cierre)
@@ -67,6 +118,12 @@ ALTER TABLE abre
 
 -- ------------------------------------------
 -- se_ubica_en → hito: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de se_ubica_en.
+ * @details Exige claves existentes en hito.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE se_ubica_en
     ADD CONSTRAINT fk_se_ubica_en_hito
     FOREIGN KEY (estado_hito, municipio_hito, parroquia_hito, nombre_hito)
@@ -75,6 +132,12 @@ ALTER TABLE se_ubica_en
 
 -- ------------------------------------------
 -- se_ubica_en → tramo: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de se_ubica_en.
+ * @details Exige claves existentes en tramo.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE se_ubica_en
     ADD CONSTRAINT fk_se_ubica_en_tramo
     FOREIGN KEY (estado_tramo, municipio_tramo, nombre_via, numero_tramo)
