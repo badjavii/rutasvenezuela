@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/patrimonio-anclajes-3d.sql
+ * @author Javier Otero
+ * @brief Reglas y operaciones de patrimonio anclajes 3d.
+ * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 03_reglas/patrimonio-anclajes-3d.sql
 -- Responsable: Javier Otero
@@ -11,6 +20,21 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-15: cada punto proyecta exactamente un recurso (PK de PROYECTA + existencia).
 -- ------------------------------------------
 -- Rutina: fn_verificar_punto
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta verificar punto según el contrato de la capacidad.
+ * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * @param[in] p_nombre_parroquia Valor de nombre parroquia utilizado en la operación.
+ * @param[in] p_nombre_hito Valor de nombre hito utilizado en la operación.
+ * @param[in] p_latitud Valor de latitud utilizado en la operación.
+ * @param[in] p_longitud Valor de longitud utilizado en la operación.
+ * @param[in] p_altitud_respecto_suelo Valor de altitud respecto suelo utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @throws 23514: incumplimiento de regla de integridad.
+ * @rr RR-15
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
 CREATE FUNCTION fn_verificar_punto(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_parroquia VARCHAR, p_nombre_hito VARCHAR, p_latitud NUMERIC, p_longitud NUMERIC, p_altitud_respecto_suelo NUMERIC)
 RETURNS void LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -25,13 +49,20 @@ $$;
 
 -- ------------------------------------------
 -- Rutina: tf_punto_relaciones
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta punto relaciones según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_punto_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_punto(OLD.nombre_estado, OLD.nombre_municipio, OLD.nombre_parroquia, OLD.nombre_hito, OLD.latitud, OLD.longitud, OLD.altitud_respecto_suelo);
     END IF;
     IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_punto(NEW.nombre_estado, NEW.nombre_municipio, NEW.nombre_parroquia, NEW.nombre_hito, NEW.latitud, NEW.longitud, NEW.altitud_respecto_suelo);
     END IF;
     RETURN NULL;
@@ -57,45 +88,100 @@ CREATE CONSTRAINT TRIGGER tg_proyecta_punto
 -- ==========================================
 -- El identificador del recurso se recibe explícitamente según HU-14;
 -- las FK preservan el uso de recursos compartidos y propagan su cambio.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta registrar recurso 3d según el contrato de la capacidad.
+ * @param[in] p_id Valor de id utilizado en la operación.
+ * @param[in] p_formato Valor de formato utilizado en la operación.
+ * @param[in] p_version Valor de version utilizado en la operación.
+ * @param[in] p_tamano Valor de tamano utilizado en la operación.
+ * @param[in] p_ruta Valor de ruta utilizado en la operación.
+ * @param[in] p_descripcion Valor de descripcion utilizado en la operación.
+ * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_registrar_recurso_3d(p_id INTEGER,p_formato VARCHAR,p_version VARCHAR,p_tamano NUMERIC,p_ruta TEXT,p_descripcion TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
+    -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
+    -- Registrar datos o asociaciones en recurso_3d.
     INSERT INTO recurso_3d VALUES (p_id,p_formato,p_version,p_tamano,p_ruta,p_descripcion);
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta consultar recursos 3d según el contrato de la capacidad.
+ * @return Resultado de tipo SETOF recurso_3d.
+ * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ */
 CREATE FUNCTION fn_consultar_recursos_3d() RETURNS SETOF recurso_3d
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
+    -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
     RETURN QUERY SELECT r.* FROM recurso_3d r ORDER BY r.id_recurso;
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta consultar usos recurso 3d según el contrato de la capacidad.
+ * @param[in] p_id Valor de id utilizado en la operación.
+ * @return Resultado de tipo JSONB.
+ * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ */
 CREATE FUNCTION fn_consultar_usos_recurso_3d(p_id INTEGER) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
+    -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
     RETURN (SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito,p.latitud,p.longitud,p.altitud_respecto_suelo),'[]'::jsonb)
         FROM proyecta p WHERE p.id_recurso=p_id);
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta modificar recurso 3d según el contrato de la capacidad.
+ * @param[in] p_id Valor de id utilizado en la operación.
+ * @param[in] p_nuevo_id Valor de nuevo id utilizado en la operación.
+ * @param[in] p_formato Valor de formato utilizado en la operación.
+ * @param[in] p_version Valor de version utilizado en la operación.
+ * @param[in] p_tamano Valor de tamano utilizado en la operación.
+ * @param[in] p_ruta Valor de ruta utilizado en la operación.
+ * @param[in] p_descripcion Valor de descripcion utilizado en la operación.
+ * @throws P0002: registro inexistente.
+ * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_modificar_recurso_3d(p_id INTEGER,p_nuevo_id INTEGER,p_formato VARCHAR,p_version VARCHAR,p_tamano NUMERIC,p_ruta TEXT,p_descripcion TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
+    -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
+    -- Actualizar recurso_3d dentro de la transacción.
     UPDATE recurso_3d SET id_recurso=p_nuevo_id,formato=p_formato,version=p_version,tamano_mb=p_tamano,
         ruta_almacenamiento=p_ruta,descripcion=p_descripcion WHERE id_recurso=p_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'Recurso inexistente' USING ERRCODE='no_data_found'; END IF;
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta eliminar recurso 3d según el contrato de la capacidad.
+ * @param[in] p_id Valor de id utilizado en la operación.
+ * @throws P0002: registro inexistente.
+ * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_eliminar_recurso_3d(p_id INTEGER)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
+    -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
+    -- Retirar de recurso_3d las asociaciones o registros indicados.
     DELETE FROM recurso_3d WHERE id_recurso=p_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'Recurso inexistente' USING ERRCODE='no_data_found'; END IF;
 END;
@@ -104,26 +190,60 @@ $$;
 -- ------------------------------------------
 -- Auxiliar: asociar el recurso y enlaces al punto ya insertado.
 -- Altitud relativa al suelo se conserva independiente de la elevación.
+-- ------------------------------------------------------------
+/**
+ * @brief Asocia el recurso y los hipervínculos al punto geoespacial.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * @param[in] p_hito Valor de hito utilizado en la operación.
+ * @param[in] p_latitud Valor de latitud utilizado en la operación.
+ * @param[in] p_longitud Valor de longitud utilizado en la operación.
+ * @param[in] p_altitud Valor de altitud utilizado en la operación.
+ * @param[in] p_recurso Valor de recurso utilizado en la operación.
+ * @param[in] p_enlaces Hipervínculos del anclaje.
+ * @return Sin valor de retorno.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE FUNCTION fn_asociar_anclaje(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_latitud NUMERIC, p_longitud NUMERIC, p_altitud NUMERIC, p_recurso INTEGER,p_enlaces TEXT[]) RETURNS VOID
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
+    -- Registrar datos o asociaciones en proyecta.
     INSERT INTO proyecta VALUES (p_estado, p_municipio, p_parroquia, p_hito, p_latitud, p_longitud, p_altitud,p_recurso)
         ON CONFLICT (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo) DO UPDATE SET id_recurso=EXCLUDED.id_recurso;
+    -- Retirar de punto_hipervinculo las asociaciones o registros indicados.
     DELETE FROM punto_hipervinculo WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo) = (p_estado, p_municipio, p_parroquia, p_hito, p_latitud, p_longitud, p_altitud);
+    -- Registrar datos o asociaciones en punto_hipervinculo.
     INSERT INTO punto_hipervinculo
         SELECT p_estado, p_municipio, p_parroquia, p_hito, p_latitud, p_longitud, p_altitud, e FROM unnest(p_enlaces) AS enlaces(e);
+    -- Comprobar la integridad del resultado.
     PERFORM fn_verificar_punto(p_estado, p_municipio, p_parroquia, p_hito, p_latitud, p_longitud, p_altitud);
 END;
 $$;
 
 -- HU-13.1: los parámetros se reciben como objeto con nombres del modelo.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta registrar anclaje según el contrato de la capacidad.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * @param[in] p_hito Valor de hito utilizado en la operación.
+ * @param[in] p_parametros Parámetros del punto geoespacial.
+ * @param[in] p_recurso Valor de recurso utilizado en la operación.
+ * @param[in] p_enlaces Hipervínculos del anclaje.
+ * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_registrar_anclaje(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR,p_parametros JSONB,p_recurso INTEGER,p_enlaces TEXT[])
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_punto punto_geoespacial%ROWTYPE;
 BEGIN
+    -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
     v_punto := jsonb_populate_record(NULL::punto_geoespacial,p_parametros);
+    -- Registrar datos o asociaciones en punto_geoespacial.
     INSERT INTO punto_geoespacial VALUES (p_estado, p_municipio, p_parroquia, p_hito,v_punto.latitud,v_punto.longitud,v_punto.altitud_respecto_suelo,
         v_punto.azimut,v_punto.inclinacion,v_punto.rotacion,v_punto.radio_activacion,v_punto.escala_visualizacion);
     PERFORM fn_asociar_anclaje(p_estado, p_municipio, p_parroquia, p_hito,v_punto.latitud,v_punto.longitud,v_punto.altitud_respecto_suelo,p_recurso,p_enlaces);
@@ -131,9 +251,20 @@ END;
 $$;
 
 -- HU-13.2: parámetros, recurso e hipervínculos.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta consultar anclajes según el contrato de la capacidad.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * @param[in] p_hito Valor de hito utilizado en la operación.
+ * @return Resultado de tipo JSONB.
+ * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ */
 CREATE FUNCTION fn_consultar_anclajes(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
+    -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
     RETURN (SELECT coalesce(jsonb_agg(to_jsonb(p) || jsonb_build_object('id_recurso',r.id_recurso,'recurso',to_jsonb(r),
         'hipervinculos',(SELECT coalesce(jsonb_agg(h.hipervinculo ORDER BY h.hipervinculo),'[]'::jsonb)
@@ -147,13 +278,32 @@ END;
 $$;
 
 -- HU-13.3: cambio de clave natural y parámetros, sin cambiar el hito.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta modificar anclaje según el contrato de la capacidad.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * @param[in] p_hito Valor de hito utilizado en la operación.
+ * @param[in] p_latitud Valor de latitud utilizado en la operación.
+ * @param[in] p_longitud Valor de longitud utilizado en la operación.
+ * @param[in] p_altitud Valor de altitud utilizado en la operación.
+ * @param[in] p_parametros Parámetros del punto geoespacial.
+ * @param[in] p_recurso Valor de recurso utilizado en la operación.
+ * @param[in] p_enlaces Hipervínculos del anclaje.
+ * @throws P0002: registro inexistente.
+ * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_modificar_anclaje(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_latitud NUMERIC, p_longitud NUMERIC, p_altitud NUMERIC,p_parametros JSONB,p_recurso INTEGER,p_enlaces TEXT[])
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_punto punto_geoespacial%ROWTYPE;
 BEGIN
+    -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
     v_punto := jsonb_populate_record(NULL::punto_geoespacial,p_parametros);
+    -- Actualizar punto_geoespacial dentro de la transacción.
     UPDATE punto_geoespacial SET latitud=v_punto.latitud,longitud=v_punto.longitud,
         altitud_respecto_suelo=v_punto.altitud_respecto_suelo,azimut=v_punto.azimut,inclinacion=v_punto.inclinacion,
         rotacion=v_punto.rotacion,radio_activacion=v_punto.radio_activacion,escala_visualizacion=v_punto.escala_visualizacion
@@ -165,13 +315,31 @@ $$;
 
 -- HU-13.4: eliminar vínculo PROYECTA y punto. Los hipervínculos se
 -- eliminan en cascada y el recurso conserva su existencia independiente.
+-- ------------------------------------------------------------
+/**
+ * @brief Elimina el punto y sus asociaciones, conservando el recurso reutilizable.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * @param[in] p_hito Valor de hito utilizado en la operación.
+ * @param[in] p_latitud Valor de latitud utilizado en la operación.
+ * @param[in] p_longitud Valor de longitud utilizado en la operación.
+ * @param[in] p_altitud Valor de altitud utilizado en la operación.
+ * @throws P0002: registro inexistente.
+ * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
 CREATE PROCEDURE sp_eliminar_anclaje(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_latitud NUMERIC, p_longitud NUMERIC, p_altitud NUMERIC)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
+    -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
     PERFORM 1 FROM punto_geoespacial WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo) = (p_estado, p_municipio, p_parroquia, p_hito, p_latitud, p_longitud, p_altitud) FOR UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION 'Anclaje inexistente' USING ERRCODE='no_data_found'; END IF;
+    -- Retirar de proyecta las asociaciones o registros indicados.
     DELETE FROM proyecta WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo) = (p_estado, p_municipio, p_parroquia, p_hito, p_latitud, p_longitud, p_altitud);
+    -- Retirar de punto_geoespacial las asociaciones o registros indicados.
     DELETE FROM punto_geoespacial WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo) = (p_estado, p_municipio, p_parroquia, p_hito, p_latitud, p_longitud, p_altitud);
 END;
 $$;

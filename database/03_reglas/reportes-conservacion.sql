@@ -1,9 +1,26 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/reportes-conservacion.sql
+ * @author Javier Otero
+ * @brief Reglas y operaciones de reportes conservacion.
+ * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ */
+-- ============================================================
+
 -- ==========================================
 -- RP-1: conservación e incidencias por territorio.
 -- Responsable: Javier Otero
 -- ==========================================
 SET search_path TO rutasvzla, pg_catalog;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Calcula RP-1 restringido a la competencia institucional.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @return Resultado de tipo JSONB.
+ * @security Comprueba identidad o autorización mediante fn_ente_actual.
+ */
 CREATE FUNCTION fn_reporte_conservacion(p_estado VARCHAR,p_municipio VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE v_ente VARCHAR:=fn_ente_actual();
