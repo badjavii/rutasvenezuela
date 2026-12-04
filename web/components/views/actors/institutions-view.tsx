@@ -1,3 +1,9 @@
+/**
+ * @file institutions-view.tsx
+ * @author Javier Otero
+ * @brief Pestaña administrativa de instituciones de V18.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import Link from "next/link";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn, DataRow } from "@/components/data-table/data-table";
@@ -34,6 +40,10 @@ const COLUMNS: DataColumn[] = [
   { key: "actions", label: "Acciones", align: "right" },
 ];
 
+/**
+ * Presenta el listado de instituciones y delega las operaciones en acciones de aplicación.
+ * @param props - Datos y acciones proporcionados por el componente contenedor.
+ */
 export function InstitutionsView(props: Props) {
   const path = actorsTabHref(props.basePath, "instituciones");
   function renderMunicipality(parts: string[]) {

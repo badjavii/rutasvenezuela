@@ -1,3 +1,8 @@
+/**
+ * @file app-shell.tsx
+ * @brief Marco común de las vistas con navegación de actor y datos visibles de usuario.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, Logo } from "@/components/ui/icon";
@@ -106,6 +111,9 @@ function SideShell({ navigation, user, children }: { navigation: Navigation; use
   );
 }
 
+/**
+ * Renderiza la navegación apropiada al rol de la sesión recibida; no autentica por sí mismo.
+ */
 export function AppShell({ role, user, children }: { role: ActorRole; user: ShellUser; children: ReactNode }) {
   const navigation = navigationFor(role);
   if (navigation.shell === "sidebar") {

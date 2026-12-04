@@ -1,4 +1,10 @@
 "use client";
+/**
+ * @file territory-form.tsx
+ * @author Javier Otero
+ * @brief Formulario de administración del catálogo territorial.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import { useActionState } from "react";
 import { FieldError, FormResult } from "@/components/forms/form-feedback";
 import { buttonClass } from "@/components/ui/button";
@@ -17,6 +23,10 @@ interface Props {
 const INPUT = "h-9 w-full rounded-[9px] border border-line bg-surface px-2.5 text-[13.5px] outline-none focus:border-accent";
 const LABEL = "grid gap-1.5 text-[13px] font-medium text-ink-2";
 
+/**
+ * Renderiza los campos de alta y edición de la división territorial.
+ * @param props - Datos y acciones proporcionados por el componente contenedor.
+ */
 export function TerritoryForm(props: Props) {
   const [state, action, pending] = useActionState(props.action, INITIAL_FORM_STATE);
   const error = fieldError(state, "nombre");
