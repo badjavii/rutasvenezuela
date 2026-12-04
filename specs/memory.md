@@ -123,3 +123,7 @@ Se retiran los auxiliares de identidad adelantados por Javier en PR #32 (fn_cuen
 ## 02/12/2026: rutinas de vías, tramos y paradas
 
 Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.
+
+## Valoraciones de rutas en V04 (HU-06)
+
+En la copia local integrada con V01 y Promociones se probaron las valoraciones por recorrido, el estado vacío y la navegación entre páginas. La rama de HU-06 requiere el catálogo de rutas de Promociones y la sesión de V01 para completar su integración con develop.

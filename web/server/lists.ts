@@ -13,6 +13,7 @@ export interface ListConfig {
 }
 
 export interface ListParams {
+  filters?: Record<string, string>;
   query: string;
   sort: string;
   direction: SortDirection;
