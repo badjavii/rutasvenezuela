@@ -341,3 +341,33 @@ BEGIN
     DELETE FROM hito WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
 END;
 $$;
+
+-- ==========================================
+-- HU-01: ficha para el visitante autenticado.
+-- ==========================================
+-- Solo rutas fijas, dinámicas públicas o dinámicas propias.
+-- Auxiliar interno compartido con VA-4, no concedido a actores.
+CREATE FUNCTION fn_ruta_visible(p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR,p_visitante VARCHAR)
+RETURNS BOOLEAN LANGUAGE sql STABLE SET search_path = rutasvzla, pg_temp AS $$
+    SELECT EXISTS (SELECT 1 FROM ruta_fija f WHERE (f.nombre_estado,f.nombre_municipio,f.nombre_ruta)=(p_estado,p_municipio,p_ruta))
+       OR EXISTS (SELECT 1 FROM ruta_dinamica d LEFT JOIN crea c USING(nombre_estado,nombre_municipio,nombre_ruta)
+        WHERE (d.nombre_estado,d.nombre_municipio,d.nombre_ruta)=(p_estado,p_municipio,p_ruta)
+          AND (d.visibilidad='pública' OR c.cedula_pasaporte=p_visitante));
+$$;
+
+CREATE FUNCTION fn_ficha_hito(p_estado VARCHAR,p_municipio VARCHAR,p_parroquia VARCHAR,p_hito VARCHAR) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_visitante VARCHAR:=fn_visitante_actual();
+    v_ficha JSONB;
+BEGIN
+    v_ficha:=fn_detalle_hito(p_estado,p_municipio,p_parroquia,p_hito);
+    RETURN v_ficha || jsonb_build_object(
+        'eventos',(SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.fecha_inicio,e.nombre_evento),'[]'::jsonb)
+            FROM evento e WHERE (e.nombre_estado,e.nombre_municipio,e.nombre_parroquia,e.nombre_hito)=(p_estado,p_municipio,p_parroquia,p_hito)),
+        'rutas',(SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.nombre_estado,r.nombre_municipio,r.nombre_ruta),'[]'::jsonb)
+            FROM conforma c JOIN ruta_turistica r ON (r.nombre_estado,r.nombre_municipio,r.nombre_ruta)=(c.estado_ruta,c.municipio_ruta,c.nombre_ruta)
+            WHERE (c.estado_hito,c.municipio_hito,c.parroquia_hito,c.nombre_hito)=(p_estado,p_municipio,p_parroquia,p_hito)
+            AND fn_ruta_visible(r.nombre_estado,r.nombre_municipio,r.nombre_ruta,v_visitante)));
+END;
+$$;

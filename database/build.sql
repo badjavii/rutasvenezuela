@@ -72,6 +72,8 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/rutas-gestion.sql
 \ir 03_reglas/rutas-recorridos.sql
 \ir 03_reglas/territorio-catalogo.sql
+\ir 03_reglas/reportes-conservacion.sql
+\ir 03_reglas/reportes-seguridad-rutas.sql
 
 -- 4. Privilegios explícitos por capacidad.
 \ir 04_seguridad/territorio-catalogo.sql
@@ -81,6 +83,10 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/instituciones-entes.sql
 \ir 04_seguridad/movilidad-paradas.sql
 \ir 04_seguridad/movilidad-vias-y-tramos.sql
+\ir 04_seguridad/incidencias-gestion.sql
+\ir 04_seguridad/evaluaciones-publicacion.sql
+\ir 04_seguridad/reportes-conservacion.sql
+\ir 04_seguridad/reportes-seguridad-rutas.sql
 
 -- 5. Datos persistentes se integran por separado del build.
 

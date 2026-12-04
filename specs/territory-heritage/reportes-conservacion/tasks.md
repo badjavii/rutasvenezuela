@@ -23,3 +23,7 @@ El estado de implementación se registra solo aquí. No existen pruebas ejecutad
 
 - [ ] Ejecutar los casos de aceptación de RP-1.
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
+
+## Operaciones de visitante e institución (PR #50)
+
+RED `73881fe` ([SQL](https://github.com/badjavii/rutasvenezuela/actions/runs/47438866271)): ficha de hito inexistente. Primer intento GREEN `cd0e877` detectó incompatibilidad del tipo de retorno de la consulta de incidencias; `816289f` corrigió el tipo y reforzó aserciones, pero falló por delimitador de un bloque de prueba. GREEN `3c5955e` ([SQL](https://github.com/badjavii/rutasvenezuela/actions/runs/47439476338)): suite SQL completa. RP-1: cuenta hitos por estado operativo, incidencias activas/críticas distintas y promedio de días en resueltas, filtrando por territorio y competencia. Pruebas de agregación y territorio ajeno. Pendientes cobertura de promedios y sin datos, RLS selectivo, repositorio y V19.
