@@ -148,7 +148,7 @@ END $$;
 SET LOCAL ROLE rol_funcionario;
 SELECT set_config('app.id_cuenta', :'official_id', true);
 CALL sp_cerrar_incidencia(current_setting('test.reporte')::integer);
-DO $
+DO $$
 BEGIN
     IF NOT EXISTS (SELECT FROM fn_consultar_incidencias() WHERE numero_reporte=current_setting('test.reporte')::integer AND estado_operativo='resuelta') THEN
         RAISE EXCEPTION 'No cerró incidencia';
@@ -158,7 +158,7 @@ BEGIN
         RAISE EXCEPTION 'Permitió cerrar dos veces';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
-END $;
+END $$;
 SET CONSTRAINTS ALL IMMEDIATE;
 RESET SESSION AUTHORIZATION;
 ROLLBACK;
