@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/incidencias-gestion.sql
+ * @author Javier Otero
+ * @brief Reglas y operaciones de incidencias gestion.
+ * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 03_reglas/incidencias-gestion.sql
 -- Responsable: Javier Otero
@@ -13,6 +22,15 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-85 también se verifica al modificar CONECTA.
 -- ------------------------------------------
 -- Rutina: fn_verificar_incidencia
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta verificar incidencia según el contrato de la capacidad.
+ * @param[in] p_reporte Número identificador de la incidencia.
+ * @return Sin valor de retorno.
+ * @throws 23514: incumplimiento de regla de integridad.
+ * @rr RR-84, RR-18, RR-85, RR-87, RR-88, RR-89, RR-92, RR-86, RR-90
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
 CREATE FUNCTION fn_verificar_incidencia(p_reporte INTEGER) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -125,13 +143,20 @@ $$;
 
 -- ------------------------------------------
 -- Rutina: tf_incidencia_relaciones
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta incidencia relaciones según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_incidencia_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_incidencia(OLD.numero_reporte);
     END IF;
     IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_incidencia(NEW.numero_reporte);
     END IF;
     RETURN NULL;
@@ -191,6 +216,12 @@ CREATE CONSTRAINT TRIGGER tg_verifica_incidencia
 -- tramo afectado. Se comprueba el estado final, también durante las cascadas.
 -- ------------------------------------------
 -- Rutina: tf_conecta_verificar_incidencias
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta conecta verificar incidencias según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
 CREATE FUNCTION tf_conecta_verificar_incidencias() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -211,6 +242,7 @@ BEGIN
                   (OLD.estado_destino, OLD.municipio_destino, OLD.via_destino, OLD.tramo_destino))
         ORDER BY numero_reporte
     LOOP
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_incidencia(v_reporte);
     END LOOP;
     RETURN NULL;
@@ -227,6 +259,14 @@ CREATE CONSTRAINT TRIGGER tg_conecta_incidencias
 -- RR-86 a RR-88: revalidar incidencias cuando cambia el tipo de la cuenta.
 -- ------------------------------------------
 -- Rutina: tf_actor_verificar_incidencias
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta actor verificar incidencias según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ * @rr RR-90, RR-91
+ * @transaction Participa en la transacción del invocador.
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
 CREATE FUNCTION tf_actor_verificar_incidencias() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -326,4 +366,249 @@ END $$;
 CREATE FUNCTION fn_sincronizar_incidencias() RETURNS INTEGER
 LANGUAGE sql SET search_path = rutasvzla, pg_temp AS $$
     SELECT fn_actualizar_vencimientos((statement_timestamp() AT TIME ZONE 'America/Caracas')::date);
+$$;
+
+-- ==========================================
+-- HU-19/20/36/37: operaciones de incidencias.
+-- ==========================================
+-- RR-91: consultar el estado vigente aun entre ejecuciones del job.
+-- ------------------------------------------------------------
+/**
+ * @brief Calcula el estado efectivo a partir de la fecha estimada y las prórrogas.
+ * @param[in] p_reporte Número identificador de la incidencia.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_limite Valor de limite utilizado en la operación.
+ * @return Resultado de tipo VARCHAR.
+ */
+CREATE FUNCTION fn_estado_incidencia_vigente(p_reporte INTEGER,p_estado VARCHAR,p_limite DATE) RETURNS VARCHAR
+LANGUAGE sql STABLE SET search_path = rutasvzla, pg_temp AS $$
+    SELECT CASE WHEN p_estado IN ('activa','vencida') THEN
+        CASE WHEN greatest(p_limite,(SELECT max(nueva_fecha) FROM prorroga WHERE numero_reporte=p_reporte)) >= (statement_timestamp() AT TIME ZONE 'America/Caracas')::date
+             THEN 'activa'::varchar ELSE 'vencida'::varchar END
+        ELSE p_estado END;
+$$;
+
+-- Territorio afectado sin duplicados: puede tener un hito o varios tramos.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta territorio incidencia según el contrato de la capacidad.
+ * @param[in] p_reporte Número identificador de la incidencia.
+ * @return Resultado de tipo TABLE(nombre_estado VARCHAR,nombre_municipio VARCHAR).
+ */
+CREATE FUNCTION fn_territorio_incidencia(p_reporte INTEGER)
+RETURNS TABLE(nombre_estado VARCHAR,nombre_municipio VARCHAR)
+LANGUAGE sql STABLE SET search_path = rutasvzla, pg_temp AS $$
+    SELECT h.nombre_estado,h.nombre_municipio FROM afecta_hito h WHERE h.numero_reporte=p_reporte
+    UNION
+    SELECT t.nombre_estado,t.nombre_municipio FROM afecta_tramo t WHERE t.numero_reporte=p_reporte;
+$$;
+
+-- Competencia para verificar/prorrogar/cerrar. RR-90 exige al menos un
+-- municipio afectado; se aplica provisionalmente el mismo alcance a HU-20/36.
+-- Se bloquean las filas que acreditan competencia durante las escrituras.
+-- ------------------------------------------------------------
+/**
+ * @brief Resuelve la identidad del funcionario y verifica su competencia.
+ * @param[in] p_reporte Número identificador de la incidencia.
+ * @return Resultado de tipo VARCHAR.
+ * @throws 42501: autorización insuficiente.
+ * @security Comprueba identidad o autorización mediante fn_funcionario_actual.
+ */
+CREATE FUNCTION fn_funcionario_competente(p_reporte INTEGER) RETURNS VARCHAR
+LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_funcionario VARCHAR := fn_funcionario_actual();
+BEGIN
+    PERFORM 1 FROM pertenece_a pa JOIN competencia co USING(rif_institucional)
+        JOIN fn_territorio_incidencia(p_reporte) t USING(nombre_estado,nombre_municipio)
+    WHERE pa.cedula_funcionario=v_funcionario FOR SHARE OF pa,co;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Funcionario sin competencia territorial' USING ERRCODE='insufficient_privilege';
+    END IF;
+    RETURN v_funcionario;
+END;
+$$;
+
+-- HU-19: el número lo asigna el gestor. La cuenta nunca es un parámetro.
+-- El objetivo se transporta mediante un objeto hito o un array de tramos.
+-- ------------------------------------------------------------
+/**
+ * @brief Registra el reporte y sus objetivos; deriva el estado inicial de la identidad del actor.
+ * @param[in] p_deteccion Valor de deteccion utilizado en la operación.
+ * @param[in] p_estimada Valor de estimada utilizado en la operación.
+ * @param[in] p_severidad Valor de severidad utilizado en la operación.
+ * @param[in] p_narrativa Valor de narrativa utilizado en la operación.
+ * @param[in] p_hito Valor de hito utilizado en la operación.
+ * @param[in] p_tramos Tramos afectados por el reporte.
+ * @param[out] p_reporte Valor generado por el procedimiento.
+ * @throws 42501: autorización insuficiente.
+ * @throws 22023: parámetro no válido.
+ * @security Comprueba identidad o autorización mediante fn_cuenta_actual, fn_visitante_actual, fn_guia_actual, fn_funcionario_actual, fn_funcionario_competente.
+ * @transaction Participa en la transacción del invocador.
+ */
+CREATE PROCEDURE sp_reportar_incidencia(p_deteccion TIMESTAMP,p_estimada DATE,p_severidad VARCHAR,
+    p_narrativa TEXT,p_hito JSONB,p_tramos JSONB,OUT p_reporte INTEGER)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_cuenta INTEGER := fn_cuenta_actual();
+    v_estado VARCHAR;
+BEGIN
+    CASE current_setting('role',true)
+        WHEN 'rol_visitante' THEN PERFORM fn_visitante_actual(); v_estado:='preliminar';
+        WHEN 'rol_guia' THEN PERFORM 1 FROM fn_guia_actual(); v_estado:='preliminar';
+        WHEN 'rol_funcionario' THEN PERFORM fn_funcionario_actual(); v_estado:='activa';
+        ELSE RAISE EXCEPTION 'Rol no autorizado' USING ERRCODE='insufficient_privilege';
+    END CASE;
+    IF p_tramos IS NULL OR jsonb_typeof(p_tramos)<>'array'
+       OR (p_hito IS NOT NULL AND jsonb_typeof(p_hito)<>'object') THEN
+        RAISE EXCEPTION 'Formato del objetivo inválido' USING ERRCODE='invalid_parameter_value';
+    END IF;
+    -- Registrar datos o asociaciones en incidencia.
+    INSERT INTO incidencia(fecha_hora_deteccion,nivel_severidad,narrativa_evento,estado_operativo,fecha_estimada_resolucion)
+        VALUES(p_deteccion,p_severidad,p_narrativa,v_estado,p_estimada) RETURNING numero_reporte INTO p_reporte;
+    -- Registrar datos o asociaciones en genera.
+    INSERT INTO genera VALUES(p_reporte,v_cuenta);
+    IF p_hito IS NOT NULL THEN
+        -- Registrar datos o asociaciones en afecta_hito.
+        INSERT INTO afecta_hito VALUES(p_reporte,p_hito->>'nombre_estado',p_hito->>'nombre_municipio',
+            p_hito->>'nombre_parroquia',p_hito->>'nombre_hito');
+    END IF;
+    -- Registrar datos o asociaciones en afecta_tramo.
+    INSERT INTO afecta_tramo
+        SELECT p_reporte,t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo
+        FROM jsonb_to_recordset(p_tramos) t(nombre_estado VARCHAR,nombre_municipio VARCHAR,nombre_via VARCHAR,numero_tramo INTEGER);
+    -- Comprobar la integridad del resultado.
+    PERFORM fn_verificar_incidencia(p_reporte);
+    IF v_estado='activa' THEN
+        -- Comprobar la identidad o competencia del actor.
+        PERFORM fn_funcionario_competente(p_reporte);
+        -- Actualizar incidencia dentro de la transacción.
+        UPDATE incidencia SET estado_operativo=fn_estado_incidencia_vigente(p_reporte,v_estado,p_estimada)
+        WHERE numero_reporte=p_reporte;
+    END IF;
+END;
+$$;
+
+-- HU-20/36/37: listar solo incidencias de competencia institucional.
+-- Se devuelve estado efectivo y se omite la identidad del generador.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta consultar incidencias según el contrato de la capacidad.
+ * @return Resultado de tipo SETOF incidencia.
+ * @security Comprueba identidad o autorización mediante fn_funcionario_actual.
+ */
+CREATE FUNCTION fn_consultar_incidencias() RETURNS SETOF incidencia
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE v_funcionario VARCHAR := fn_funcionario_actual();
+BEGIN
+    RETURN QUERY SELECT i.numero_reporte,i.fecha_hora_deteccion,i.nivel_severidad,i.narrativa_evento,
+        fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion)::varchar(30),
+        i.fecha_estimada_resolucion,i.fecha_cierre
+    FROM incidencia i
+    WHERE EXISTS (SELECT 1 FROM pertenece_a pa JOIN competencia co USING(rif_institucional)
+        JOIN fn_territorio_incidencia(i.numero_reporte) t USING(nombre_estado,nombre_municipio)
+        WHERE pa.cedula_funcionario=v_funcionario)
+    ORDER BY i.numero_reporte;
+END;
+$$;
+
+-- HU-20: una preliminar solo puede verificarse una vez.
+-- ------------------------------------------------------------
+/**
+ * @brief Confirma o descarta la incidencia preliminar.
+ * @param[in] p_reporte Número identificador de la incidencia.
+ * @param[in] p_confirmar Valor de confirmar utilizado en la operación.
+ * @param[in] p_severidad Valor de severidad utilizado en la operación.
+ * @throws P0002: registro inexistente.
+ * @throws 23514: incumplimiento de regla de integridad.
+ * @security Comprueba identidad o autorización mediante fn_funcionario_competente.
+ * @transaction Participa en la transacción del invocador.
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
+CREATE PROCEDURE sp_verificar_incidencia(p_reporte INTEGER,p_confirmar BOOLEAN,p_severidad VARCHAR)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE v_incidencia incidencia%ROWTYPE; v_funcionario VARCHAR;
+BEGIN
+    SELECT * INTO v_incidencia FROM incidencia WHERE numero_reporte=p_reporte FOR NO KEY UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Incidencia inexistente' USING ERRCODE='no_data_found'; END IF;
+    v_funcionario:=fn_funcionario_competente(p_reporte);
+    IF v_incidencia.estado_operativo<>'preliminar' OR p_confirmar IS NULL THEN
+        RAISE EXCEPTION 'Solo se verifica una preliminar' USING ERRCODE='check_violation';
+    END IF;
+    -- Registrar datos o asociaciones en verifica.
+    INSERT INTO verifica VALUES(p_reporte,v_funcionario);
+    -- Actualizar incidencia dentro de la transacción.
+    UPDATE incidencia SET nivel_severidad=CASE WHEN p_confirmar THEN coalesce(p_severidad,nivel_severidad) ELSE nivel_severidad END,
+        estado_operativo=CASE WHEN p_confirmar THEN fn_estado_incidencia_vigente(p_reporte,'activa',fecha_estimada_resolucion) ELSE 'descartada' END
+    WHERE numero_reporte=p_reporte;
+    -- Comprobar la integridad del resultado.
+    PERFORM fn_verificar_incidencia(p_reporte);
+END;
+$$;
+
+-- HU-36: fecha superior al mayor plazo vigente, con justificación.
+-- ------------------------------------------------------------
+/**
+ * @brief Registra una prórroga posterior al plazo vigente.
+ * @param[in] p_reporte Número identificador de la incidencia.
+ * @param[in] p_fecha Valor de fecha utilizado en la operación.
+ * @param[in] p_justificacion Justificación de la prórroga.
+ * @throws P0002: registro inexistente.
+ * @throws 23514: incumplimiento de regla de integridad.
+ * @rr RR-92
+ * @security Comprueba identidad o autorización mediante fn_funcionario_competente.
+ * @transaction Participa en la transacción del invocador.
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
+CREATE PROCEDURE sp_prorrogar_incidencia(p_reporte INTEGER,p_fecha DATE,p_justificacion TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE v_incidencia incidencia%ROWTYPE; v_limite DATE;
+BEGIN
+    SELECT * INTO v_incidencia FROM incidencia WHERE numero_reporte=p_reporte FOR NO KEY UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Incidencia inexistente' USING ERRCODE='no_data_found'; END IF;
+    -- Comprobar la identidad o competencia del actor.
+    PERFORM fn_funcionario_competente(p_reporte);
+    SELECT greatest(v_incidencia.fecha_estimada_resolucion,max(nueva_fecha)) INTO v_limite FROM prorroga WHERE numero_reporte=p_reporte;
+    IF v_incidencia.estado_operativo NOT IN ('activa','vencida') OR p_fecha IS NULL OR p_fecha<=v_limite
+       OR p_justificacion IS NULL OR btrim(p_justificacion)='' THEN
+        RAISE EXCEPTION 'RR-92: prórroga no válida' USING ERRCODE='check_violation';
+    END IF;
+    -- Registrar datos o asociaciones en prorroga.
+    INSERT INTO prorroga VALUES(p_reporte,p_fecha,p_justificacion);
+    -- Actualizar incidencia dentro de la transacción.
+    UPDATE incidencia SET estado_operativo=fn_estado_incidencia_vigente(p_reporte,estado_operativo,fecha_estimada_resolucion)
+    WHERE numero_reporte=p_reporte;
+    -- Comprobar la integridad del resultado.
+    PERFORM fn_verificar_incidencia(p_reporte);
+END;
+$$;
+
+-- HU-37: cerrar solo una activa efectiva, con fecha local del gestor.
+-- ------------------------------------------------------------
+/**
+ * @brief Registra el cierre de una incidencia activa por un funcionario competente.
+ * @param[in] p_reporte Número identificador de la incidencia.
+ * @throws P0002: registro inexistente.
+ * @throws 23514: incumplimiento de regla de integridad.
+ * @security Comprueba identidad o autorización mediante fn_funcionario_competente.
+ * @transaction Participa en la transacción del invocador.
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
+CREATE PROCEDURE sp_cerrar_incidencia(p_reporte INTEGER)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE v_incidencia incidencia%ROWTYPE; v_funcionario VARCHAR;
+BEGIN
+    SELECT * INTO v_incidencia FROM incidencia WHERE numero_reporte=p_reporte FOR NO KEY UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Incidencia inexistente' USING ERRCODE='no_data_found'; END IF;
+    v_funcionario:=fn_funcionario_competente(p_reporte);
+    IF fn_estado_incidencia_vigente(p_reporte,v_incidencia.estado_operativo,v_incidencia.fecha_estimada_resolucion)<>'activa' THEN
+        RAISE EXCEPTION 'Solo se cierra una incidencia activa' USING ERRCODE='check_violation';
+    END IF;
+    -- Registrar al funcionario responsable del cierre.
+    INSERT INTO cierra VALUES(p_reporte,v_funcionario);
+    -- Actualizar incidencia dentro de la transacción.
+    UPDATE incidencia SET estado_operativo='resuelta',fecha_cierre=(statement_timestamp() AT TIME ZONE 'America/Caracas')::date WHERE numero_reporte=p_reporte;
+    -- Comprobar la integridad del resultado.
+    PERFORM fn_verificar_incidencia(p_reporte);
+END;
 $$;

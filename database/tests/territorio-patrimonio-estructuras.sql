@@ -1,7 +1,16 @@
+-- ============================================================
+/**
+ * @file database/tests/territorio-patrimonio-estructuras.sql
+ * @brief Verifica las estructuras territoriales y patrimoniales.
+ * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ */
+-- ============================================================
+
 -- Primera iteración: las 18 relaciones restantes del capítulo 6.1.
 -- Verificación del catálogo, claves, tipos y restricciones simples.
 -- Los casos de participación mínima y reglas interrelacionales son separados.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
@@ -107,6 +116,7 @@ ROLLBACK;
 -- Reglas de participación, independencia y cardinalidad.
 -- Se prueban las participaciones estructurales independientemente de los actores.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$

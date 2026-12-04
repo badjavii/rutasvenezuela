@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/test.sql
+ * @brief Orquesta las pruebas SQL del esquema y las rutinas.
+ * @note Incluye pruebas de contrato e integración, además de comprobaciones de rutinas.
+ */
+-- ============================================================
+
 -- Corre todas las pruebas SQL. Se ejecuta después de build.sql:
 --   psql "$DATABASE_URL" -f database/test.sql
 -- Se detiene en la primera prueba que falla.
@@ -31,6 +39,8 @@
 
 \ir tests/movilidad-vias-y-tramos-rutinas.sql
 \ir tests/movilidad-paradas-rutinas.sql
+\ir tests/patrimonio-rutinas.sql
+\ir tests/operaciones-visitante-institucion.sql
 
 -- Prueba de datos persistentes, solo si el build los cargó.
 \if :{?load_demo_data}

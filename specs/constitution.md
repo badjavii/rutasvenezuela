@@ -50,3 +50,7 @@ Ramas de trabajo desde `develop`; PR revisadas hacia `develop`, sin borrar ramas
 ## 10. Seguimiento de ramas
 
 Las ramas nacen de `develop`, generan un README de trazabilidad desde [la plantilla](../templates/branch-readme.md) y registran su estado en [la matriz](../docs/project/branch-ledger.csv). Antes de abrir PR se restaura el README institucional, y el control automático rechaza el README de trazabilidad. La rama demostrativa no es base de nuevas funcionalidades.
+
+## 11. Contratos documentados en código
+
+Aplicar la [guía Doxygen/JSDoc](../docs/development/code-documentation-guide.md) a las tres capas, con comentarios en español, autoría original, contratos verificables y explicación de etapas de operaciones complejas. La definición de terminado incluye documentación relevante y regresión; una edición documental no cambia comportamiento ni requisitos.

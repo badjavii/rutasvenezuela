@@ -47,7 +47,8 @@ function StateSwitch({ active, variant }: { active: RouteTabId; variant: Preview
   );
 }
 
-export function RoutePreviewShell({ active, variant, children }: { active: RouteTabId; variant: PreviewVariant; children: ReactNode }) {
+/** @brief Marco de V04; headerExtra permite mostrar el semáforo VA-4 en el encabezado. */
+export function RoutePreviewShell({ active, variant, children, headerExtra }: { active: RouteTabId; variant: PreviewVariant; children: ReactNode; headerExtra?: ReactNode }) {
   let overview = OVERVIEW;
   let steps = STEPS;
   if (variant === "privada") {
@@ -64,6 +65,7 @@ export function RoutePreviewShell({ active, variant, children }: { active: Route
         steps={steps}
         active={active}
         counts={COUNTS}
+        headerExtra={headerExtra}
         startAction={startSampleTrip}
       >
         {children}

@@ -1,8 +1,17 @@
+-- ============================================================
+/**
+ * @file database/tests/territorio-catalogo.sql
+ * @brief Comprueba claves, restricciones y cambios del catálogo territorial.
+ * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ */
+-- ============================================================
+
 -- Pruebas estructurales de territorio-catalogo.
 -- HU-12.1/3/4, HU-33.1/3/4 y HU-34.1/3/4: alcance de tablas y claves.
 -- No se prueban todavía rutinas de autorización ni las referencias de otros módulos.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 

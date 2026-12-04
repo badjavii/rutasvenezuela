@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/tests/rutas-gestion.sql
+ * @brief Comprueba la integridad de las rutas y sus asociaciones.
+ * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ */
+-- ============================================================
+
 -- Pruebas de rutas-gestion.
 -- Primera transacción: tablas, claves, CHECK de RR-106 y RR-108 (orden positivo),
 -- NOT NULL de RR-22 y acciones referenciales (sección 8 de la spec).
@@ -9,6 +17,7 @@
 -- contrata_ruta, transcurre y evalua_ruta se prueban en sus capacidades.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql
@@ -222,6 +231,7 @@ ROLLBACK;
 -- con SET CONSTRAINTS ALL IMMEDIATE, como en movilidad-vias-y-tramos.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql

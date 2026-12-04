@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/01_tablas/instituciones-entes.sql
+ * @author Javier Otero
+ * @brief Relaciones y restricciones de instituciones entes.
+ * @note Las claves foráneas se incorporan en la fase 02.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 01_tablas/instituciones-entes.sql
 -- Responsable: Javier Otero
@@ -10,6 +19,10 @@
 SET search_path TO rutasvzla, public, extensions;
 
 -- Tabla "ente_publico"
+-- ------------------------------------------------------------
+/**
+ * @brief Identifica a la institución y su nivel territorial.
+ */
 CREATE TABLE ente_publico (
     rif_institucional VARCHAR(30) NOT NULL,
     denominacion VARCHAR(100) NOT NULL,
@@ -26,6 +39,10 @@ CREATE TABLE ente_publico (
 
 -- RR-4: una cuenta por ente y una cuenta no se comparte entre entes.
 -- Tabla "cuenta_ente_publico"
+-- ------------------------------------------------------------
+/**
+ * @brief Asocia la cuenta lógica con el actor ente publico.
+ */
 CREATE TABLE cuenta_ente_publico (
     rif_institucional VARCHAR(30) NOT NULL,
     id_cuenta INTEGER NOT NULL,
@@ -35,6 +52,10 @@ CREATE TABLE cuenta_ente_publico (
 );
 
 -- Tabla "competencia"
+-- ------------------------------------------------------------
+/**
+ * @brief Vincula la institución con sus municipios de competencia.
+ */
 CREATE TABLE competencia (
     rif_institucional VARCHAR(30) NOT NULL,
     nombre_estado VARCHAR(100) NOT NULL,

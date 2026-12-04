@@ -1,6 +1,15 @@
+-- ============================================================
+/**
+ * @file database/tests/territorio-patrimonio-contrato.sql
+ * @brief Audita el contrato físico de relaciones y referencias del patrimonio.
+ * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ */
+-- ============================================================
+
 -- Contrato estructural independiente del DDL: capítulo 6.1 y RR-1 a RR-12.
 -- Las cuatro referencias a actores se comprueban en una iteración de integración.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$

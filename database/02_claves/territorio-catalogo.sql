@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/02_claves/territorio-catalogo.sql
+ * @author Javier Otero
+ * @brief Integridad referencial de territorio catalogo.
+ * @note Las tablas referenciadas deben existir antes de ejecutar esta fase.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 02_claves/territorio-catalogo.sql
 -- Responsable: Javier Otero
@@ -14,6 +23,12 @@ SET search_path TO rutasvzla, public, extensions;
 -- las eliminaciones con dependientes quedan prohibidas.
 -- ------------------------------------------
 -- municipio → estado: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de municipio.
+ * @details Exige claves existentes en estado.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE municipio
     ADD CONSTRAINT fk_municipio_estado
     FOREIGN KEY (nombre_estado)
@@ -24,6 +39,12 @@ ALTER TABLE municipio
 -- HU-34.1/3/4: cada parroquia pertenece al municipio del estado indicado.
 -- ------------------------------------------
 -- parroquia → municipio: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de parroquia.
+ * @details Exige claves existentes en municipio.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE parroquia
     ADD CONSTRAINT fk_parroquia_municipio
     FOREIGN KEY (nombre_estado, nombre_municipio)

@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/tests/fixtures/hitos-prueba.sql
+ * @brief Prepara los hitos ficticios compartidos por las pruebas.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ */
+-- ============================================================
+
 -- Hitos de prueba completos según las reglas de patrimonio-hitos: cada hito tiene una
 -- categoría (RR-13) y su ubicación (RR-14), y es de libre acceso, así que no lleva
 -- horario (RR-75). Uso, dentro de un bloque DO:

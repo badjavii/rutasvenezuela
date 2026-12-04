@@ -1,3 +1,8 @@
+/**
+ * @file actors-views.tsx
+ * @brief Marco de pestañas de administración de actores V18.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DataTable } from "@/components/data-table/data-table";
@@ -35,6 +40,9 @@ const TABS: { tab: ActorsTab; label: string; path: string }[] = [
   { tab: "funcionarios", label: "Funcionarios", path: "/funcionarios" },
 ];
 
+/**
+ * Construye el enlace a una pestaña de administración de actores.
+ */
 export function actorsTabHref(basePath: string, tab: ActorsTab): string {
   for (const item of TABS) {
     if (item.tab === tab) {
@@ -51,6 +59,9 @@ export interface ActorsHeaderProps {
   action?: ReactNode;
 }
 
+/**
+ * Renderiza el encabezado compartido y las pestañas de actores.
+ */
 export function ActorsHeader({ basePath, active, counts, action }: ActorsHeaderProps) {
   const tabs: TabLink[] = [];
   for (const item of TABS) {

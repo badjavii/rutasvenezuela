@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/tests/rutas-recorridos.sql
+ * @brief Verifica el contrato de recorridos y pasos.
+ * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ */
+-- ============================================================
+
 -- Pruebas de rutas-recorridos.
 -- Primera transacción: tablas, claves, CHECK de RR-113, NOT NULL de RR-27 y RR-28,
 -- y acciones referenciales.
@@ -11,6 +19,7 @@
 -- su capacidad.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql
@@ -196,6 +205,7 @@ ROLLBACK;
 \echo 'OK: rutas-recorridos (estructuras y claves)'
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql

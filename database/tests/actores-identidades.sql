@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/actores-identidades.sql
+ * @brief Comprueba las asociaciones y restricciones de identidad.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @author Valeria Loreto
+ */
+-- ============================================================
+
 -- RED: contrato de identidad y FK desbloqueadas. Todos los datos se revierten.
 BEGIN;
 SET LOCAL ROLE rv_owner;
@@ -18,6 +27,8 @@ BEGIN
     INSERT INTO cuenta (contrasena) VALUES ('hash-fixture') RETURNING id_cuenta INTO v_cuenta;
     INSERT INTO visitante VALUES ('TEST-ID-V','Nombre','Apellido','Venezuela','Español','000','O+','Ninguna');
     INSERT INTO cuenta_visitante VALUES ('TEST-ID-V',v_cuenta);
+    PERFORM set_config('app.id_cuenta', v_cuenta::text, true);
+    ASSERT fn_visitante_actual() IS NOT DISTINCT FROM 'TEST-ID-V';
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
     BEGIN
@@ -67,6 +78,8 @@ BEGIN
     INSERT INTO ente_publico VALUES ('TEST-ID-E','Ente identidad','municipal','Enlace','Decreto');
     INSERT INTO competencia VALUES ('TEST-ID-E','Test identidad','A');
     INSERT INTO cuenta_ente_publico VALUES ('TEST-ID-E',v_ente);
+    PERFORM set_config('app.id_cuenta', v_ente::text, true);
+    ASSERT fn_ente_actual() IS NOT DISTINCT FROM 'TEST-ID-E';
     INSERT INTO cuenta (contrasena) VALUES ('hash-fixture') RETURNING id_cuenta INTO v_func;
     INSERT INTO funcionario VALUES ('TEST-ID-F','Funcionario','Cargo');
     INSERT INTO cuenta_funcionario VALUES ('TEST-ID-F',v_func);
@@ -77,6 +90,8 @@ BEGIN
         IF SQLERRM NOT LIKE 'RR-68:%' THEN RAISE; END IF;
     END;
     INSERT INTO pertenece_a VALUES ('TEST-ID-F','TEST-ID-E');
+    PERFORM set_config('app.id_cuenta', v_func::text, true);
+    ASSERT fn_funcionario_actual() IS NOT DISTINCT FROM 'TEST-ID-F';
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
     BEGIN

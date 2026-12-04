@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table/data-table";
@@ -119,6 +120,18 @@ async function Showcase({ searchParams }: { searchParams: Promise<RawSearchParam
       />
 
       <div className="mt-4 flex flex-wrap gap-2">{ROLES.map(renderRoleLink)}</div>
+
+      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Muestras de patrimonio e incidencias">
+        <Link href="/muestra/v03" className={buttonClass("ghost")}>V03 · Ficha de hito</Link>
+        <Link href="/muestra/v04/seguridad" className={buttonClass("ghost")}>V04 · Seguridad</Link>
+        <Link href="/muestra/v09" className={buttonClass("ghost")}>V09 · Reportar incidencia</Link>
+        <Link href="/muestra/v12" className={buttonClass("ghost")}>V12 · Incidencias</Link>
+        <Link href="/muestra/v14" className={buttonClass("ghost")}>V14 · Hitos y eventos</Link>
+        <Link href="/muestra/v15" className={buttonClass("ghost")}>V15 · Realidad aumentada</Link>
+        <Link href="/muestra/v19" className={buttonClass("ghost")}>V19 · Conservación</Link>
+        <Link href="/muestra/v13" className={buttonClass("ghost")}>V13 · Territorio</Link>
+        <Link href="/muestra/v18/instituciones" className={buttonClass("ghost")}>V18 · Instituciones</Link>
+      </nav>
 
       <DataTable
         basePath="/muestra"

@@ -1,5 +1,14 @@
+-- ============================================================
+/**
+ * @file database/tests/territorio-eventos-rutinas.sql
+ * @brief Comprueba las rutinas administrativas de territorio y eventos.
+ * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ */
+-- ============================================================
+
 -- HU-12, HU-33, HU-34 y HU-24: contrato de operaciones y seguridad.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 INSERT INTO cuenta(contrasena) VALUES ('hash-test-rutinas') RETURNING id_cuenta AS admin_id \gset
@@ -15,7 +24,9 @@ SELECT pg_temp.crear_hitos('Test eventos API','M','P','H1','H2');
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 RESET ROLE;
+-- Preparar el contexto de permisos de prueba: app_rv.
 SET SESSION AUTHORIZATION app_rv;
+-- Preparar el contexto de permisos de prueba: rol_administrador.
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 DO $$
@@ -92,6 +103,7 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
 END $$;
+-- Preparar el contexto de permisos de prueba: rol_visitante.
 SET LOCAL ROLE rol_visitante;
 SELECT set_config('app.id_cuenta', :'visit_id', true);
 DO $$

@@ -123,3 +123,23 @@ Se retiran los auxiliares de identidad adelantados por Javier en PR #32 (fn_cuen
 ## 02/12/2026: rutinas de vías, tramos y paradas
 
 Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.
+
+## 04/12/2026: administración patrimonial
+
+PR #49 añade 18 operaciones de administración (hitos, categorías, anclajes y recursos 3D) con autorización por identidad administrativa, asociaciones atómicas y privilegios por firma. RED c6181d1; GREEN SQL 7af2f00; ver tasks. No se declaran implementadas HU-01/02, ni todos sus escenarios. Backend y presentación pendientes. No se modifican tablas ajenas ni modelo.
+
+## 04/12/2026: operaciones de visitante e institución
+
+PR #50 añade diez operaciones públicas de ficha, incidencias, evaluaciones, RP-1 y VA-4 sobre las ramas #46 y #49, conservando autoría. Evidencia RED 73881fe, GREEN SQL 3c5955e. Se mantienen abiertas las decisiones de competencia multiterritorial, ausencia de valoraciones (VA-4) y referencia vertical (HU-02, no implementada). RLS selectivo y separación de pools no implementados; las rutinas verifican identidad, pertenencia y competencia explícitamente. No se afirma aceptación integral. Pendientes repositorios, acciones, vistas, datos y pruebas adicionales.
+
+## 02/12/2026: presentación administrativa propia
+
+PR #45 implementa muestras V13 y V18 instituciones, siguiendo globals.css, AppShell, DataTable, Drawer, ConfirmDelete y MultiPicker de Sebastián. Sin autenticación simulada en producción ni acceso SQL. Los casos de muestra se prueban con Vitest; aceptación integrada y verificación visual manual pendientes.
+
+## 04/12/2026: estándar de comentarios aprobado
+
+Javier aprueba guía transversal inspirada en Doxygen/JSDoc, incorporada a SDD, constitución y AGENTS. Comentarios en español, autoría original, HU/RR verificados, seguridad y transacciones. No cambia modelo ni semántica en refactor documental. Nuevas rutinas, repositorios y vistas siguen el estándar.
+
+## 04/12/2026: integración y presentación de patrimonio
+
+#49, #50 (incluye #46), #44 y #45 integrados en develop. #51 incorpora la guía de comentarios y una primera revisión transversal: 92 SQL y 26 TS/TSX del código integrado, diff de comentarios/espacios; no se considera revisado todo el TypeScript histórico ni código de ramas abiertas. #52: 28 repositorios adicionales, GREEN Web 47445646336 y SQL 47445646444, Docs 47445646617, Docker 47445646424. #53: muestras V03, VA-4 de V04, V09, V12, V14, V15 y V19, GREEN Web 47446809665, SQL 47446809828, Docs 47446809672, Docker 47446809774. Se mantienen como muestras sin sesión/persistencia y no se acredita aceptación visual/funcional. Pendientes V05/HU-02, integración HU-22 en V06, sesión real, RLS, paginación y pruebas adicionales. #41/#43/#47 requieren resolver conflictos de integración; #48 bloqueado.
