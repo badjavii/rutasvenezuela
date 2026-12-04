@@ -134,8 +134,10 @@ export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
     function success(value: GeolocationPosition): void {
       if (!mounted.current) return;
       const coords = value.coords;
+      let altitude = "no disponible";
+      if (coords.altitude !== null) altitude = coords.altitude.toFixed(1) + " m";
       setPosition(coords.latitude.toFixed(6) + ", " + coords.longitude.toFixed(6)
-        + " · altitud GPS (elipsoidal): " + (coords.altitude === null ? "no disponible" : coords.altitude.toFixed(1) + " m"));
+        + " · altitud GPS (elipsoidal): " + altitude);
       setPositionError("");
     }
     function failure(): void {
@@ -161,12 +163,19 @@ export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
     if (href === null) return null;
     return <li key={item}><a className="break-all text-accent hover:underline" href={href} target="_blank" rel="noopener noreferrer">{href}</a></li>;
   }
-  const faces = mesh && anchor ? projectDemoMesh(mesh,anchor.pose,orbit) : [];
+  let faces: ProjectedFace[] = [];
+  let cameraClass = "absolute inset-0 h-full w-full object-cover";
+  let title = "Sin anclajes cercanos";
+  if (!camera) cameraClass += " invisible";
+  if (anchor) {
+    title = anchor.name;
+    if (mesh !== null) faces = projectDemoMesh(mesh,anchor.pose,orbit);
+  }
   return <section className="mx-auto grid w-full max-w-lg gap-4">
     <Callout tone="info">Vista de demostración. La cámara es real, pero la posición del modelo sobre la imagen es una previsualización, no un anclaje AR espacial.</Callout>
     <div className="relative aspect-[3/4] overflow-hidden rounded-[16px] border border-line bg-[#172c27]">
-      <video ref={video} muted playsInline className={"absolute inset-0 h-full w-full object-cover " + (camera ? "" : "invisible")}/>
-      <div className="absolute inset-x-0 top-0 bg-black/40 p-4 text-sm text-white">{anchor ? anchor.name : "Sin anclajes cercanos"}</div>
+      <video ref={video} muted playsInline className={cameraClass}/>
+      <div className="absolute inset-x-0 top-0 bg-black/40 p-4 text-sm text-white">{title}</div>
       {anchor && faces.length > 0 && <svg aria-label="Previsualización tridimensional" role="img" viewBox="0 0 320 280" className="absolute inset-x-0 top-[18%] w-full drop-shadow-xl">{faces.map(face)}</svg>}
       {!anchor && <div className="absolute inset-0 grid place-items-center p-8 text-center text-white">No hay recursos dentro del radio de activación.</div>}
       {anchor && <div className="absolute inset-x-0 bottom-0 grid gap-1 bg-black/60 p-4 text-xs text-white">
@@ -193,7 +202,8 @@ export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
       <p className="text-sm">{anchor.resource.description} · {anchor.resource.format}</p>
       <a className="text-sm text-accent hover:underline" href="/models/demo.gltf" download>Descargar recurso glTF de demostración</a>
       <h2 className="text-sm font-medium">Enlaces informativos</h2>
-      {anchor.links.length > 0 ? <ul className="grid gap-1 text-sm">{anchor.links.map(link)}</ul> : <p className="text-sm text-muted">Sin enlaces.</p>}
+      {anchor.links.length > 0 && <ul className="grid gap-1 text-sm">{anchor.links.map(link)}</ul>}
+      {anchor.links.length === 0 && <p className="text-sm text-muted">Sin enlaces.</p>}
     </section>}
   </section>;
 }
