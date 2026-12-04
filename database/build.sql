@@ -74,6 +74,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/territorio-catalogo.sql
 
 -- 4. Privilegios explícitos por capacidad.
+\ir 04_seguridad/credenciales-gestion.sql
 \ir 04_seguridad/territorio-catalogo.sql
 \ir 04_seguridad/patrimonio-eventos.sql
 \ir 04_seguridad/instituciones-entes.sql
