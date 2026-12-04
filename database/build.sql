@@ -78,6 +78,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/patrimonio-eventos.sql
 \ir 04_seguridad/instituciones-entes.sql
 \ir 04_seguridad/movilidad-paradas.sql
+\ir 04_seguridad/promociones-experiencias.sql
 \ir 04_seguridad/movilidad-vias-y-tramos.sql
 
 -- 5. Datos persistentes se integran por separado del build.
