@@ -31,3 +31,5 @@
 
 \ir tests/movilidad-vias-y-tramos-rutinas.sql
 \ir tests/movilidad-paradas-rutinas.sql
+\ir tests/patrimonio-rutinas.sql
+\ir tests/operaciones-visitante-institucion.sql
