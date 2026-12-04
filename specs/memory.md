@@ -132,6 +132,10 @@ PR #49 añade 18 operaciones de administración (hitos, categorías, anclajes y 
 
 PR #50 añade diez operaciones públicas de ficha, incidencias, evaluaciones, RP-1 y VA-4 sobre las ramas #46 y #49, conservando autoría. Evidencia RED 73881fe, GREEN SQL 3c5955e. Se mantienen abiertas las decisiones de competencia multiterritorial, ausencia de valoraciones (VA-4) y referencia vertical (HU-02, no implementada). RLS selectivo y separación de pools no implementados; las rutinas verifican identidad, pertenencia y competencia explícitamente. No se afirma aceptación integral. Pendientes repositorios, acciones, vistas, datos y pruebas adicionales.
 
+## 02/12/2026: presentación administrativa propia
+
+PR #45 implementa muestras V13 y V18 instituciones, siguiendo globals.css, AppShell, DataTable, Drawer, ConfirmDelete y MultiPicker de Sebastián. Sin autenticación simulada en producción ni acceso SQL. Los casos de muestra se prueban con Vitest; aceptación integrada y verificación visual manual pendientes.
+
 ## 04/12/2026: estándar de comentarios aprobado
 
 Javier aprueba guía transversal inspirada en Doxygen/JSDoc, incorporada a SDD, constitución y AGENTS. Comentarios en español, autoría original, HU/RR verificados, seguridad y transacciones. No cambia modelo ni semántica en refactor documental. Nuevas rutinas, repositorios y vistas siguen el estándar.
