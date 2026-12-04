@@ -51,10 +51,11 @@ export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
   }
   function lifecycle(): () => void {
     mounted.current = true;
-    return function cleanup(): void {
+    function cleanup(): void {
       mounted.current = false;
       disposeCamera();
-    };
+    }
+    return cleanup;
   }
   useEffect(lifecycle, []);
 
@@ -82,7 +83,8 @@ export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
       }
     }
     void load();
-    return function cleanup(): void { controller.abort(); };
+    function cleanup(): void { controller.abort(); }
+    return cleanup;
   }
   useEffect(loadModel, [anchor]);
 
@@ -133,13 +135,16 @@ export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
       if (!mounted.current) return;
       const coords = value.coords;
       setPosition(coords.latitude.toFixed(6) + ", " + coords.longitude.toFixed(6)
-        + " · elevación: " + (coords.altitude === null ? "no disponible" : coords.altitude.toFixed(1) + " m"));
+        + " · altitud GPS (elipsoidal): " + (coords.altitude === null ? "no disponible" : coords.altitude.toFixed(1) + " m"));
       setPositionError("");
     }
     function failure(): void {
       if (mounted.current) setPositionError("No se pudo obtener la ubicación. Revisa los permisos.");
     }
     navigator.geolocation.getCurrentPosition(success,failure,{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+  }
+  function changeOrbit(event: React.ChangeEvent<HTMLInputElement>): void {
+    setOrbit(Number(event.target.value));
   }
   function changeAnchor(event: React.ChangeEvent<HTMLSelectElement>): void {
     setSelected(Number(event.target.value));
@@ -183,7 +188,7 @@ export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
         <select className="h-9 rounded-[9px] border border-line bg-surface px-2" value={selected} onChange={changeAnchor}>{anchors.map(option)}</select>
       </label>
       <label className="grid gap-1 text-sm">Rotación manual del visor ({orbit}°)
-        <input type="range" min="0" max="360" step="5" value={orbit} onChange={function change(event){setOrbit(Number(event.target.value));}}/>
+        <input type="range" min="0" max="360" step="5" value={orbit} onChange={changeOrbit}/>
       </label>
       <p className="text-sm">{anchor.resource.description} · {anchor.resource.format}</p>
       <a className="text-sm text-accent hover:underline" href="/models/demo.gltf" download>Descargar recurso glTF de demostración</a>

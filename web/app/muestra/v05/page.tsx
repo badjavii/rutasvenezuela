@@ -14,7 +14,7 @@ import { StateSwitch } from "../state-switch";
 const PATH="/muestra/v05";
 const ANCHORS: ArAnchor[]=[
   {key:"demo-1",name:"Centro histórico de demostración",distance:0,altitude:2,radius:25,pose:{azimuth:30,inclination:0,rotation:0,scale:1},resource:{path:"/models/demo.gltf",format:"gltf",description:"Cubo tridimensional de prueba"},links:["https://example.org"]},
-  {key:"demo-2",name:"Galería cultural de demostración (otro escenario)",distance:5.5,altitude:3,radius:15,pose:{azimuth:60,inclination:15,rotation:0,scale:0.8},resource:{path:"/models/demo.gltf",format:"gltf",description:"Malla reutilizada de prueba"},links:[]}
+  {key:"demo-2",name:"Centro histórico de demostración · segundo anclaje",distance:5.5,altitude:3,radius:15,pose:{azimuth:60,inclination:15,rotation:0,scale:0.8},resource:{path:"/models/demo.gltf",format:"gltf",description:"Malla reutilizada de prueba"},links:[]}
 ];
 async function Content({searchParams}:{searchParams:Promise<RawSearchParams>}) {
   const raw=await searchParams;

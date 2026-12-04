@@ -11,7 +11,7 @@ import { withActor } from "../db/actor";
 import { nearbyResources } from "./spatial";
 vi.mock("../db/actor");
 
-it("invoca únicamente la función parametrizada y conserva la colección vacía", async function () {
+async function nearbyContract(): Promise<void> {
   const session: Session={accountId:42,role:"rol_visitante"};
   async function query(text:string, values?:unknown[]):Promise<QueryResult> {
     expect(text).toBe("SELECT rutasvzla.fn_recursos_3d_cercanos($1, $2, $3) AS result");
@@ -26,4 +26,5 @@ it("invoca únicamente la función parametrizada y conserva la colección vacía
   }
   vi.mocked(withActor).mockImplementation(execute);
   expect(await nearbyResources(session,{latitude:10.5,longitude:-66.9,elevation:900})).toEqual([]);
-});
+}
+it("invoca únicamente la función parametrizada y conserva la colección vacía", nearbyContract);
