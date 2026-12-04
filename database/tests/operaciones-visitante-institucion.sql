@@ -51,7 +51,7 @@ DECLARE
     v_ficha JSONB;
 BEGIN
     v_ficha := fn_ficha_hito('TEST OPERACIONES','A','P','H1');
-    IF jsonb_array_length(v_ficha->'rutas') <> 1 OR v_ficha->'rutas'->0->>'nombre_ruta' <> 'R1' THEN
+    IF jsonb_array_length(v_ficha->'rutas') IS DISTINCT FROM 1 OR v_ficha->'rutas'->0->>'nombre_ruta' IS DISTINCT FROM 'R1' THEN
         RAISE EXCEPTION 'HU-01: expuso ruta privada ajena';
     END IF;
     CALL sp_publicar_evaluacion_ruta(current_setting('test.trip')::integer,'TEST OPERACIONES','A','R1',5,4,'Opinión de prueba',v_codigo);
@@ -113,6 +113,11 @@ BEGIN
         RAISE EXCEPTION 'Aceptó prórroga no posterior';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
+    BEGIN
+        CALL sp_prorrogar_incidencia(v_id,((statement_timestamp() AT TIME ZONE 'America/Caracas')::date+5),'  ');
+        RAISE EXCEPTION 'Aceptó prórroga sin justificación';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
     CALL sp_prorrogar_incidencia(v_id,((statement_timestamp() AT TIME ZONE 'America/Caracas')::date+5),'Prórroga válida');
 END $$;
 SET LOCAL ROLE rol_visitante;
@@ -143,12 +148,17 @@ END $$;
 SET LOCAL ROLE rol_funcionario;
 SELECT set_config('app.id_cuenta', :'official_id', true);
 CALL sp_cerrar_incidencia(current_setting('test.reporte')::integer);
-DO $$
+DO $
 BEGIN
     IF NOT EXISTS (SELECT FROM fn_consultar_incidencias() WHERE numero_reporte=current_setting('test.reporte')::integer AND estado_operativo='resuelta') THEN
         RAISE EXCEPTION 'No cerró incidencia';
     END IF;
-END $$;
+    BEGIN
+        CALL sp_cerrar_incidencia(current_setting('test.reporte')::integer);
+        RAISE EXCEPTION 'Permitió cerrar dos veces';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END $;
 SET CONSTRAINTS ALL IMMEDIATE;
 RESET SESSION AUTHORIZATION;
 ROLLBACK;

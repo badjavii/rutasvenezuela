@@ -412,7 +412,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE v_funcionario VARCHAR := fn_funcionario_actual();
 BEGIN
     RETURN QUERY SELECT i.numero_reporte,i.fecha_hora_deteccion,i.nivel_severidad,i.narrativa_evento,
-        fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion),
+        fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion)::varchar(30),
         i.fecha_estimada_resolucion,i.fecha_cierre
     FROM incidencia i
     WHERE EXISTS (SELECT 1 FROM pertenece_a pa JOIN competencia co USING(rif_institucional)

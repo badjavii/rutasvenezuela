@@ -177,7 +177,7 @@ DECLARE
     v_codigo VARCHAR(30);
 BEGIN
     SELECT r.* INTO v_recorrido FROM recorrido r JOIN realiza a USING(id_recorrido)
-        WHERE r.id_recorrido=p_recorrido AND a.cedula_pasaporte=v_visitante FOR NO KEY UPDATE OF r;
+        WHERE r.id_recorrido=p_recorrido AND a.cedula_pasaporte=v_visitante FOR NO KEY UPDATE OF r FOR SHARE OF a;
     IF NOT FOUND THEN RAISE EXCEPTION 'Recorrido no autorizado' USING ERRCODE='insufficient_privilege'; END IF;
     IF v_recorrido.estado_recorrido IS NULL THEN RAISE EXCEPTION 'El recorrido aún no terminó' USING ERRCODE='check_violation'; END IF;
     v_codigo:=substr(replace(gen_random_uuid()::text,'-',''),1,30);
