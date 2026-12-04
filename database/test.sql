@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/test.sql
+ * @brief Orquesta las pruebas SQL del esquema y las rutinas.
+ * @note Incluye pruebas de contrato e integración, además de comprobaciones de rutinas.
+ */
+-- ============================================================
+
 -- Corre todas las pruebas SQL. Se ejecuta después de build.sql:
 --   psql "$DATABASE_URL" -f database/test.sql
 -- Se detiene en la primera prueba que falla.

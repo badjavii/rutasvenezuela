@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/identidad-transaccional.sql
+ * @brief Comprueba el contexto de cuenta y las funciones de identidad.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @author Valeria Loreto
+ */
+-- ============================================================
+
 -- Casos de sesión transaccional y de correspondencia cuenta-administrador.
 BEGIN;
 SET LOCAL ROLE rv_owner;
