@@ -154,3 +154,190 @@ CREATE CONSTRAINT TRIGGER tg_se_ubica_en_municipio
     AFTER INSERT OR UPDATE ON se_ubica_en
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_se_ubica_en_municipio();
+
+-- ==========================================
+-- HU-10/11: contrato administrativo
+-- ==========================================
+-- Las rutinas públicas validan la cuenta administrativa. Los auxiliares
+-- internos no reciben GRANT EXECUTE. Las restricciones y triggers conservan
+-- la autoridad sobre el estado final; no se modifica el modelo relacional.
+
+-- ------------------------------------------
+-- HU-11.1: registrar una categoría.
+CREATE PROCEDURE sp_registrar_categoria(p_denominacion VARCHAR)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    INSERT INTO categoria(denominacion) VALUES (p_denominacion);
+END;
+$$;
+
+-- HU-11.2: listado de categorías.
+CREATE FUNCTION fn_consultar_categorias() RETURNS SETOF categoria
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    RETURN QUERY SELECT c.* FROM categoria c ORDER BY c.denominacion;
+END;
+$$;
+
+-- HU-11.3: el cambio de clave se propaga por las FK.
+CREATE PROCEDURE sp_modificar_categoria(p_anterior VARCHAR, p_nueva VARCHAR)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    UPDATE categoria SET denominacion=p_nueva WHERE denominacion=p_anterior;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Categoría inexistente' USING ERRCODE='no_data_found'; END IF;
+END;
+$$;
+
+-- HU-11.4 / RR-13: no quitar la última categoría de ningún hito.
+CREATE PROCEDURE sp_eliminar_categoria(p_denominacion VARCHAR)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    PERFORM 1 FROM categoria WHERE denominacion=p_denominacion FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Categoría inexistente' USING ERRCODE='no_data_found'; END IF;
+
+    -- Serializar modificaciones del mismo hito antes de comprobar las categorías.
+    PERFORM 1 FROM hito h JOIN clasifica c USING (nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito)
+    WHERE c.denominacion=p_denominacion
+    ORDER BY h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito
+    FOR NO KEY UPDATE OF h;
+    IF EXISTS (
+        SELECT 1 FROM clasifica c WHERE c.denominacion=p_denominacion
+        AND NOT EXISTS (SELECT 1 FROM clasifica otra
+            WHERE (otra.nombre_estado,otra.nombre_municipio,otra.nombre_parroquia,otra.nombre_hito)
+                =(c.nombre_estado,c.nombre_municipio,c.nombre_parroquia,c.nombre_hito)
+              AND otra.denominacion<>p_denominacion)
+    ) THEN
+        RAISE EXCEPTION 'RR-13: la categoría es la única de un hito' USING ERRCODE='check_violation';
+    END IF;
+    DELETE FROM clasifica WHERE denominacion=p_denominacion;
+    DELETE FROM categoria WHERE denominacion=p_denominacion;
+END;
+$$;
+
+-- ------------------------------------------
+-- Auxiliar: reemplazar únicamente asociaciones propias del hito.
+-- Los catálogos de ubicación y horario son compartidos con movilidad.
+-- p_horarios: array de objetos dia_semana/hora_apertura/hora_cierre.
+-- p_tramo: NULL o un objeto estado_tramo/municipio_tramo/nombre_via/numero_tramo.
+CREATE FUNCTION fn_asociar_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR,
+    p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC,
+    p_categorias VARCHAR[], p_horarios JSONB, p_tramo JSONB) RETURNS VOID
+LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    IF p_horarios IS NULL OR jsonb_typeof(p_horarios) <> 'array'
+       OR (p_tramo IS NOT NULL AND jsonb_typeof(p_tramo) <> 'object') THEN
+        RAISE EXCEPTION 'Formato de horarios o tramo inválido' USING ERRCODE='invalid_parameter_value';
+    END IF;
+
+    DELETE FROM clasifica WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
+    DELETE FROM registra WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
+    DELETE FROM abre WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
+    DELETE FROM se_ubica_en WHERE (estado_hito,municipio_hito,parroquia_hito,nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
+
+    INSERT INTO ubicacion_geografica VALUES (p_latitud,p_longitud,p_elevacion) ON CONFLICT DO NOTHING;
+    INSERT INTO registra VALUES (p_estado, p_municipio, p_parroquia, p_hito,p_latitud,p_longitud,p_elevacion);
+    INSERT INTO clasifica
+        SELECT p_estado, p_municipio, p_parroquia, p_hito, c FROM unnest(p_categorias) AS categorias(c);
+
+    INSERT INTO horario(dia_semana,hora_apertura,hora_cierre)
+        SELECT h.dia_semana,h.hora_apertura,h.hora_cierre
+        FROM jsonb_to_recordset(p_horarios) AS h(dia_semana VARCHAR,hora_apertura TIME,hora_cierre TIME)
+        ON CONFLICT DO NOTHING;
+    INSERT INTO abre
+        SELECT p_estado, p_municipio, p_parroquia, p_hito,h.dia_semana,h.hora_apertura,h.hora_cierre
+        FROM jsonb_to_recordset(p_horarios) AS h(dia_semana VARCHAR,hora_apertura TIME,hora_cierre TIME);
+
+    IF p_tramo IS NOT NULL THEN
+        IF (p_tramo->>'estado_tramo',p_tramo->>'municipio_tramo') IS DISTINCT FROM (p_estado::text,p_municipio::text) THEN
+            RAISE EXCEPTION 'RR-79: el tramo debe pertenecer al municipio del hito' USING ERRCODE='check_violation';
+        END IF;
+        INSERT INTO se_ubica_en VALUES (p_estado, p_municipio, p_parroquia, p_hito,p_tramo->>'estado_tramo',p_tramo->>'municipio_tramo',
+            p_tramo->>'nombre_via',(p_tramo->>'numero_tramo')::integer);
+    END IF;
+    PERFORM fn_verificar_hito(p_estado, p_municipio, p_parroquia, p_hito);
+END;
+$$;
+
+-- HU-10.1: alta atómica del hito con categoría, ubicación, horario y tramo.
+CREATE PROCEDURE sp_registrar_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_descripcion TEXT, p_libre BOOLEAN, p_estado_operativo VARCHAR, p_altura NUMERIC, p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC, p_categorias VARCHAR[], p_horarios JSONB, p_tramo JSONB)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    INSERT INTO hito VALUES (p_estado, p_municipio, p_parroquia, p_hito,p_descripcion,p_libre,p_estado_operativo,p_altura);
+    PERFORM fn_asociar_hito(p_estado, p_municipio, p_parroquia, p_hito,p_latitud, p_longitud, p_elevacion, p_categorias, p_horarios, p_tramo);
+END;
+$$;
+
+-- HU-10.2: listado y ficha integral. El detalle conserva las claves compuestas.
+CREATE FUNCTION fn_consultar_hitos() RETURNS SETOF hito
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    RETURN QUERY SELECT h.* FROM hito h ORDER BY h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito;
+END;
+$$;
+
+CREATE FUNCTION fn_detalle_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR) RETURNS JSONB
+LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_ficha JSONB;
+BEGIN
+    SELECT to_jsonb(h) || jsonb_build_object(
+        'categorias', (SELECT coalesce(jsonb_agg(c.denominacion ORDER BY c.denominacion),'[]'::jsonb)
+            FROM clasifica c WHERE (c.nombre_estado,c.nombre_municipio,c.nombre_parroquia,c.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito)),
+        'ubicacion', (SELECT jsonb_build_object('latitud',r.latitud,'longitud',r.longitud,'elevacion',r.elevacion)
+            FROM registra r WHERE (r.nombre_estado,r.nombre_municipio,r.nombre_parroquia,r.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito)),
+        'horarios', (SELECT coalesce(jsonb_agg(jsonb_build_object('dia_semana',a.dia_semana,'hora_apertura',a.hora_apertura,'hora_cierre',a.hora_cierre)
+            ORDER BY a.dia_semana,a.hora_apertura),'[]'::jsonb) FROM abre a
+            WHERE (a.nombre_estado,a.nombre_municipio,a.nombre_parroquia,a.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito)),
+        'tramo', (SELECT jsonb_build_object('estado_tramo',s.estado_tramo,'municipio_tramo',s.municipio_tramo,'nombre_via',s.nombre_via,'numero_tramo',s.numero_tramo)
+            FROM se_ubica_en s WHERE (s.estado_hito,s.municipio_hito,s.parroquia_hito,s.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito))
+    ) INTO v_ficha FROM hito h
+    WHERE (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
+    IF NOT FOUND THEN RAISE EXCEPTION 'Hito inexistente' USING ERRCODE='no_data_found'; END IF;
+    RETURN v_ficha;
+END;
+$$;
+
+CREATE FUNCTION fn_consultar_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    RETURN fn_detalle_hito(p_estado, p_municipio, p_parroquia, p_hito);
+END;
+$$;
+
+-- HU-10.3: modificar clave y asociaciones; preservar dependencias externas.
+CREATE PROCEDURE sp_modificar_hito(
+    p_anterior_estado VARCHAR, p_anterior_municipio VARCHAR, p_anterior_parroquia VARCHAR, p_anterior_hito VARCHAR,
+    p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_descripcion TEXT, p_libre BOOLEAN, p_estado_operativo VARCHAR, p_altura NUMERIC, p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC, p_categorias VARCHAR[], p_horarios JSONB, p_tramo JSONB)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    UPDATE hito SET nombre_estado=p_estado,nombre_municipio=p_municipio,nombre_parroquia=p_parroquia,nombre_hito=p_hito,
+        descripcion=p_descripcion,libre_acceso=p_libre,estado_operativo=p_estado_operativo,altura_dentro_estructura=p_altura
+    WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)=(p_anterior_estado,p_anterior_municipio,p_anterior_parroquia,p_anterior_hito);
+    IF NOT FOUND THEN RAISE EXCEPTION 'Hito inexistente' USING ERRCODE='no_data_found'; END IF;
+    PERFORM fn_asociar_hito(p_estado, p_municipio, p_parroquia, p_hito,p_latitud, p_longitud, p_elevacion, p_categorias, p_horarios, p_tramo);
+END;
+$$;
+
+-- HU-10.4: eliminar asociaciones propias. Las FK impiden borrar un hito
+-- referenciado; la transacción revierte también las eliminaciones previas.
+CREATE PROCEDURE sp_eliminar_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_administrador_actual();
+    PERFORM 1 FROM hito WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito) FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Hito inexistente' USING ERRCODE='no_data_found'; END IF;
+    DELETE FROM se_ubica_en WHERE (estado_hito,municipio_hito,parroquia_hito,nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
+    DELETE FROM abre WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
+    DELETE FROM registra WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
+    DELETE FROM clasifica WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
+    DELETE FROM hito WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
+END;
+$$;
