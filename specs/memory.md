@@ -123,3 +123,7 @@ Se retiran los auxiliares de identidad adelantados por Javier en PR #32 (fn_cuen
 ## 02/12/2026: rutinas de vías, tramos y paradas
 
 Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.
+
+## Credenciales · Integración local de la capa de datos
+
+V08 y V10 se verificaron con las revisiones locales de los PR #46 y #47. El comercio y el guía se identifican mediante sus respectivas funciones del #46. Las credenciales con promoción referencian la experiencia del #47. El detalle de pruebas y dependencias está en [las tareas de credenciales](actors-commerce/credenciales-gestion/tasks.md).
