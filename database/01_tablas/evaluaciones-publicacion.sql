@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/01_tablas/evaluaciones-publicacion.sql
+ * @author Javier Otero
+ * @brief Relaciones y restricciones de evaluaciones publicacion.
+ * @note Las claves foráneas se incorporan en la fase 02.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 01_tablas/evaluaciones-publicacion.sql
 -- Responsable: Javier Otero
@@ -10,6 +19,10 @@
 SET search_path TO rutasvzla, public, extensions;
 
 -- Tabla "evaluacion_experiencia"
+-- ------------------------------------------------------------
+/**
+ * @brief Valoración de experiencia y seguridad con opinión y marca de verificación.
+ */
 CREATE TABLE evaluacion_experiencia (
     codigo_resena VARCHAR(30) NOT NULL,
     calificacion INTEGER NOT NULL,
@@ -25,6 +38,10 @@ CREATE TABLE evaluacion_experiencia (
 
 -- RR-9.
 -- Tabla "respaldada_por"
+-- ------------------------------------------------------------
+/**
+ * @brief Vincula la evaluación con el recorrido que la respalda.
+ */
 CREATE TABLE respaldada_por (
     codigo_resena VARCHAR(30) NOT NULL,
     id_recorrido INTEGER NOT NULL,
@@ -34,6 +51,10 @@ CREATE TABLE respaldada_por (
 
 -- RR-10.
 -- Tabla "evalua_hito"
+-- ------------------------------------------------------------
+/**
+ * @brief Identifica el hito evaluado.
+ */
 CREATE TABLE evalua_hito (
     codigo_resena VARCHAR(30) NOT NULL,
     nombre_estado VARCHAR(100) NOT NULL,
@@ -46,6 +67,10 @@ CREATE TABLE evalua_hito (
 
 -- RR-11.
 -- Tabla "evalua_ruta"
+-- ------------------------------------------------------------
+/**
+ * @brief Identifica la ruta evaluada.
+ */
 CREATE TABLE evalua_ruta (
     codigo_resena VARCHAR(30) NOT NULL,
     nombre_estado VARCHAR(100) NOT NULL,
