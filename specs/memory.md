@@ -127,3 +127,7 @@ Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c1
 ## 04/12/2026: administración patrimonial
 
 PR #49 añade 18 operaciones de administración (hitos, categorías, anclajes y recursos 3D) con autorización por identidad administrativa, asociaciones atómicas y privilegios por firma. RED c6181d1; GREEN SQL 7af2f00; ver tasks. No se declaran implementadas HU-01/02, ni todos sus escenarios. Backend y presentación pendientes. No se modifican tablas ajenas ni modelo.
+
+## 04/12/2026: operaciones de visitante e institución
+
+PR #50 añade diez operaciones públicas de ficha, incidencias, evaluaciones, RP-1 y VA-4 sobre las ramas #46 y #49, conservando autoría. Evidencia RED 73881fe, GREEN SQL 3c5955e. Se mantienen abiertas las decisiones de competencia multiterritorial, ausencia de valoraciones (VA-4) y referencia vertical (HU-02, no implementada). RLS selectivo y separación de pools no implementados; las rutinas verifican identidad, pertenencia y competencia explícitamente. No se afirma aceptación integral. Pendientes repositorios, acciones, vistas, datos y pruebas adicionales.
