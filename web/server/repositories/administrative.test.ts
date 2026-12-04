@@ -1,3 +1,9 @@
+/**
+ * @file administrative.test.ts
+ * @author Javier Otero
+ * @brief Pruebas unitarias de los 21 contratos de repositorios administrativos.
+ * @security La sesión se recibe de la aplicación; el gestor valida autorización de negocio.
+ */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { QueryResult } from "pg";
 import { withActor } from "../db/actor";

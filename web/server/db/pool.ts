@@ -1,3 +1,7 @@
+/**
+ * @file pool.ts
+ * @brief Pool de conexiones PostgreSQL de la aplicación.
+ */
 import "server-only";
 import { Pool } from "pg";
 
@@ -6,6 +10,9 @@ import { Pool } from "pg";
 // secuencia transaccional: eso lo hace runAsActor con una sola conexión.
 let pool: Pool | null = null;
 
+/**
+ * Obtiene el pool utilizado por la capa de aplicación.
+ */
 export function getPool(): Pool {
   if (pool !== null) {
     return pool;
