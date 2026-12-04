@@ -57,6 +57,8 @@ BEGIN
 
     -- HU-29.1, criterio 3, y RR-23: la cuenta del guía no falta y es de un solo guía.
     INSERT INTO cuenta_guia VALUES ('RTN-1', 'LIC-1', 1001);
+    PERFORM set_config('app.id_cuenta', '1001', true);
+    ASSERT EXISTS (SELECT FROM fn_guia_actual() WHERE rtn = 'RTN-1' AND codigo_licencia = 'LIC-1');
     BEGIN
         INSERT INTO cuenta_guia VALUES ('RTN-1', 'LIC-2', 1001);
         RAISE EXCEPTION 'Se aceptó la misma cuenta para dos guías (RR-23)';
