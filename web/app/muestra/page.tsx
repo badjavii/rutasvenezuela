@@ -124,6 +124,7 @@ async function Showcase({ searchParams }: { searchParams: Promise<RawSearchParam
       <nav className="mt-4 flex flex-wrap gap-2" aria-label="Muestras de patrimonio e incidencias">
         <Link href="/muestra/v03" className={buttonClass("ghost")}>V03 · Ficha de hito</Link>
         <Link href="/muestra/v04/seguridad" className={buttonClass("ghost")}>V04 · Seguridad</Link>
+        <Link href="/muestra/v05" className={buttonClass("ghost")}>V05 · Realidad aumentada móvil</Link>
         <Link href="/muestra/v09" className={buttonClass("ghost")}>V09 · Reportar incidencia</Link>
         <Link href="/muestra/v12" className={buttonClass("ghost")}>V12 · Incidencias</Link>
         <Link href="/muestra/v14" className={buttonClass("ghost")}>V14 · Hitos y eventos</Link>
