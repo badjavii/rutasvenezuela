@@ -1,7 +1,23 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/actores-identidades.sql
+ * @author Valeria Loreto
+ * @brief Reglas y operaciones de actores identidades.
+ * @note Las restricciones conservan la autoridad del gestor.
+ */
+-- ============================================================
+
 -- Identidades de actores · Valeria Loreto · issue #34
 SET search_path = rutasvzla, pg_temp;
 
 -- RR-61. Serializar sobre la cuenta antes de contar los seis vínculos al cierre.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la exclusividad de las asociaciones de actor de la cuenta.
+ * @param[in] p_id Valor de id utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @rr RR-61
+ */
 CREATE FUNCTION fn_verificar_cuenta_actor(p_id integer) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -29,13 +45,20 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición cuenta actor según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_cuenta_actor() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP <> 'INSERT' THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_cuenta_actor(OLD.id_cuenta);
     END IF;
     IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.id_cuenta IS DISTINCT FROM OLD.id_cuenta) THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_cuenta_actor(NEW.id_cuenta);
     END IF;
     RETURN NULL;
@@ -71,6 +94,13 @@ AFTER INSERT OR UPDATE OR DELETE ON cuenta_administrador
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
 -- RR-62
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación verificar visitante identidad según el contrato de la capacidad.
+ * @param[in] p_id Valor de id utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @rr RR-62
+ */
 CREATE FUNCTION fn_verificar_visitante_identidad(p_id varchar) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -83,13 +113,20 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición visitante identidad según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_visitante_identidad() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP <> 'INSERT' THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_visitante_identidad(OLD.cedula_pasaporte);
     END IF;
     IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.cedula_pasaporte IS DISTINCT FROM OLD.cedula_pasaporte) THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_visitante_identidad(NEW.cedula_pasaporte);
     END IF;
     RETURN NULL;
@@ -105,6 +142,13 @@ AFTER INSERT OR UPDATE OR DELETE ON cuenta_visitante
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_visitante_identidad();
 
 -- RR-64
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación verificar funcionario identidad según el contrato de la capacidad.
+ * @param[in] p_id Valor de id utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @rr RR-64, RR-68
+ */
 CREATE FUNCTION fn_verificar_funcionario_identidad(p_id varchar) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -121,13 +165,20 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición funcionario identidad según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_funcionario_identidad() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP <> 'INSERT' THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_funcionario_identidad(OLD.cedula_funcionario);
     END IF;
     IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.cedula_funcionario IS DISTINCT FROM OLD.cedula_funcionario) THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_funcionario_identidad(NEW.cedula_funcionario);
     END IF;
     RETURN NULL;
@@ -147,6 +198,13 @@ AFTER INSERT OR UPDATE OR DELETE ON pertenece_a
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_funcionario_identidad();
 
 -- RR-65
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación verificar administrador identidad según el contrato de la capacidad.
+ * @param[in] p_id Valor de id utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @rr RR-65
+ */
 CREATE FUNCTION fn_verificar_administrador_identidad(p_id varchar) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -159,13 +217,20 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición administrador identidad según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_administrador_identidad() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP <> 'INSERT' THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_administrador_identidad(OLD.cedula_admin);
     END IF;
     IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.cedula_admin IS DISTINCT FROM OLD.cedula_admin) THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_administrador_identidad(NEW.cedula_admin);
     END IF;
     RETURN NULL;
@@ -181,6 +246,11 @@ AFTER INSERT OR UPDATE OR DELETE ON cuenta_administrador
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_administrador_identidad();
 
 -- Contexto establecido por la aplicación para esta transacción.
+-- ------------------------------------------------------------
+/**
+ * @brief Valida y recupera la cuenta del contexto transaccional.
+ * @return Resultado de tipo integer.
+ */
 CREATE FUNCTION fn_cuenta_actual() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -199,6 +269,12 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Resuelve la cédula administrativa de la cuenta actual.
+ * @return Resultado de tipo varchar.
+ * @security Resuelve la identidad mediante fn_cuenta_actual.
+ */
 CREATE FUNCTION fn_administrador_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -214,6 +290,12 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Resuelve la cédula o pasaporte del visitante.
+ * @return Resultado de tipo varchar.
+ * @security Resuelve la identidad mediante fn_cuenta_actual.
+ */
 CREATE FUNCTION fn_visitante_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -229,6 +311,12 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Resuelve el RIF jurídico del comercio.
+ * @return Resultado de tipo varchar.
+ * @security Resuelve la identidad mediante fn_cuenta_actual.
+ */
 CREATE FUNCTION fn_comercio_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -244,6 +332,12 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Resuelve la cédula del funcionario.
+ * @return Resultado de tipo varchar.
+ * @security Resuelve la identidad mediante fn_cuenta_actual.
+ */
 CREATE FUNCTION fn_funcionario_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -259,6 +353,12 @@ BEGIN
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Resuelve el RIF institucional de la cuenta.
+ * @return Resultado de tipo varchar.
+ * @security Resuelve la identidad mediante fn_cuenta_actual.
+ */
 CREATE FUNCTION fn_ente_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -275,6 +375,12 @@ END;
 $$;
 
 -- La identidad del guía requiere ambos componentes de la clave natural.
+-- ------------------------------------------------------------
+/**
+ * @brief Recupera RTN y licencia del guía.
+ * @return Resultado de tipo TABLE (rtn varchar, codigo_licencia varchar).
+ * @security Resuelve la identidad mediante fn_cuenta_actual.
+ */
 CREATE FUNCTION fn_guia_actual() RETURNS TABLE (rtn varchar, codigo_licencia varchar)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE

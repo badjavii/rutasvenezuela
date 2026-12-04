@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/rutas-recorridos.sql
+ * @author Sebastián Armas
+ * @brief Reglas y operaciones de rutas recorridos.
+ * @note Las restricciones conservan la autoridad del gestor.
+ */
+-- ============================================================
+
 -- 03_reglas/rutas-recorridos.sql · Responsable: Sebastián Armas
 -- Spec: specs/mobility-routes/rutas-recorridos/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
@@ -19,6 +28,13 @@ SET search_path TO rutasvzla, public, extensions;
 -- confirmar. RR-114 se verifica al escribir cada paso o cambiar el inicio o el fin.
 
 -- RR-44
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición recorrido con visitante según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-44
+ */
 CREATE FUNCTION tf_recorrido_con_visitante() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -52,6 +68,13 @@ CREATE CONSTRAINT TRIGGER tg_realiza_con_visitante
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_con_visitante();
 
 -- RR-45
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición recorrido con ruta según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-45
+ */
 CREATE FUNCTION tf_recorrido_con_ruta() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -87,6 +110,13 @@ CREATE CONSTRAINT TRIGGER tg_sobre_con_ruta
 -- RR-112 (HU-21, criterio 2): la ruta es fija, dinámica pública o dinámica creada
 -- por el mismo visitante. Se revisa al iniciar el recorrido, cuando se insertan sobre
 -- y realiza. Si todavía falta uno de los dos, lo reclaman RR-44 o RR-45.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la visibilidad de la ruta para el visitante.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-112
+ */
 CREATE FUNCTION tf_sobre_ruta_permitida() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -134,6 +164,13 @@ CREATE CONSTRAINT TRIGGER tg_realiza_ruta_permitida
 -- Tampoco se revisa cuando cambia el hito de un paso: eso solo pasa al renombrar el
 -- hito (ON UPDATE CASCADE hacia transita y conforma, en pasos distintos), y no es
 -- un paso nuevo.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la validez del paso registrado por un hito.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-114
+ */
 CREATE FUNCTION tf_transita_paso_valido() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -170,6 +207,13 @@ CREATE TRIGGER tg_transita_paso_valido
     FOR EACH ROW EXECUTE FUNCTION tf_transita_paso_valido();
 
 -- RR-114, al cambiar el inicio o el fin: los pasos ya registrados quedan dentro.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición recorrido pasos en rango según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-114
+ */
 CREATE FUNCTION tf_recorrido_pasos_en_rango() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -192,6 +236,13 @@ CREATE TRIGGER tg_recorrido_pasos_en_rango
 
 -- RR-115: un recorrido completado pasó por todos los hitos de su ruta. Se revisa al
 -- terminarlo como completado, contra la secuencia que la ruta tiene en ese momento.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba las condiciones de un recorrido completo.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-115
+ */
 CREATE FUNCTION tf_recorrido_completo() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER

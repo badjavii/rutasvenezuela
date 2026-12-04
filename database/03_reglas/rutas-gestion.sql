@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/rutas-gestion.sql
+ * @author Sebastián Armas
+ * @brief Reglas y operaciones de rutas gestion.
+ * @note Las restricciones conservan la autoridad del gestor.
+ */
+-- ============================================================
+
 -- 03_reglas/rutas-gestion.sql · Responsable: Sebastián Armas
 -- Spec: specs/mobility-routes/rutas-gestion/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
@@ -18,6 +27,16 @@ SET search_path TO rutasvzla, public, extensions;
 -- trigger pasa sus nombres en TG_ARGV y la fila se lee como jsonb.
 
 -- RR-35
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la especialización de la ruta.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_ruta Valor de ruta utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-35
+ */
 CREATE FUNCTION fn_verificar_tipo_ruta(
     p_estado ruta_turistica.nombre_estado%TYPE,
     p_municipio ruta_turistica.nombre_municipio%TYPE,
@@ -50,6 +69,16 @@ END;
 $$;
 
 -- RR-36
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la asociación de la ruta dinámica con su creador.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_ruta Valor de ruta utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-36
+ */
 CREATE FUNCTION fn_verificar_creador_ruta(
     p_estado ruta_turistica.nombre_estado%TYPE,
     p_municipio ruta_turistica.nombre_municipio%TYPE,
@@ -73,6 +102,16 @@ END;
 $$;
 
 -- RR-34, RR-108, RR-109, RR-110 y RR-111: la secuencia de hitos y paradas de una ruta.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la secuencia de hitos.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_ruta Valor de ruta utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-34, RR-108, RR-109, RR-110, RR-111
+ */
 CREATE FUNCTION fn_verificar_secuencia_ruta(
     p_estado ruta_turistica.nombre_estado%TYPE,
     p_municipio ruta_turistica.nombre_municipio%TYPE,
@@ -158,6 +197,11 @@ $$;
 
 -- Funciones de trigger: leen la ruta de OLD y de NEW con los nombres de columna de
 -- TG_ARGV y llaman a la verificación.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición ruta turistica tipo según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_ruta_turistica_tipo() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -168,16 +212,23 @@ DECLARE
 BEGIN
     IF TG_OP <> 'INSERT' THEN
         v_fila := to_jsonb(OLD);
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_tipo_ruta(v_fila ->> TG_ARGV[0], v_fila ->> TG_ARGV[1], v_fila ->> TG_ARGV[2]);
     END IF;
     IF TG_OP <> 'DELETE' THEN
         v_fila := to_jsonb(NEW);
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_tipo_ruta(v_fila ->> TG_ARGV[0], v_fila ->> TG_ARGV[1], v_fila ->> TG_ARGV[2]);
     END IF;
     RETURN NULL;
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición ruta dinamica creador según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_ruta_dinamica_creador() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -188,16 +239,23 @@ DECLARE
 BEGIN
     IF TG_OP <> 'INSERT' THEN
         v_fila := to_jsonb(OLD);
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_creador_ruta(v_fila ->> TG_ARGV[0], v_fila ->> TG_ARGV[1], v_fila ->> TG_ARGV[2]);
     END IF;
     IF TG_OP <> 'DELETE' THEN
         v_fila := to_jsonb(NEW);
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_creador_ruta(v_fila ->> TG_ARGV[0], v_fila ->> TG_ARGV[1], v_fila ->> TG_ARGV[2]);
     END IF;
     RETURN NULL;
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición ruta turistica secuencia según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_ruta_turistica_secuencia() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -208,10 +266,12 @@ DECLARE
 BEGIN
     IF TG_OP <> 'INSERT' THEN
         v_fila := to_jsonb(OLD);
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_secuencia_ruta(v_fila ->> TG_ARGV[0], v_fila ->> TG_ARGV[1], v_fila ->> TG_ARGV[2]);
     END IF;
     IF TG_OP <> 'DELETE' THEN
         v_fila := to_jsonb(NEW);
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_secuencia_ruta(v_fila ->> TG_ARGV[0], v_fila ->> TG_ARGV[1], v_fila ->> TG_ARGV[2]);
     END IF;
     RETURN NULL;
@@ -263,6 +323,13 @@ CREATE CONSTRAINT TRIGGER tg_usa_secuencia
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_secuencia('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
 -- RR-107: se verifica al escribir la ruta fija o al cambiar los datos de su ruta.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición ruta fija datos según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-107
+ */
 CREATE FUNCTION tf_ruta_fija_datos() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
