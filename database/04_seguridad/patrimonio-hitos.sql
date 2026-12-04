@@ -14,3 +14,4 @@ GRANT EXECUTE ON PROCEDURE sp_eliminar_hito(VARCHAR,VARCHAR,VARCHAR,VARCHAR) TO 
 GRANT EXECUTE ON FUNCTION fn_consultar_categorias() TO rol_administrador;
 GRANT EXECUTE ON FUNCTION fn_consultar_hitos() TO rol_administrador;
 GRANT EXECUTE ON FUNCTION fn_consultar_hito(VARCHAR,VARCHAR,VARCHAR,VARCHAR) TO rol_administrador;
+GRANT EXECUTE ON FUNCTION fn_ficha_hito(VARCHAR,VARCHAR,VARCHAR,VARCHAR) TO rol_visitante;

@@ -163,3 +163,46 @@ CREATE CONSTRAINT TRIGGER tg_transita_evaluaciones
     AFTER UPDATE OR DELETE ON transita
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_verificar_evaluaciones();
+
+-- ==========================================
+-- HU-22: publicación de una evaluación nueva.
+-- ==========================================
+-- Auxiliar: bloqueo del recorrido y comprobación de pertenencia.
+-- El código, la fecha y la marca verificada se generan en el gestor.
+CREATE FUNCTION fn_nueva_evaluacion(p_recorrido INTEGER,p_calificacion INTEGER,p_seguridad INTEGER,p_opinion TEXT)
+RETURNS VARCHAR LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_visitante VARCHAR:=fn_visitante_actual();
+    v_recorrido recorrido%ROWTYPE;
+    v_codigo VARCHAR(30);
+BEGIN
+    SELECT r.* INTO v_recorrido FROM recorrido r JOIN realiza a USING(id_recorrido)
+        WHERE r.id_recorrido=p_recorrido AND a.cedula_pasaporte=v_visitante FOR NO KEY UPDATE OF r;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Recorrido no autorizado' USING ERRCODE='insufficient_privilege'; END IF;
+    IF v_recorrido.estado_recorrido IS NULL THEN RAISE EXCEPTION 'El recorrido aún no terminó' USING ERRCODE='check_violation'; END IF;
+    v_codigo:=substr(replace(gen_random_uuid()::text,'-',''),1,30);
+    INSERT INTO evaluacion_experiencia VALUES(v_codigo,p_calificacion,p_seguridad,p_opinion,(statement_timestamp() AT TIME ZONE 'America/Caracas')::date,v_recorrido.estado_recorrido='completado');
+    INSERT INTO respaldada_por VALUES(v_codigo,p_recorrido);
+    RETURN v_codigo;
+END;
+$$;
+
+CREATE PROCEDURE sp_publicar_evaluacion_ruta(p_recorrido INTEGER,p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR,
+    p_calificacion INTEGER,p_seguridad INTEGER,p_opinion TEXT,OUT p_codigo VARCHAR)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    p_codigo:=fn_nueva_evaluacion(p_recorrido,p_calificacion,p_seguridad,p_opinion);
+    INSERT INTO evalua_ruta VALUES(p_codigo,p_estado,p_municipio,p_ruta);
+    PERFORM fn_verificar_evaluacion(p_codigo);
+END;
+$$;
+
+CREATE PROCEDURE sp_publicar_evaluacion_hito(p_recorrido INTEGER,p_estado VARCHAR,p_municipio VARCHAR,p_parroquia VARCHAR,p_hito VARCHAR,
+    p_calificacion INTEGER,p_seguridad INTEGER,p_opinion TEXT,OUT p_codigo VARCHAR)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    p_codigo:=fn_nueva_evaluacion(p_recorrido,p_calificacion,p_seguridad,p_opinion);
+    INSERT INTO evalua_hito VALUES(p_codigo,p_estado,p_municipio,p_parroquia,p_hito);
+    PERFORM fn_verificar_evaluacion(p_codigo);
+END;
+$$;

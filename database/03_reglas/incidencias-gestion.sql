@@ -327,3 +327,153 @@ CREATE FUNCTION fn_sincronizar_incidencias() RETURNS INTEGER
 LANGUAGE sql SET search_path = rutasvzla, pg_temp AS $$
     SELECT fn_actualizar_vencimientos((statement_timestamp() AT TIME ZONE 'America/Caracas')::date);
 $$;
+
+-- ==========================================
+-- HU-19/20/36/37: operaciones de incidencias.
+-- ==========================================
+-- RR-91: consultar el estado vigente aun entre ejecuciones del job.
+CREATE FUNCTION fn_estado_incidencia_vigente(p_reporte INTEGER,p_estado VARCHAR,p_limite DATE) RETURNS VARCHAR
+LANGUAGE sql STABLE SET search_path = rutasvzla, pg_temp AS $$
+    SELECT CASE WHEN p_estado IN ('activa','vencida') THEN
+        CASE WHEN greatest(p_limite,(SELECT max(nueva_fecha) FROM prorroga WHERE numero_reporte=p_reporte)) >= (statement_timestamp() AT TIME ZONE 'America/Caracas')::date
+             THEN 'activa'::varchar ELSE 'vencida'::varchar END
+        ELSE p_estado END;
+$$;
+
+-- Territorio afectado sin duplicados: puede tener un hito o varios tramos.
+CREATE FUNCTION fn_territorio_incidencia(p_reporte INTEGER)
+RETURNS TABLE(nombre_estado VARCHAR,nombre_municipio VARCHAR)
+LANGUAGE sql STABLE SET search_path = rutasvzla, pg_temp AS $$
+    SELECT h.nombre_estado,h.nombre_municipio FROM afecta_hito h WHERE h.numero_reporte=p_reporte
+    UNION
+    SELECT t.nombre_estado,t.nombre_municipio FROM afecta_tramo t WHERE t.numero_reporte=p_reporte;
+$$;
+
+-- Competencia para verificar/prorrogar/cerrar. RR-90 exige al menos un
+-- municipio afectado; se aplica provisionalmente el mismo alcance a HU-20/36.
+-- Se bloquean las filas que acreditan competencia durante las escrituras.
+CREATE FUNCTION fn_funcionario_competente(p_reporte INTEGER) RETURNS VARCHAR
+LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_funcionario VARCHAR := fn_funcionario_actual();
+BEGIN
+    PERFORM 1 FROM pertenece_a pa JOIN competencia co USING(rif_institucional)
+        JOIN fn_territorio_incidencia(p_reporte) t USING(nombre_estado,nombre_municipio)
+    WHERE pa.cedula_funcionario=v_funcionario FOR SHARE OF pa,co;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Funcionario sin competencia territorial' USING ERRCODE='insufficient_privilege';
+    END IF;
+    RETURN v_funcionario;
+END;
+$$;
+
+-- HU-19: el número lo asigna el gestor. La cuenta nunca es un parámetro.
+-- El objetivo se transporta mediante un objeto hito o un array de tramos.
+CREATE PROCEDURE sp_reportar_incidencia(p_deteccion TIMESTAMP,p_estimada DATE,p_severidad VARCHAR,
+    p_narrativa TEXT,p_hito JSONB,p_tramos JSONB,OUT p_reporte INTEGER)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_cuenta INTEGER := fn_cuenta_actual();
+    v_estado VARCHAR;
+BEGIN
+    CASE current_setting('role',true)
+        WHEN 'rol_visitante' THEN PERFORM fn_visitante_actual(); v_estado:='preliminar';
+        WHEN 'rol_guia' THEN PERFORM 1 FROM fn_guia_actual(); v_estado:='preliminar';
+        WHEN 'rol_funcionario' THEN PERFORM fn_funcionario_actual(); v_estado:='activa';
+        ELSE RAISE EXCEPTION 'Rol no autorizado' USING ERRCODE='insufficient_privilege';
+    END CASE;
+    IF p_tramos IS NULL OR jsonb_typeof(p_tramos)<>'array'
+       OR (p_hito IS NOT NULL AND jsonb_typeof(p_hito)<>'object') THEN
+        RAISE EXCEPTION 'Formato del objetivo inválido' USING ERRCODE='invalid_parameter_value';
+    END IF;
+    INSERT INTO incidencia(fecha_hora_deteccion,nivel_severidad,narrativa_evento,estado_operativo,fecha_estimada_resolucion)
+        VALUES(p_deteccion,p_severidad,p_narrativa,v_estado,p_estimada) RETURNING numero_reporte INTO p_reporte;
+    INSERT INTO genera VALUES(p_reporte,v_cuenta);
+    IF p_hito IS NOT NULL THEN
+        INSERT INTO afecta_hito VALUES(p_reporte,p_hito->>'nombre_estado',p_hito->>'nombre_municipio',
+            p_hito->>'nombre_parroquia',p_hito->>'nombre_hito');
+    END IF;
+    INSERT INTO afecta_tramo
+        SELECT p_reporte,t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo
+        FROM jsonb_to_recordset(p_tramos) t(nombre_estado VARCHAR,nombre_municipio VARCHAR,nombre_via VARCHAR,numero_tramo INTEGER);
+    PERFORM fn_verificar_incidencia(p_reporte);
+    IF v_estado='activa' THEN
+        PERFORM fn_funcionario_competente(p_reporte);
+        UPDATE incidencia SET estado_operativo=fn_estado_incidencia_vigente(p_reporte,v_estado,p_estimada)
+        WHERE numero_reporte=p_reporte;
+    END IF;
+END;
+$$;
+
+-- HU-20/36/37: listar solo incidencias de competencia institucional.
+-- Se devuelve estado efectivo y se omite la identidad del generador.
+CREATE FUNCTION fn_consultar_incidencias() RETURNS SETOF incidencia
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE v_funcionario VARCHAR := fn_funcionario_actual();
+BEGIN
+    RETURN QUERY SELECT i.numero_reporte,i.fecha_hora_deteccion,i.nivel_severidad,i.narrativa_evento,
+        fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion),
+        i.fecha_estimada_resolucion,i.fecha_cierre
+    FROM incidencia i
+    WHERE EXISTS (SELECT 1 FROM pertenece_a pa JOIN competencia co USING(rif_institucional)
+        JOIN fn_territorio_incidencia(i.numero_reporte) t USING(nombre_estado,nombre_municipio)
+        WHERE pa.cedula_funcionario=v_funcionario)
+    ORDER BY i.numero_reporte;
+END;
+$$;
+
+-- HU-20: una preliminar solo puede verificarse una vez.
+CREATE PROCEDURE sp_verificar_incidencia(p_reporte INTEGER,p_confirmar BOOLEAN,p_severidad VARCHAR)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE v_incidencia incidencia%ROWTYPE; v_funcionario VARCHAR;
+BEGIN
+    SELECT * INTO v_incidencia FROM incidencia WHERE numero_reporte=p_reporte FOR NO KEY UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Incidencia inexistente' USING ERRCODE='no_data_found'; END IF;
+    v_funcionario:=fn_funcionario_competente(p_reporte);
+    IF v_incidencia.estado_operativo<>'preliminar' OR p_confirmar IS NULL THEN
+        RAISE EXCEPTION 'Solo se verifica una preliminar' USING ERRCODE='check_violation';
+    END IF;
+    INSERT INTO verifica VALUES(p_reporte,v_funcionario);
+    UPDATE incidencia SET nivel_severidad=CASE WHEN p_confirmar THEN coalesce(p_severidad,nivel_severidad) ELSE nivel_severidad END,
+        estado_operativo=CASE WHEN p_confirmar THEN fn_estado_incidencia_vigente(p_reporte,'activa',fecha_estimada_resolucion) ELSE 'descartada' END
+    WHERE numero_reporte=p_reporte;
+    PERFORM fn_verificar_incidencia(p_reporte);
+END;
+$$;
+
+-- HU-36: fecha superior al mayor plazo vigente, con justificación.
+CREATE PROCEDURE sp_prorrogar_incidencia(p_reporte INTEGER,p_fecha DATE,p_justificacion TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE v_incidencia incidencia%ROWTYPE; v_limite DATE;
+BEGIN
+    SELECT * INTO v_incidencia FROM incidencia WHERE numero_reporte=p_reporte FOR NO KEY UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Incidencia inexistente' USING ERRCODE='no_data_found'; END IF;
+    PERFORM fn_funcionario_competente(p_reporte);
+    SELECT greatest(v_incidencia.fecha_estimada_resolucion,max(nueva_fecha)) INTO v_limite FROM prorroga WHERE numero_reporte=p_reporte;
+    IF v_incidencia.estado_operativo NOT IN ('activa','vencida') OR p_fecha IS NULL OR p_fecha<=v_limite
+       OR p_justificacion IS NULL OR btrim(p_justificacion)='' THEN
+        RAISE EXCEPTION 'RR-92: prórroga no válida' USING ERRCODE='check_violation';
+    END IF;
+    INSERT INTO prorroga VALUES(p_reporte,p_fecha,p_justificacion);
+    UPDATE incidencia SET estado_operativo=fn_estado_incidencia_vigente(p_reporte,estado_operativo,fecha_estimada_resolucion)
+    WHERE numero_reporte=p_reporte;
+    PERFORM fn_verificar_incidencia(p_reporte);
+END;
+$$;
+
+-- HU-37: cerrar solo una activa efectiva, con fecha local del gestor.
+CREATE PROCEDURE sp_cerrar_incidencia(p_reporte INTEGER)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE v_incidencia incidencia%ROWTYPE; v_funcionario VARCHAR;
+BEGIN
+    SELECT * INTO v_incidencia FROM incidencia WHERE numero_reporte=p_reporte FOR NO KEY UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Incidencia inexistente' USING ERRCODE='no_data_found'; END IF;
+    v_funcionario:=fn_funcionario_competente(p_reporte);
+    IF fn_estado_incidencia_vigente(p_reporte,v_incidencia.estado_operativo,v_incidencia.fecha_estimada_resolucion)<>'activa' THEN
+        RAISE EXCEPTION 'Solo se cierra una incidencia activa' USING ERRCODE='check_violation';
+    END IF;
+    INSERT INTO cierra VALUES(p_reporte,v_funcionario);
+    UPDATE incidencia SET estado_operativo='resuelta',fecha_cierre=(statement_timestamp() AT TIME ZONE 'America/Caracas')::date WHERE numero_reporte=p_reporte;
+    PERFORM fn_verificar_incidencia(p_reporte);
+END;
+$$;
