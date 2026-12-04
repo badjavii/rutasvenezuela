@@ -21,4 +21,3 @@ INSERT INTO cuenta_comercio VALUES ('J-EXP',:comercio_id);
 INSERT INTO ubicado VALUES ('J-EXP',0,0,0);
 INSERT INTO horario VALUES ('martes','09:00','12:00') ON CONFLICT DO NOTHING;
 INSERT INTO disponible VALUES ('J-EXP','martes','09:00','12:00');
-
