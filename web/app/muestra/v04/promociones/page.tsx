@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PendingPanel } from "../../pending-panel";
+import { PromotionsPanel } from "@/components/views/route-detail/promotions-panel";
+import type { RoutePromotion } from "@/lib/experiences";
 import type { RawSearchParams } from "@/server/lists";
 import { RoutePreviewShell, previewVariant } from "../preview-shell";
 
-// Muestra de V04, pestaña Promociones (HU-32): la implementa Valeria. Aquí solo
-// reserva su lugar en el detalle de la ruta.
+const examples: RoutePromotion[] = [
+  { titulo: "Caracas colonial", fecha_activacion: "2026-12-01", descripcion: "Visita guiada por el casco histórico.",
+    precio_total: 150, porcentaje_descuento: 15, cupo_maximo: 6, codigo_promocional: "CASCO15" },
+  { titulo: "Merienda en la plaza", fecha_activacion: "2026-12-01", descripcion: "Degustación al terminar el recorrido.",
+    precio_total: 80, porcentaje_descuento: 10, cupo_maximo: 4, codigo_promocional: null },
+];
 
 export const metadata: Metadata = { title: "Promociones · Muestra" };
 
 async function PromotionsPreview({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const raw = await searchParams;
+  const variant = previewVariant(raw);
+  let promotions = examples;
+  if (variant !== "datos") promotions = [];
   return (
-    <RoutePreviewShell active="promociones" variant={previewVariant(raw)}>
-      <PendingPanel story="HU-32" owner="Valeria" />
+    <RoutePreviewShell active="promociones" variant={variant}>
+      <PromotionsPanel promotions={promotions} />
     </RoutePreviewShell>
   );
 }
