@@ -1,7 +1,7 @@
 /**
  * @file spatial.ts
  * @author Javier Otero
- * @brief Repositorio de recursos 3D y anclajes administrativos (HU-13 y HU-14).
+ * @brief Repositorio de recursos 3D y anclajes administrativos y cercanos (HU-02, HU-13 y HU-14).
  * @security Requiere una sesión validada por la capa de aplicación;
  * la identidad y autorización de negocio se comprueban en PostgreSQL.
  */
@@ -105,4 +105,24 @@ export async function updateAnchor(session: Session,key: HitoKey,oldPoint: Point
 /** @brief Elimina el punto sin eliminar el recurso reutilizable. */
 export async function deleteAnchor(session: Session,key: HitoKey,point: PointKey): Promise<void> {
   await callProcedure(session,"CALL rutasvzla.sp_eliminar_anclaje($1, $2, $3, $4, $5, $6, $7)",[...landmarkValues(key),...pointValues(point)]);
+}
+
+/** @brief Posición de origen; la elevación no representa altura sobre el suelo. */
+export interface VisitorPosition {
+  latitude: number;
+  longitude: number;
+  elevation: number;
+}
+
+/**
+ * Recupera los recursos cercanos calculados exclusivamente por PostgreSQL.
+ * @param session - Sesión validada de visitante.
+ * @param position - Latitud, longitud y elevación de origen.
+ * @returns Colección de puntos con recurso y enlaces, incluso si está vacía.
+ * @see fn_recursos_3d_cercanos
+ * @security El gestor comprueba rol e identidad; no recibe una cuenta del navegador.
+ */
+export async function nearbyResources(session: Session, position: VisitorPosition): Promise<RoutineObject[]> {
+  return readObjects(session, "SELECT rutasvzla.fn_recursos_3d_cercanos($1, $2, $3) AS result",
+    [position.latitude, position.longitude, position.elevation]);
 }
