@@ -9,7 +9,7 @@ El estado de implementación se registra solo aquí. Existe evidencia parcial de
 - [ ] Escribir las pruebas SQL de RR-3, RR-15, RR-80, RR-81 y confirmar RED.
 - [ ] Implementar en `database/03_reglas/patrimonio-anclajes-3d.sql` hasta GREEN y refactorizar.
 - [ ] Otorgar privilegios a `rol_visitante`, `rol_administrador` en `database/04_seguridad/patrimonio-anclajes-3d.sql`.
-- [ ] Cargar datos de prueba en `database/05_datos/patrimonio-anclajes-3d.sql`.
+- [x] Escribir datos de demostración en `database/05_datos/patrimonio-anclajes-3d.sql` (recurso local y tres puntos; integración verificada por CI pendiente de confirmar).
 
 ## T-02. Capa de aplicación
 
@@ -36,3 +36,11 @@ Auditoría del contrato físico completo (30 relaciones y 33 FK disponibles) y r
 ## Administración patrimonial (PR #49)
 
 RED `c6181d1` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/47438222525)): rutina de categorías inexistente. GREEN `7af2f00` ([CI SQL](https://github.com/badjavii/rutasvenezuela/actions/runs/47438430109)): operaciones administrativas, permisos y regresiones. No equivale a aceptación de todas las HU ni a conexión UI. 9 operaciones: 6 procedimientos, 3 funciones. HU-02 (proximidad 3D) pendiente de referencia vertical; no se usa la elevación del hito como altitud del suelo. Falta cobertura individual y conexión UI.
+
+## HU-02 / V05 (PR #54)
+
+- [x] Prueba SQL de proximidad, radios, retorno de recurso/enlaces y autorización; RED [CI](https://github.com/badjavii/rutasvenezuela/actions/runs/47448795975), GREEN [CI](https://github.com/badjavii/rutasvenezuela/actions/runs/47448982714).
+- [x] Implementar consulta trigonométrica y permisos de visitante sin SELECT directo de tablas.
+- [x] Implementar Repository y visor de desarrollo con cámara y malla glTF local; pruebas unitarias escritas.
+- [ ] Ratificar referencia vertical y radio efectivo con equipo/docente.
+- [ ] Conectar posición y consulta real a sesión autenticada, comprobar compatibilidad de cámara y realizar aceptación en dispositivo móvil. No declarar AR espacial completo.
