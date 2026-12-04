@@ -213,3 +213,78 @@ BEGIN
     RETURN cedula;
 END;
 $$;
+
+CREATE FUNCTION fn_visitante_actual() RETURNS varchar
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    cuenta_activa integer := fn_cuenta_actual();
+    identificador varchar(30);
+BEGIN
+    SELECT cedula_pasaporte INTO identificador FROM cuenta_visitante
+    WHERE id_cuenta = cuenta_activa FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La cuenta no corresponde al actor solicitado' USING ERRCODE = '42501';
+    END IF;
+    RETURN identificador;
+END;
+$$;
+
+CREATE FUNCTION fn_comercio_actual() RETURNS varchar
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    cuenta_activa integer := fn_cuenta_actual();
+    identificador varchar(30);
+BEGIN
+    SELECT rif_juridico INTO identificador FROM cuenta_comercio
+    WHERE id_cuenta = cuenta_activa FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La cuenta no corresponde al actor solicitado' USING ERRCODE = '42501';
+    END IF;
+    RETURN identificador;
+END;
+$$;
+
+CREATE FUNCTION fn_funcionario_actual() RETURNS varchar
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    cuenta_activa integer := fn_cuenta_actual();
+    identificador varchar(30);
+BEGIN
+    SELECT cedula_funcionario INTO identificador FROM cuenta_funcionario
+    WHERE id_cuenta = cuenta_activa FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La cuenta no corresponde al actor solicitado' USING ERRCODE = '42501';
+    END IF;
+    RETURN identificador;
+END;
+$$;
+
+CREATE FUNCTION fn_ente_actual() RETURNS varchar
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    cuenta_activa integer := fn_cuenta_actual();
+    identificador varchar(30);
+BEGIN
+    SELECT rif_institucional INTO identificador FROM cuenta_ente_publico
+    WHERE id_cuenta = cuenta_activa FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La cuenta no corresponde al actor solicitado' USING ERRCODE = '42501';
+    END IF;
+    RETURN identificador;
+END;
+$$;
+
+-- La identidad del guía requiere ambos componentes de la clave natural.
+CREATE FUNCTION fn_guia_actual() RETURNS TABLE (rtn varchar, codigo_licencia varchar)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    cuenta_activa integer := fn_cuenta_actual();
+BEGIN
+    RETURN QUERY
+        SELECT g.rtn, g.codigo_licencia FROM cuenta_guia AS g
+        WHERE g.id_cuenta = cuenta_activa FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La cuenta no corresponde al actor solicitado' USING ERRCODE = '42501';
+    END IF;
+END;
+$$;
