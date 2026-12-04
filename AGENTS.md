@@ -43,3 +43,5 @@ Consultar [el contrato de seguridad](docs/development/security.md) antes de impl
 
 - No implementar DDL, FK ni reglas de capacidades asignadas a otro integrante. Escribir dependencias propias contra el modelo aprobado; declarar bloqueada la integración si falta una relación ajena.
 - Repositorios de aplicación solo invocan SP y funciones, no tablas/vistas directamente. Aplicar el estándar de comentarios SQL; separar pruebas de integración/concurrencia de unitarias.
+
+- Aplicar el [estándar de documentación del código](docs/development/code-documentation-guide.md) a SQL, backend, frontend y pruebas. Los comentarios explican intención, contrato, seguridad y transacciones; conservar autoría original y no cambiar lógica en refactor documental.
