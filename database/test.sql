@@ -41,3 +41,4 @@
 \ir tests/movilidad-paradas-rutinas.sql
 \ir tests/patrimonio-rutinas.sql
 \ir tests/operaciones-visitante-institucion.sql
+\ir tests/recursos-3d-cercanos.sql

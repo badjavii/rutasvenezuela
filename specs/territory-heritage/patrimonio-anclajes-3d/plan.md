@@ -49,3 +49,7 @@ Ver la sección 7 de [la especificación](spec.md).
 ## 7. Fuera del plan
 
 Modificaciones ajenas a la capacidad y despliegues no aprobados.
+
+## 8. Estrategia HU-02 y V05
+
+Distancia horizontal de círculo máximo (Haversine) en metros, radio individual inclusivo, sin PostGIS; el gestor valida latitud, longitud y elevación finitas. La elevación absoluta se recibe pero no se resta de la altitud relativa al suelo: no existe cota del suelo del anclaje en el modelo. Esta interpretación horizontal es provisional, no equivale a distancia espacial 3D; ratificar con equipo/docente. Devolver recurso, parámetros y enlaces, lista vacía si no hay resultados. Repositorio con sesión real suministrada por la capa superior. V05 de desarrollo con cámara solicitada por el usuario, recurso local de muestra y visor, sin simular identidad de producción. Seguimiento espacial/vertical y conexión a sesión real quedan pendientes.
