@@ -9,18 +9,10 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { decodeDemoMesh, projectDemoMesh, safeInformationLink } from "@/lib/ar-model";
-import type { Mesh, Pose, ProjectedFace } from "@/lib/ar-model";
+import type { Mesh, ProjectedFace } from "@/lib/ar-model";
+import type { ArAnchor } from "@/lib/ar-anchor";
 
-export interface ArAnchor {
-  key: string;
-  name: string;
-  distance: number;
-  altitude: number;
-  radius: number;
-  pose: Pose;
-  resource: { path: string; format: string; description: string };
-  links: string[];
-}
+export type { ArAnchor } from "@/lib/ar-anchor";
 
 /**
  * @brief Representa un resultado de proximidad ya obtenido por la capa de aplicación.
