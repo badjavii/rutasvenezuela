@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/movilidad-paradas.sql
+ * @author Sebastián Armas
+ * @brief Verifica las restricciones de paradas y sus asociaciones.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- Pruebas de movilidad-paradas.
 -- Primera transacción: tablas, claves, CHECK de RR-104 y RR-105, NOT NULL de RR-20
 -- y RR-21, y acciones referenciales (sección 8 de la spec).
@@ -8,6 +17,7 @@
 -- prueba en rutas-gestion.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/hitos-prueba.sql
@@ -267,6 +277,7 @@ ROLLBACK;
 -- movilidad-vias-y-tramos. RR-101 y la vía habilitada se verifican al escribir.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 

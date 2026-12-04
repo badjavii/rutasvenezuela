@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/guias-contrataciones.sql
+ * @author Sebastián Armas
+ * @brief Verifica asociaciones obligatorias de guías y contrataciones.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- Pruebas de guias-contrataciones.
 -- Primera transacción: tablas, claves, CHECK de RR-116, NOT NULL y UNIQUE de RR-23,
 -- NOT NULL de RR-24, RR-25 y RR-26, y acciones referenciales (sección 8 de la spec).
@@ -8,6 +17,7 @@
 -- desde dirige (Valeria) se prueba cuando exista esa tabla.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql
@@ -270,6 +280,7 @@ ROLLBACK;
 -- y RR-118 al contratar.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 \ir fixtures/visitantes-prueba.sql

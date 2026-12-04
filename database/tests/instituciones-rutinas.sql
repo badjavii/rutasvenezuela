@@ -1,5 +1,15 @@
+-- ============================================================
+/**
+ * @file database/tests/instituciones-rutinas.sql
+ * @author Javier Otero
+ * @brief Comprueba las operaciones administrativas de instituciones y su autorización.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- HU-31.1 a HU-31.4, RR-4/12/16/17/82: operaciones protegidas de entes.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 INSERT INTO cuenta(contrasena) VALUES ('hash-fixture') RETURNING id_cuenta AS admin_id \gset
@@ -10,7 +20,9 @@ INSERT INTO municipio VALUES ('Test ente API','A'),('Test ente API','B'),('Test 
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 RESET ROLE;
+-- Preparar el contexto de permisos de prueba: app_rv.
 SET SESSION AUTHORIZATION app_rv;
+-- Preparar el contexto de permisos de prueba: rol_administrador.
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 DO $$
@@ -69,6 +81,7 @@ BEGIN
     END;
 END $$;
 RESET SESSION AUTHORIZATION;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 DO $$
 DECLARE
@@ -88,7 +101,9 @@ END $$;
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 RESET ROLE;
+-- Preparar el contexto de permisos de prueba: app_rv.
 SET SESSION AUTHORIZATION app_rv;
+-- Preparar el contexto de permisos de prueba: rol_administrador.
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 DO $$
@@ -105,6 +120,7 @@ BEGIN
         RAISE EXCEPTION 'HU-31.4: no eliminó ente libre';
     END IF;
 END $$;
+-- Preparar el contexto de permisos de prueba: rol_visitante.
 SET LOCAL ROLE rol_visitante;
 DO $$
 BEGIN

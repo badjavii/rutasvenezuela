@@ -1,8 +1,18 @@
+-- ============================================================
+/**
+ * @file database/tests/patrimonio-rutinas.sql
+ * @author Javier Otero
+ * @brief Comprueba operaciones administrativas de hitos y recursos 3D, dependencias y permisos.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- ==========================================
 -- Pruebas: HU-10/11/13/14, administración patrimonial
 -- Responsable: Javier Otero
 -- ==========================================
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 INSERT INTO cuenta(contrasena) VALUES ('fixture') RETURNING id_cuenta AS admin_id \gset
@@ -17,7 +27,9 @@ INSERT INTO parroquia VALUES ('TEST Heritage API','M','P');
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 RESET ROLE;
+-- Preparar el contexto de permisos de prueba: app_rv.
 SET SESSION AUTHORIZATION app_rv;
+-- Preparar el contexto de permisos de prueba: rol_administrador.
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 
@@ -147,6 +159,7 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
 END $$;
+-- Preparar el contexto de permisos de prueba: rol_visitante.
 SET LOCAL ROLE rol_visitante;
 DO $$
 BEGIN
