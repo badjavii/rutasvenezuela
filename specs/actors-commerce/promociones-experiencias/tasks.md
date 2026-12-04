@@ -1,6 +1,6 @@
 # Tareas: promociones experiencias
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. La verificación de V04 y V11 se registra abajo.
 
 ## T-01. Capa de datos
 
@@ -13,14 +13,22 @@ El estado de implementación se registra solo aquí. No existen pruebas ejecutad
 
 ## T-02. Capa de aplicación
 
-- [ ] Escribir las server actions de HU-32, HU-18.1, HU-18.2, HU-18.3, HU-18.4 con `SET LOCAL ROLE`.
+- [x] Escribir las server actions de HU-32, HU-18.1, HU-18.2, HU-18.3, HU-18.4 con `SET LOCAL ROLE`.
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
 
-- [ ] Construir V04 (Detalle de ruta), V11 (Mis experiencias) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+- [x] Construir V04 (Detalle de ruta), V11 (Mis experiencias) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
 
 ## T-04. Integración y regresión
 
 - [ ] Ejecutar los casos de aceptación de HU-32, HU-18.1, HU-18.2, HU-18.3, HU-18.4.
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
+
+## Pantallas y acciones · verificación local
+
+V04 muestra los datos de las promociones vigentes de la ruta elegida o el estado vacío. Se probó en Chrome el acceso como visitante, la restricción por rol y una ruta con espacios, acentos y el signo de porcentaje. En V11 se probó el registro por el comercio, la edición por el guía, la confirmación de retirada y los mensajes por una credencial ya adquirida.
+
+En la aplicación local con V01, un visitante vio en V04 el alta, el cambio de título y la retirada realizados desde V11 al volver a consultar la ruta. Pasaron la compilación, las 132 pruebas unitarias web y la validación de estilo de estos archivos.
+
+La navegación desde el inicio usa la sesión de V01 y su selector de rutas. La capa de datos requiere las rutinas de promociones y, para gestionar reservas existentes, la capa de credenciales. La publicación se coordina al integrar esas dependencias.
