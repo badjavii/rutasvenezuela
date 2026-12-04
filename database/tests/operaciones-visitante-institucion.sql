@@ -1,8 +1,18 @@
+-- ============================================================
+/**
+ * @file database/tests/operaciones-visitante-institucion.sql
+ * @author Javier Otero
+ * @brief Comprueba la ficha, evaluaciones propias, incidencias y reportes con roles reales de prueba.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- ==========================================
 -- HU-01, HU-22, incidencias, RP-1 y VA-4.
 -- Responsable: Javier Otero. Datos ficticios, rollback.
 -- ==========================================
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 INSERT INTO estado VALUES ('TEST OPERACIONES');
@@ -39,7 +49,9 @@ SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 SELECT set_config('test.trip', :'trip_id', true);
 RESET ROLE;
+-- Preparar el contexto de permisos de prueba: app_rv.
 SET SESSION AUTHORIZATION app_rv;
+-- Preparar el contexto de permisos de prueba: rol_visitante.
 SET LOCAL ROLE rol_visitante;
 SELECT set_config('app.id_cuenta', :'visitor_id', true);
 
@@ -96,6 +108,7 @@ BEGIN
         RAISE EXCEPTION 'VA-4: preliminar no afecta semáforo';
     END IF;
 END $$;
+-- Preparar el contexto de permisos de prueba: rol_funcionario.
 SET LOCAL ROLE rol_funcionario;
 SELECT set_config('app.id_cuenta', :'official_id', true);
 
@@ -120,6 +133,7 @@ BEGIN
     END;
     CALL sp_prorrogar_incidencia(v_id,((statement_timestamp() AT TIME ZONE 'America/Caracas')::date+5),'Prórroga válida');
 END $$;
+-- Preparar el contexto de permisos de prueba: rol_visitante.
 SET LOCAL ROLE rol_visitante;
 SELECT set_config('app.id_cuenta', :'visitor_id', true);
 DO $$
@@ -128,6 +142,7 @@ BEGIN
         RAISE EXCEPTION 'VA-4: no detectó incidencia crítica activa';
     END IF;
 END $$;
+-- Preparar el contexto de permisos de prueba: rol_ente.
 SET LOCAL ROLE rol_ente;
 SELECT set_config('app.id_cuenta', :'entity_id', true);
 
@@ -145,6 +160,7 @@ BEGIN
         RAISE EXCEPTION 'RP-1: expuso territorio ajeno';
     END IF;
 END $$;
+-- Preparar el contexto de permisos de prueba: rol_funcionario.
 SET LOCAL ROLE rol_funcionario;
 SELECT set_config('app.id_cuenta', :'official_id', true);
 CALL sp_cerrar_incidencia(current_setting('test.reporte')::integer);

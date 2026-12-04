@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/01_tablas/patrimonio-eventos.sql
+ * @author Javier Otero
+ * @brief Relaciones y restricciones de patrimonio eventos.
+ * @note Las claves foráneas se incorporan en la fase 02.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 01_tablas/patrimonio-eventos.sql
 -- Responsable: Javier Otero
@@ -11,6 +20,10 @@ SET search_path TO rutasvzla, public, extensions;
 
 -- Capítulo 6.1: identidad de evento dentro de un hito por nombre y fecha.
 -- Tabla "evento"
+-- ------------------------------------------------------------
+/**
+ * @brief Evento cultural identificado por hito, nombre y fecha.
+ */
 CREATE TABLE evento (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,

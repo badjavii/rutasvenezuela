@@ -1,3 +1,9 @@
+/**
+ * @file territory-view.tsx
+ * @author Javier Otero
+ * @brief Vista jerárquica de estados, municipios y parroquias.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import Link from "next/link";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataColumn, DataRow } from "@/components/data-table/data-table";
@@ -31,6 +37,9 @@ const COLUMNS: DataColumn[] = [
   { key: "dependency", label: "Dependencias" },
   { key: "actions", label: "Acciones", align: "right" },
 ];
+/**
+ * Construye la URL de la división territorial codificando cada componente.
+ */
 export function territoryPath(root: string, parts: string[]): string {
   return [root, ...parts.map(encodeURIComponent)].join("/");
 }
@@ -40,6 +49,10 @@ function levelLabel(depth: number): string {
   return "parroquia";
 }
 
+/**
+ * Presenta la navegación jerárquica, lista y acciones del catálogo territorial.
+ * @param props - Datos y acciones proporcionados por el componente contenedor.
+ */
 export function TerritoryView(props: TerritoryViewProps) {
   const depth = props.parent.length + 1;
   const singular = levelLabel(depth);

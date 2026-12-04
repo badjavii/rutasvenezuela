@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/actores-identidades.sql
+ * @brief Comprueba las asociaciones y restricciones de identidad.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @author Valeria Loreto
+ */
+-- ============================================================
+
 -- RED: contrato de identidad y FK desbloqueadas. Todos los datos se revierten.
 BEGIN;
 SET LOCAL ROLE rv_owner;

@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/evaluaciones-publicacion.sql
+ * @author Javier Otero
+ * @brief Reglas y operaciones de evaluaciones publicacion.
+ * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 03_reglas/evaluaciones-publicacion.sql
 -- Responsable: Javier Otero
@@ -13,6 +22,15 @@ SET search_path TO rutasvzla, public, extensions;
 -- Cambiar la secuencia de una ruta no altera los pasos históricos registrados.
 -- ------------------------------------------
 -- Rutina: fn_verificar_evaluacion
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta verificar evaluacion según el contrato de la capacidad.
+ * @param[in] p_codigo Valor de codigo utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @throws 23514: incumplimiento de regla de integridad.
+ * @rr RR-95, RR-19, RR-96, RR-97, RR-98, RR-99, RR-100
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
 CREATE FUNCTION fn_verificar_evaluacion(p_codigo VARCHAR) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -74,13 +92,20 @@ $$;
 
 -- ------------------------------------------
 -- Rutina: tf_evaluacion_relaciones
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta evaluacion relaciones según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_evaluacion_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_evaluacion(OLD.codigo_resena);
     END IF;
     IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_evaluacion(NEW.codigo_resena);
     END IF;
     RETURN NULL;
@@ -119,6 +144,11 @@ CREATE CONSTRAINT TRIGGER tg_evalua_ruta_evaluacion
 -- o sus pasos históricos. Las cascadas válidas se comprueban al final.
 -- ------------------------------------------
 -- Rutina: tf_recorrido_verificar_evaluaciones
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta recorrido verificar evaluaciones según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_recorrido_verificar_evaluaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -137,6 +167,7 @@ BEGIN
         WHERE id_recorrido IN (v_anterior, v_actual)
         ORDER BY codigo_resena
     LOOP
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_evaluacion(v_codigo);
     END LOOP;
     RETURN NULL;
@@ -169,6 +200,20 @@ CREATE CONSTRAINT TRIGGER tg_transita_evaluaciones
 -- ==========================================
 -- Auxiliar: bloqueo del recorrido y comprobación de pertenencia.
 -- El código, la fecha y la marca verificada se generan en el gestor.
+-- ------------------------------------------------------------
+/**
+ * @brief Crea una evaluación respaldada por un recorrido propio.
+ * @param[in] p_recorrido Identificador del recorrido de respaldo.
+ * @param[in] p_calificacion Valor de calificacion utilizado en la operación.
+ * @param[in] p_seguridad Valor de seguridad utilizado en la operación.
+ * @param[in] p_opinion Valor de opinion utilizado en la operación.
+ * @return Resultado de tipo VARCHAR.
+ * @throws 42501: autorización insuficiente.
+ * @throws 23514: incumplimiento de regla de integridad.
+ * @security Comprueba identidad o autorización mediante fn_visitante_actual.
+ * @transaction Participa en la transacción del invocador.
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
 CREATE FUNCTION fn_nueva_evaluacion(p_recorrido INTEGER,p_calificacion INTEGER,p_seguridad INTEGER,p_opinion TEXT)
 RETURNS VARCHAR LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -181,28 +226,61 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Recorrido no autorizado' USING ERRCODE='insufficient_privilege'; END IF;
     IF v_recorrido.estado_recorrido IS NULL THEN RAISE EXCEPTION 'El recorrido aún no terminó' USING ERRCODE='check_violation'; END IF;
     v_codigo:=substr(replace(gen_random_uuid()::text,'-',''),1,30);
+    -- Registrar datos o asociaciones en evaluacion_experiencia.
     INSERT INTO evaluacion_experiencia VALUES(v_codigo,p_calificacion,p_seguridad,p_opinion,(statement_timestamp() AT TIME ZONE 'America/Caracas')::date,v_recorrido.estado_recorrido='completado');
+    -- Registrar datos o asociaciones en respaldada_por.
     INSERT INTO respaldada_por VALUES(v_codigo,p_recorrido);
     RETURN v_codigo;
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta publicar evaluacion ruta según el contrato de la capacidad.
+ * @param[in] p_recorrido Identificador del recorrido de respaldo.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_ruta Valor de ruta utilizado en la operación.
+ * @param[in] p_calificacion Valor de calificacion utilizado en la operación.
+ * @param[in] p_seguridad Valor de seguridad utilizado en la operación.
+ * @param[in] p_opinion Valor de opinion utilizado en la operación.
+ * @param[out] p_codigo Valor generado por el procedimiento.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_publicar_evaluacion_ruta(p_recorrido INTEGER,p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR,
     p_calificacion INTEGER,p_seguridad INTEGER,p_opinion TEXT,OUT p_codigo VARCHAR)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     p_codigo:=fn_nueva_evaluacion(p_recorrido,p_calificacion,p_seguridad,p_opinion);
+    -- Registrar datos o asociaciones en evalua_ruta.
     INSERT INTO evalua_ruta VALUES(p_codigo,p_estado,p_municipio,p_ruta);
+    -- Comprobar la integridad del resultado.
     PERFORM fn_verificar_evaluacion(p_codigo);
 END;
 $$;
 
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta publicar evaluacion hito según el contrato de la capacidad.
+ * @param[in] p_recorrido Identificador del recorrido de respaldo.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * @param[in] p_hito Valor de hito utilizado en la operación.
+ * @param[in] p_calificacion Valor de calificacion utilizado en la operación.
+ * @param[in] p_seguridad Valor de seguridad utilizado en la operación.
+ * @param[in] p_opinion Valor de opinion utilizado en la operación.
+ * @param[out] p_codigo Valor generado por el procedimiento.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_publicar_evaluacion_hito(p_recorrido INTEGER,p_estado VARCHAR,p_municipio VARCHAR,p_parroquia VARCHAR,p_hito VARCHAR,
     p_calificacion INTEGER,p_seguridad INTEGER,p_opinion TEXT,OUT p_codigo VARCHAR)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     p_codigo:=fn_nueva_evaluacion(p_recorrido,p_calificacion,p_seguridad,p_opinion);
+    -- Registrar datos o asociaciones en evalua_hito.
     INSERT INTO evalua_hito VALUES(p_codigo,p_estado,p_municipio,p_parroquia,p_hito);
+    -- Comprobar la integridad del resultado.
     PERFORM fn_verificar_evaluacion(p_codigo);
 END;
 $$;

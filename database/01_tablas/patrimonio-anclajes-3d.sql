@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/01_tablas/patrimonio-anclajes-3d.sql
+ * @author Javier Otero
+ * @brief Relaciones y restricciones de patrimonio anclajes 3d.
+ * @note Las claves foráneas se incorporan en la fase 02.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 01_tablas/patrimonio-anclajes-3d.sql
 -- Responsable: Javier Otero
@@ -10,6 +19,10 @@
 SET search_path TO rutasvzla, public, extensions;
 
 -- Tabla "punto_geoespacial"
+-- ------------------------------------------------------------
+/**
+ * @brief Punto de anclaje con posición y parámetros de visualización.
+ */
 CREATE TABLE punto_geoespacial (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -34,6 +47,10 @@ CREATE TABLE punto_geoespacial (
 );
 
 -- Tabla "punto_hipervinculo"
+-- ------------------------------------------------------------
+/**
+ * @brief Hipervínculo del punto geoespacial.
+ */
 CREATE TABLE punto_hipervinculo (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -50,6 +67,10 @@ CREATE TABLE punto_hipervinculo (
 -- El código del recurso lo proporciona el administrador y puede cambiarlo según HU de recursos.
 -- INTEGER sin IDENTITY: excepción propuesta a la convención vigente, pendiente de ratificación.
 -- Tabla "recurso_3d"
+-- ------------------------------------------------------------
+/**
+ * @brief Metadatos de un recurso tridimensional reutilizable.
+ */
 CREATE TABLE recurso_3d (
     id_recurso INTEGER NOT NULL,
     formato VARCHAR(100) NOT NULL,
@@ -65,6 +86,10 @@ CREATE TABLE recurso_3d (
 
 -- RR-3: exactamente un recurso por punto; la participación mínima RR-15 se verifica por trigger.
 -- Tabla "proyecta"
+-- ------------------------------------------------------------
+/**
+ * @brief Vincula un punto geoespacial con el recurso proyectado.
+ */
 CREATE TABLE proyecta (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,

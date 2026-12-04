@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/reportes-seguridad-rutas.sql
+ * @author Javier Otero
+ * @brief Reglas y operaciones de reportes seguridad rutas.
+ * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ */
+-- ============================================================
+
 -- ==========================================
 -- VA-4: semáforo de seguridad de rutas.
 -- Responsable: Javier Otero
@@ -6,6 +15,16 @@ SET search_path TO rutasvzla, pg_catalog;
 
 -- Sin valoraciones: propuesta de la spec pendiente de ratificación
 -- (verde sin incidencias, amarillo con no críticas, rojo con crítica).
+-- ------------------------------------------------------------
+/**
+ * @brief Calcula el semáforo VA-4 para una ruta visible.
+ * @param[in] p_estado Valor de estado utilizado en la operación.
+ * @param[in] p_municipio Valor de municipio utilizado en la operación.
+ * @param[in] p_ruta Valor de ruta utilizado en la operación.
+ * @return Resultado de tipo JSONB.
+ * @throws P0002: registro inexistente.
+ * @security Comprueba identidad o autorización mediante fn_visitante_actual.
+ */
 CREATE FUNCTION fn_seguridad_ruta(p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE v_visitante VARCHAR:=fn_visitante_actual();

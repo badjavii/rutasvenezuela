@@ -1,4 +1,10 @@
 "use client";
+/**
+ * @file institution-form.tsx
+ * @author Javier Otero
+ * @brief Formulario de identificación, competencia y acceso de instituciones.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import { useActionState } from "react";
 import { MultiPicker } from "@/components/forms/multi-picker";
 import type { PickerOption } from "@/components/forms/multi-picker";
@@ -27,6 +33,9 @@ const FIELDS = [
   { key: "decreto", label: "Decreto de adscripción patrimonial", max: 100 },
 ];
 
+/**
+ * Renderiza identificación, competencias y credenciales de la institución.
+ */
 export function InstitutionForm({ action, institution, options }: Props) {
   const [state, formAction, pending] = useActionState(action, INITIAL_FORM_STATE);
   let original: Record<string, string> = {};

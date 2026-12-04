@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/actores-comercios.sql
+ * @brief Comprueba las restricciones y relaciones de comercios.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @author Valeria Loreto
+ */
+-- ============================================================
+
 -- Pruebas de actores-comercios (RR-47, RR-48, RR-60, RR-61, RR-63, RR-66, RR-67, RR-119, RR-121).
 -- Todos los datos se revierten al final de la transacción.
 BEGIN;

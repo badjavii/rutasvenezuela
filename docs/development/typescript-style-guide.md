@@ -80,3 +80,7 @@ Añadir scripts npm para lint (eslint), typecheck (tsc --noEmit), test y build e
 Antes del merge, comprobar que el código sigue la especificación, que las pruebas se escribieron primero, que se verificó el resultado y que las funciones son comprensibles sin explicar sintaxis avanzada. No añadir librerías sin justificar su necesidad. 
 
 Referencias: [Next.js ESLint](https://nextjs.org/docs/app/api-reference/config/eslint), [ESLint no-restricted-syntax](https://eslint.org/docs/latest/rules/no-restricted-syntax).
+
+## Documentación JSDoc
+
+Aplicar [la guía transversal](code-documentation-guide.md), con comentarios en español, tipos de las firmas sin duplicación, contratos y responsabilidades de capa. Documentar repositorios, acciones, componentes y pruebas. Conservar directivas de Next.js y no crear comentarios JSX fuera de su contexto.

@@ -141,3 +141,7 @@ Encabezado con separadores `-- ==========================================`, ruta
 Los archivos sin DDL son plantillas pendientes, no implementaciones. Conservarlos cuando build.sql los incluye; añadir TODO por el responsable. No eliminar 02_claves: las referencias cruzadas y ciclos requieren que existan todas las tablas. Referencia de estilo: [proyecto Oracle](https://github.com/badjavii/sbd-project/blob/main/entrega2_parte1/scripts/tables.sql), solo formato, no COMMIT por tabla ni sintaxis Oracle.
 
 En pruebas SQL utilizar procedimientos/funciones temporales nombrados por caso, fixture separado y aserciones claras; revertir al final. Distinguir unidades de rutinas de contratos, integración y concurrencia. Las pruebas Python de sesiones reales deben estar fuera de database/tests.
+
+## Documentación de objetos SQL
+
+Aplicar [la guía transversal](code-documentation-guide.md): encabezados, bloques Doxygen de contrato, comentarios internos de intención, separación de atributos/restricciones y FK explicadas. No modificar semántica en un PR documental.

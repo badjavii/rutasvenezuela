@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/tests/fixtures/cuentas-rutinas.sql
+ * @brief Prepara las cuentas ficticias para pruebas de rutinas protegidas.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ */
+-- ============================================================
+
 -- Cuentas para probar rutinas protegidas: un administrador (A-RUT) y un visitante
 -- (V-RUT), cada uno con su cuenta, como exigen RR-61 y RR-62. Deja sus identificadores
 -- en las variables de psql :admin_id y :visit_id, para fijar app.id_cuenta.

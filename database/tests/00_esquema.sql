@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/tests/00_esquema.sql
+ * @brief Verifica el esquema, extensiones y configuración básica.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ */
+-- ============================================================
+
 -- Prueba de 00_esquema.sql: esquema, roles, extensión y privilegios base.
 -- Se ejecuta después de build.sql. Todo va dentro de BEGIN … ROLLBACK,
 -- así que la prueba no deja nada en la base.

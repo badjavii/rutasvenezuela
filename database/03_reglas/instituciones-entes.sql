@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/instituciones-entes.sql
+ * @author Javier Otero
+ * @brief Reglas y operaciones de instituciones entes.
+ * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 03_reglas/instituciones-entes.sql
 -- Responsable: Javier Otero
@@ -11,6 +20,15 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-16, RR-17, RR-82: verificar el ente y sus asociaciones al confirmar.
 -- ------------------------------------------
 -- Rutina: fn_verificar_ente
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta verificar ente según el contrato de la capacidad.
+ * @param[in] p_rif Valor de rif utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @throws 23514: incumplimiento de regla de integridad.
+ * @rr RR-16, RR-82, RR-17
+ * @note Bloquea las filas seleccionadas antes de modificar datos.
+ */
 CREATE FUNCTION fn_verificar_ente(p_rif VARCHAR) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -39,13 +57,20 @@ $$;
 
 -- ------------------------------------------
 -- Rutina: tf_ente_relaciones
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta ente relaciones según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_ente_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_ente(OLD.rif_institucional);
     END IF;
     IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        -- Comprobar la integridad del resultado.
         PERFORM fn_verificar_ente(NEW.rif_institucional);
     END IF;
     RETURN NULL;

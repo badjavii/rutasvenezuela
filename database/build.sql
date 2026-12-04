@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/build.sql
+ * @brief Construye el esquema de forma ordenada, desde tablas hasta permisos.
+ * @warning Reconstruye el esquema; ejecutar solo en un entorno autorizado.
+ */
+-- ============================================================
+
 -- build.sql
 -- Construye la base de RutasVenezuela desde cero:
 --   psql "$DATABASE_URL" -f database/build.sql

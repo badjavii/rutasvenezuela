@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/movilidad-paradas-rutinas.sql
+ * @author Sebastián Armas
+ * @brief Comprueba los contratos de las rutinas de paradas y permisos.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- ==========================================
 -- tests/movilidad-paradas-rutinas.sql
 -- Responsable: Sebastián Armas
@@ -9,6 +18,7 @@
 -- el mensaje con que se rechaza eliminar la vía o el tramo de una parada (HU-15.4 y
 -- HU-35.4, criterio 2). Todo se revierte al final.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
@@ -389,7 +399,9 @@ GRANT EXECUTE ON PROCEDURE pg_temp.test_modificar_parada() TO rol_administrador;
 GRANT EXECUTE ON PROCEDURE pg_temp.test_eliminar_parada() TO rol_administrador;
 GRANT EXECUTE ON PROCEDURE pg_temp.test_parada_en_ruta() TO rol_administrador;
 RESET ROLE;
+-- Preparar el contexto de permisos de prueba: app_rv.
 SET SESSION AUTHORIZATION app_rv;
+-- Preparar el contexto de permisos de prueba: rol_administrador.
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
 
@@ -401,17 +413,21 @@ CALL pg_temp.test_eliminar_parada();
 -- La ruta de la parada la registra rutas-gestion: se inserta como dueño, sin pasar por
 -- sus rutinas. Desde aquí no se confirman restricciones: la ruta está incompleta.
 RESET SESSION AUTHORIZATION;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 INSERT INTO ruta_turistica VALUES ('Test RP', 'Municipio A', 'Ruta RP', 60, '09:00', 'baja');
 INSERT INTO ruta_fija VALUES ('Test RP', 'Municipio A', 'Ruta RP');
 INSERT INTO usa VALUES ('RP-10', 'Test RP', 'Municipio A', 'Ruta RP', 1);
 RESET ROLE;
+-- Preparar el contexto de permisos de prueba: app_rv.
 SET SESSION AUTHORIZATION app_rv;
+-- Preparar el contexto de permisos de prueba: rol_administrador.
 SET LOCAL ROLE rol_administrador;
 CALL pg_temp.test_parada_en_ruta();
 
 -- ------------------------------------------
 -- Caso: solo el administrador ejecuta las rutinas.
+-- Preparar el contexto de permisos de prueba: rol_visitante.
 SET LOCAL ROLE rol_visitante;
 DO $$
 BEGIN
