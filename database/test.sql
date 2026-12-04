@@ -41,3 +41,12 @@
 \ir tests/movilidad-paradas-rutinas.sql
 \ir tests/patrimonio-rutinas.sql
 \ir tests/operaciones-visitante-institucion.sql
+
+-- Prueba de datos persistentes, solo si el build los cargó.
+\if :{?load_demo_data}
+\else
+\set load_demo_data true
+\endif
+\if :load_demo_data
+\ir tests/datos-demostracion.sql
+\endif
