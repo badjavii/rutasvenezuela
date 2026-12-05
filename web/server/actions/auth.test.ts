@@ -27,7 +27,7 @@ async function jarPromise(): Promise<Awaited<ReturnType<typeof cookies>>> {
 }
 
 function reset(): void {
-  vi.stubEnv("SESSION_SECRET", SECRET);
+  vi.stubEnv("RV_SESSION_SECRET", SECRET);
   jar.set.mockReset();
   jar.get.mockReset();
   jar.delete.mockReset();

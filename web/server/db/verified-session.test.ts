@@ -32,7 +32,7 @@ async function jarPromise(): Promise<Awaited<ReturnType<typeof cookies>>> {
 
 function reset(): void {
   cookie = undefined;
-  vi.stubEnv("SESSION_SECRET", SECRET);
+  vi.stubEnv("RV_SESSION_SECRET", SECRET);
   vi.mocked(cookies).mockImplementation(jarPromise);
   vi.mocked(checkSession).mockReset();
 }
@@ -80,7 +80,7 @@ it("rechaza si la cookie y el gestor no coinciden", mismatch);
 
 async function noSecret(): Promise<void> {
   cookie = token("rol_visitante");
-  vi.stubEnv("SESSION_SECRET", "");
+  vi.stubEnv("RV_SESSION_SECRET", "");
   expect(await getVerifiedSession()).toBeNull();
 }
 it("sin clave de firma configurada falla cerrado", noSecret);
