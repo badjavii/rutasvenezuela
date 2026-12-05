@@ -203,3 +203,9 @@ Sebastián agregó `fn_reporte_afluencia` en `03_reglas/reportes-afluencia.sql`,
 ## 05/12/2026: datos de demostración de recorridos y servicios
 
 Sebastián completó los datos de demostración de sus capacidades. Siguió el precedente de `demo-dependencias-javier.sql`: `05_datos/demo-dependencias-sebastian.sql` crea tres visitantes y tres comercios de apoyo con claves DEMO-S y contraseñas aleatorias. No reemplazan la entrega de actores-identidades ni de actores-comercios (Valeria). Con ellos hay dos rutas dinámicas, diez recorridos, tres contrataciones y dos incidencias en tramos de paradas, y las consultas de HU-04, HU-05, VA-1, VA-2 y RP-3 devuelven resultados en la demostración.
+
+## Valoraciones de rutas en V04 (HU-06)
+
+En la copia local integrada con V01 y Promociones se probaron las valoraciones por recorrido, el estado vacío y la navegación entre páginas. La rama de HU-06 requiere el catálogo de rutas de Promociones y la sesión de V01 para completar su integración con develop.
+
+05/12/2026, cambios de Sebastián Armas, aprobados por él ese día, para integrarla sin esperar Promociones ni V01: la consulta comprueba la visibilidad con `fn_ruta_visible` (la misma regla de las consultas de V04); la prueba usa la nueva base `tests/fixtures/rutas-valoraciones-base.sql`; la página quedó en `/rutas/[estado]/[municipio]/[nombre]/valoraciones`, como la de seguridad de Javier, y usa `requireViewSession`. La página de promociones vuelve con el trabajo de Promociones. Con la regla única de visibilidad, el autor de una ruta dinámica privada ve las valoraciones de su propia ruta.

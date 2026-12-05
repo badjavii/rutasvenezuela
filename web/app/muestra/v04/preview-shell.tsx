@@ -51,6 +51,12 @@ function StateSwitch({ active, variant }: { active: RouteTabId; variant: Preview
 export function RoutePreviewShell({ active, variant, children, headerExtra }: { active: RouteTabId; variant: PreviewVariant; children: ReactNode; headerExtra?: ReactNode }) {
   let overview = OVERVIEW;
   let steps = STEPS;
+  const counts = { ...COUNTS };
+  if (variant !== "datos") {
+    counts.promociones = 0;
+    counts.valoraciones = 0;
+    overview = { ...overview, rating: null, ratingCount: 0 };
+  }
   if (variant === "privada") {
     overview = PRIVATE_OVERVIEW;
     steps = PRIVATE_STEPS;
@@ -64,7 +70,7 @@ export function RoutePreviewShell({ active, variant, children, headerExtra }: { 
         overview={overview}
         steps={steps}
         active={active}
-        counts={COUNTS}
+        counts={counts}
         headerExtra={headerExtra}
         startAction={startSampleTrip}
       >

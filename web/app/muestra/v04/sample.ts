@@ -4,12 +4,20 @@ import type { ServiceResult } from "@/components/views/route-detail/services-pan
 import type { RouteStop } from "@/components/views/route-detail/stops-panel";
 import type { TimingLandmark, TimingSummary } from "@/components/views/route-detail/timing-panel";
 import { MODE_SPEEDS } from "@/lib/catalog-values";
+import type { RouteReview } from "@/lib/route-reviews";
 import type { ServiceFilters } from "@/server/routes/service-filters";
 
 // Datos de ejemplo de V04, solo para /muestra. Las vistas reales los piden al gestor.
 // Con ?vacio=1 cada pestaña muestra su estado vacío.
 
 export const BASE_PATH = "/muestra/v04";
+
+export const REVIEWS: RouteReview[] = [
+  { codigo_resena: "M-01", autor: "Ana Rojas", calificacion: 4, indice_seguridad: 4,
+    fecha_emision: "2026-11-15", opinion_textual: "Me gustó caminar desde la plaza hasta el Panteón.", recorrido_verificado: true },
+  { codigo_resena: "M-02", autor: "Ana Rojas", calificacion: 5, indice_seguridad: 5,
+    fecha_emision: "2026-11-20", opinion_textual: "Volví temprano y pude entrar a la Catedral.", recorrido_verificado: true },
+];
 
 export const OVERVIEW: RouteOverview = {
   key: { state: "Distrito Capital", municipality: "Libertador", name: "Ruta Fundacional de Caracas" },
@@ -18,8 +26,8 @@ export const OVERVIEW: RouteOverview = {
   durationMinutes: 200,
   bestStart: "08:00",
   difficulty: "baja",
-  rating: 4.6,
-  ratingCount: 128,
+  rating: 4.5,
+  ratingCount: REVIEWS.length,
   guides: ["RTN 0187-2214", "RTN 0233-9051"],
 };
 
@@ -53,7 +61,7 @@ export const PRIVATE_STEPS: RouteStep[] = [
   { order: 3, kind: "hito", name: "Panteón Nacional", detail: "Hito", distanceFromPrevious: 900, position: null, unavailable: false },
 ];
 
-export const COUNTS = { paradas: 4, valoraciones: 128, promociones: 2, guias: 2 };
+export const COUNTS = { paradas: 4, valoraciones: REVIEWS.length, promociones: 2, guias: 2 };
 
 const WEEKDAYS: ("lunes" | "martes" | "miércoles" | "jueves" | "viernes")[] = ["lunes", "martes", "miércoles", "jueves", "viernes"];
 
