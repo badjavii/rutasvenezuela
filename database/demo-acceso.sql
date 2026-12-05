@@ -21,7 +21,8 @@
 \endif
 
 BEGIN;
-SELECT set_config('rv.demo_clave', :'demo_clave', true);
+-- \gset evita que psql muestre la contraseña en pantalla.
+SELECT set_config('rv.demo_clave', :'demo_clave', true) AS clave_fijada \gset
 DO $$
 BEGIN
     IF length(current_setting('rv.demo_clave')) < 12 THEN
