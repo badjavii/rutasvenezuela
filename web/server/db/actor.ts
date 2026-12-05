@@ -6,7 +6,8 @@
 import "server-only";
 import type { QueryResult } from "pg";
 import { getPool } from "./pool";
-import { isValidAccountId } from "./session";
+import { auditTransaction } from "./audit";
+import { parseSession } from "./session";
 import type { ActorRole, Session } from "./session";
 
 // Implementa conActor(sesion, operacion) del contrato de seguridad (sección 3): el
@@ -64,8 +65,8 @@ export async function runAsActor<Result>(
   session: Session,
   operation: ActorOperation<Result>,
 ): Promise<Result> {
-  if (!isValidAccountId(session.accountId)) {
-    throw new Error("Sesión inválida: la cuenta no es un identificador válido.");
+  if (parseSession(session)===null) {
+    throw new Error("Sesión inválida: cuenta o rol no válido.");
   }
   const statement = setRoleStatement(session.role);
   const client = await source.connect();
@@ -84,12 +85,16 @@ export async function runAsActor<Result>(
   }
 }
 
-// Punto de entrada para las server actions: usa el pool de la aplicación (app_rv).
+// Punto de entrada para las server actions: selecciona el pool por el rol validado.
 /**
  * Ejecuta una operación bajo el contexto transaccional de la sesión recibida.
  * @param session - Contexto de sesión validado por el servidor.
  * @transaction Una conexión; rollback ante error y descarte si no puede revertirse.
  */
 export async function withActor<Result>(session: Session, operation: ActorOperation<Result>): Promise<Result> {
-  return runAsActor(getPool(), session, operation);
+  async function execute(observed:ActorOperation<Result>):Promise<Result> {
+    if (parseSession(session)===null) throw new Error("Sesión inválida.");
+    return runAsActor(getPool(session.role),session,observed);
+  }
+  return auditTransaction("database",session,execute,operation);
 }

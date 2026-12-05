@@ -20,6 +20,10 @@ La reconstrucción explícita borra el esquema de datos y se solicita con:
 python3 scripts/defense.py rebuild --confirm
 ```
 
-down conserva el volumen. No utilizar rebuild con datos que deban preservarse. El script de RR-91 se instala tras el build, no en él; las pruebas SQL no requieren scheduler. El stack usa el contrato vigente app_rv; adaptar pools/secretos al integrar el diseño de seguridad objetivo. Los datos persistentes se añadirán como fase 05 cuando estén validados. La conexión de la UI con rutinas y login aún está pendiente; no equivale a una demo funcional completa.
+down conserva el volumen. No utilizar rebuild con datos que deban preservarse. El script de RR-91 se instala tras el build, no en él; las pruebas SQL no requieren scheduler. El stack utiliza tres cuentas y secretos independientes (app_rv, app_rv_auth, app_rv_admin). init conserva los secretos existentes y añade los nuevos. Un esquema antiguo requiere actualización explícita; no se reconstruye automáticamente. start web rechaza una base sin los nuevos roles. En una base desechable puede usarse rebuild --confirm; no usar con datos que deban conservarse. Los datos persistentes se añadirán como fase 05 cuando estén validados. El login real y los módulos funcionales están integrados. La aceptación completa de la defensa requiere comprobar los seis actores y los recorridos de negocio.
 
 Referencia: [Docker Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/).
+
+## Cuentas de demostración
+
+Después de construir una base local desechable con datos DEMO, ejecutar `database/demo-acceso.sql` como administrador de esa base, con la variable psql `demo_clave` (mínimo 12 caracteres). No usar en producción ni guardar la contraseña en Git. En Docker se puede abrir psql mediante `docker compose --env-file .env.defense -p rutasvenezuela-defense exec db psql -U postgres -d rutasvenezuela` y ejecutar `\prompt 'Contraseña DEMO: ' demo_clave` seguido de `\i /workspace/database/demo-acceso.sql`. El administrador `DEMO-S-A` permite entrar en V18. El guía debe proporcionar RTN y código de licencia, además de contraseña. Consultar las claves naturales en los scripts de datos; no compartir secretos técnicos.

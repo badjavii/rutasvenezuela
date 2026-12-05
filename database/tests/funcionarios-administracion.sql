@@ -18,7 +18,7 @@ INSERT INTO cuenta(contrasena) VALUES ('hash-ensayo') RETURNING id_cuenta AS ent
 INSERT INTO cuenta(contrasena) VALUES ('hash-ensayo') RETURNING id_cuenta AS ente_b \gset
 INSERT INTO cuenta_ente_publico VALUES ('G-26A',:ente_a),('G-26B',:ente_b);
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 SELECT gen_random_uuid()::text AS clave \gset
@@ -41,12 +41,18 @@ DO $$ BEGIN
     ASSERT NOT EXISTS (SELECT FROM fn_funcionarios_admin('G-26A'));
     ASSERT EXISTS (SELECT FROM fn_funcionarios_admin('G-26B') WHERE cedula_funcionario='F-NUEVA' AND cargo='Coordinadora');
 END $$;
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
 SELECT id_sesion AS sesion_funcionario FROM fn_iniciar_sesion('funcionario','F-NUEVA',:'clave')
 WHERE id_cuenta=:elegido AND rol='rol_funcionario' \gset
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 CALL sp_eliminar_funcionario(:elegido);
 DO $$ BEGIN ASSERT NOT EXISTS (SELECT FROM fn_funcionarios_admin('G-26B') WHERE cedula_funcionario='F-NUEVA'); END $$;
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
 SELECT NOT EXISTS (SELECT FROM fn_validar_sesion(:'sesion_funcionario')) AS sesion_eliminada \gset
 \if :sesion_eliminada
@@ -60,7 +66,7 @@ SET LOCAL ROLE rv_owner;
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 DO $$
 DECLARE protegido record;
@@ -87,11 +93,15 @@ DO $$ DECLARE cuenta_cierre integer; BEGIN
     EXCEPTION WHEN check_violation THEN ASSERT SQLERRM LIKE 'RR-90:%'; END;
     ASSERT EXISTS (SELECT FROM fn_funcionarios_admin('G-26A') WHERE id_cuenta=cuenta_cierre);
 END $$;
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_funcionario;
 DO $$ BEGIN
     ASSERT NOT has_function_privilege(current_user,'fn_funcionarios_admin(text)','EXECUTE');
     ASSERT NOT has_function_privilege(current_user,'sp_eliminar_funcionario(integer)','EXECUTE');
 END $$;
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'ente_a', true);
 DO $$ BEGIN

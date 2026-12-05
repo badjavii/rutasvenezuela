@@ -7,7 +7,8 @@
  */
 import "server-only";
 import type { ClientSource, DatabaseClient } from "./actor";
-import { getPool } from "./pool";
+import { getAuthenticationPool } from "./pool";
+import { auditTransaction } from "./audit";
 import { parseSession } from "./session";
 import type { ActorRole } from "./session";
 
@@ -33,11 +34,12 @@ async function rollbackQuietly(client: DatabaseClient): Promise<boolean> {
  * Ejecuta una operación de autenticación en una transacción con rol_autenticacion.
  * @transaction Una conexión; rollback ante error y descarte si no puede revertirse.
  */
-export async function runAsAuthentication<Result>(source: ClientSource, operation: AuthenticationOperation<Result>): Promise<Result> {
+async function runAuthenticationTransaction<Result>(source: ClientSource, operation: AuthenticationOperation<Result>): Promise<Result> {
   const client = await source.connect();
   try {
     await client.query("BEGIN");
     await client.query("SET LOCAL ROLE rol_autenticacion");
+    await client.query("SELECT set_config('app.id_cuenta', '', true)");
     const result = await operation(client);
     await client.query("COMMIT");
     client.release(false);
@@ -47,6 +49,19 @@ export async function runAsAuthentication<Result>(source: ClientSource, operatio
     client.release(!rolledBack);
     throw error;
   }
+}
+
+/** Ejecuta la operación y registra el resultado sin credenciales ni identificadores de sesión. */
+export async function runAsAuthentication<Result>(source: ClientSource, operation: AuthenticationOperation<Result>): Promise<Result> {
+  async function execute(observed: AuthenticationOperation<Result>): Promise<Result> {
+    return runAuthenticationTransaction(source, observed);
+  }
+  return auditTransaction("authentication", null, execute, operation);
+}
+
+/** Entrada del pool de autenticación para operaciones del servidor. */
+export async function withAuthentication<Result>(operation: AuthenticationOperation<Result>): Promise<Result> {
+  return runAsAuthentication(authenticationSource(), operation);
 }
 
 function isInvalidCredentials(error: unknown): boolean {
@@ -108,5 +123,5 @@ export async function closeSession(source: ClientSource, sessionId: string): Pro
 
 /** @brief Fuente de conexiones de la aplicación para el flujo de autenticación. */
 export function authenticationSource(): ClientSource {
-  return getPool();
+  return getAuthenticationPool();
 }

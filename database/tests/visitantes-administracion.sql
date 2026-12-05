@@ -35,7 +35,7 @@ INSERT INTO cuenta(contrasena) VALUES ('hash-prueba') RETURNING id_cuenta AS adm
 INSERT INTO administrador VALUES ('V-NUEVO','prueba@example.test');
 INSERT INTO cuenta_administrador VALUES ('V-NUEVO',:admin_id);
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 DO $$
@@ -75,10 +75,16 @@ SELECT gen_random_uuid()::text AS primera, gen_random_uuid()::text AS segunda \g
 CALL sp_guardar_visitante(NULL,'V-CLAVE','Alba','Luna','Venezuela','español','000','AB+','Rampa',:'primera');
 SELECT id_cuenta AS rotada_id FROM fn_visitantes_admin() WHERE cedula_pasaporte='V-CLAVE' \gset
 CALL sp_guardar_visitante(:rotada_id,'V-CLAVE','Alba','Luna','Venezuela','español','000','AB+','Rampa',NULL);
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
 SELECT id_sesion AS sesion_previa FROM fn_iniciar_sesion('visitante','V-CLAVE',:'primera') \gset
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 CALL sp_guardar_visitante(:rotada_id,'V-CLAVE','Alba','Luna','Venezuela','español','000','AB+','Rampa',:'segunda');
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
 CREATE FUNCTION pg_temp.comprobar_clave_anterior(p_clave text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
@@ -94,14 +100,20 @@ SELECT EXISTS (SELECT FROM fn_iniciar_sesion('visitante','V-CLAVE',:'segunda')
 \else
   DO $$ BEGIN RAISE EXCEPTION 'Falló la verificación de contraseña del visitante'; END $$;
 \endif
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 CALL sp_eliminar_visitante(:rotada_id);
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
 SELECT NOT EXISTS (SELECT FROM fn_validar_sesion(:'sesion_previa')) AS sesion_eliminada \gset
 \if :sesion_eliminada
 \else
   DO $$ BEGIN RAISE EXCEPTION 'Una sesión de la cuenta eliminada sigue siendo válida'; END $$;
 \endif
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SET CONSTRAINTS ALL IMMEDIATE;
 RESET ROLE;
@@ -114,13 +126,15 @@ DO $$ BEGIN
     ASSERT EXISTS (SELECT FROM contrata_visitante WHERE cedula_pasaporte='V-RENOMBRADO');
 END $$;
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'comercio_id', true);
 DO $$ BEGIN
     BEGIN PERFORM * FROM fn_visitantes_admin(); RAISE EXCEPTION 'Identidad ajena aceptada';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_visitante;
 DO $$ BEGIN
     ASSERT NOT has_function_privilege(current_user,'sp_eliminar_visitante(integer)','EXECUTE');

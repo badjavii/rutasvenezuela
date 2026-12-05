@@ -613,23 +613,29 @@ GRANT EXECUTE ON PROCEDURE pg_temp.test_registrar_ruta_fija(), pg_temp.test_modi
 GRANT EXECUTE ON PROCEDURE pg_temp.test_rutas_dinamicas(), pg_temp.test_listar_rutas(),
                            pg_temp.test_detalle_ruta() TO rol_visitante;
 RESET ROLE;
-SET SESSION AUTHORIZATION app_rv;
+SET SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
 CALL pg_temp.test_registrar_ruta_fija();
 CALL pg_temp.test_modificar_ruta_fija();
 
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_visitante;
 SELECT set_config('app.id_cuenta', :'visit_id', true) \gset
 CALL pg_temp.test_rutas_dinamicas();
 CALL pg_temp.test_listar_rutas();
 CALL pg_temp.test_detalle_ruta();
 
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
 CALL pg_temp.test_eliminar_ruta_fija();
 
 -- Con el rol de visitante, la cuenta de un administrador no es un visitante.
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_visitante;
 DO $$
 BEGIN
