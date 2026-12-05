@@ -28,7 +28,7 @@ export function listHref(basePath: string, params: ListParams, change: ListChang
     page = change.page;
   }
 
-  const search = new URLSearchParams();
+  const search = new URLSearchParams(params.filters);
   if (query !== "") {
     search.set("q", query);
   }

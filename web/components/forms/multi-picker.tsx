@@ -1,4 +1,9 @@
 "use client";
+/**
+ * @file multi-picker.tsx
+ * @brief Selector múltiple de registros existentes mediante campos ocultos.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 
 import { useState } from "react";
 import type { ChangeEvent } from "react";
@@ -27,6 +32,10 @@ export interface MultiPickerProps {
   field?: { required: boolean };
 }
 
+/**
+ * Permite seleccionar registros existentes y enviarlos como campos de formulario.
+ * @param props - Datos y acciones proporcionados por el componente contenedor.
+ */
 export function MultiPicker(props: MultiPickerProps) {
   const [chosen, setChosen] = useState<PickerOption[]>(props.initial);
 

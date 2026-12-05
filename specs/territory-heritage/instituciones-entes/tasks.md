@@ -42,3 +42,7 @@ Cuarta FK `fk_cuenta_ente_publico_cuenta` incorporada, con cuentas reales en los
 ## Rutinas protegidas (PR #32)
 
 RED `bc6dbb8` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46893024825)): procedimiento de registro inexistente. GREEN `737613a` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46893148049)): construcción repetible, pruebas SQL y concurrencia. Tres procedimientos de escritura y dos funciones de consulta; cuenta y competencias se crean/modifican/eliminan en la misma transacción, contraseña bcrypt mediante pgcrypto (coste 10, máximo 72 bytes, NULL al modificar conserva el hash). Consultas no exponen el hash. Se comprueba el rol y la identidad del administrador; se conservan restricciones y FK. JSONB transporta solo las claves de los municipios y no agrega atributos al modelo. Coordinar el contrato de hash y autenticación con Valeria; seeds, cobertura individual restante, backend y UI pendientes.
+
+## Muestra V18 instituciones (PR #45)
+
+Pestaña propia de HU-31 con tabla, formulario lateral, selección de municipios mediante MultiPicker, error de RIF/denominación repetidos, RR-16/RR-82 y eliminación bloqueada. Datos ficticios, sin guardar credenciales. No modifica las pestañas de otros responsables. Aceptación de UI-V18 y conexión real pendientes.

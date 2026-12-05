@@ -1,3 +1,10 @@
+-- ============================================================
+/**
+ * @file database/00_esquema.sql
+ * @brief Configura esquema, extensiones, roles y privilegios predeterminados.
+ */
+-- ============================================================
+
 -- 00_esquema.sql
 -- Lo que comparten todas las capacidades: roles, extensión y esquema rutasvzla.
 -- Requiere PostgreSQL 16 o posterior (opciones INHERIT y SET de GRANT).

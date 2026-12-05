@@ -51,3 +51,7 @@ Ver la sección 7 de [la especificación](spec.md).
 ## 7. Fuera del plan
 
 Modificaciones ajenas a la capacidad y despliegues no aprobados.
+
+## 8. Cierre de HU-22/V06
+
+Consulta protegida de recorridos propios con ruta, hitos efectivamente transitados, estado y código previo por objetivo. RR-96/97/100 determinan opciones; la marca de verificación sigue derivándose en el gestor al publicar. Repositorio invoca la función; formulario reutilizable recibe datos y una acción. La muestra conserva las pestañas de Sebastián, representa completado, abandonado, en curso, duplicados y vacío, sin persistencia ni sesión falsa. La acción real y los casos de aceptación integrados quedan sujetos al contrato de autenticación del equipo.

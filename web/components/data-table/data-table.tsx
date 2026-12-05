@@ -1,3 +1,8 @@
+/**
+ * @file data-table.tsx
+ * @brief Tabla reutilizable con búsqueda, orden y paginación por URL.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -80,6 +85,10 @@ function PageLink({ href, enabled, children }: { href: string; enabled: boolean;
   );
 }
 
+/**
+ * Presenta filas y controles de listado; recibe total y filtros desde la capa superior.
+ * @param props - Datos y acciones proporcionados por el componente contenedor.
+ */
 export function DataTable(props: DataTableProps) {
   const { basePath, params, columns, rows, total } = props;
   const pages = pageCount(total, params.limit);

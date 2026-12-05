@@ -33,3 +33,7 @@ Cada integrante desarrolla su funcionalidad a través de las tres capas cuando c
 ## 5. Control de cambios
 
 Toda propuesta técnica que amplíe alcance requiere revisión humana. Los agentes consultan [AGENTS.md](../../AGENTS.md), la constitución, la capacidad y el Git workflow antes de modificar código. No se mantienen copias paralelas de especificaciones en carpetas propias del agente.
+
+## 6. Documentación del código como parte de SDD
+
+El [estándar de documentación del código](code-documentation-guide.md) es obligatorio para las tres capas: archivo, contrato de rutina/componente y etapas internas. En plan.md identificar los contratos por capa; en tasks.md incluir documentación y regresión como criterio de cierre. Los comentarios HU/RR remiten a las especificaciones aprobadas, no sustituyen la matriz ni amplían requisitos. Los PR solo documentales no requieren RED artificial, pero sí revisión y regresión.
