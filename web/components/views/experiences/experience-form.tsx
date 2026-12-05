@@ -29,11 +29,12 @@ function DetailsFields({ experience }: { experience?: Experience }) {
   </>;
 }
 
-export function ExperienceEditor({ experience }: { experience: Experience }) {
+export function ExperienceEditor({ experience, listHref }: { experience: Experience; listHref: string }) {
   const update = editExperience.bind(null, experience.titulo, experience.fecha_activacion);
   const [message, action, pending] = useActionState(update, "");
-  return <Drawer title="Editar experiencia" closeHref="/mis-experiencias">
+  return <Drawer title="Editar experiencia" closeHref={listHref}>
     <form action={action} onReset={keepValues} className="space-y-5 p-6 text-sm">
+      <input type="hidden" name="listQuery" value={listHref.split("?")[1]} />
       <DetailsFields experience={experience} />
       {message && <Callout tone="crit">{message}</Callout>}
       <button className={buttonClass("primary")} disabled={pending}>Guardar cambios</button>
@@ -41,7 +42,7 @@ export function ExperienceEditor({ experience }: { experience: Experience }) {
   </Drawer>;
 }
 
-export function ExperienceForm({ options }: { options: ExperienceOptions }) {
+export function ExperienceForm({ options, listHref }: { options: ExperienceOptions; listHref: string }) {
   const [message, action, pending] = useActionState(createExperience, "");
   const [routeKey, setRouteKey] = useState("");
   function chooseRoute(event: ChangeEvent<HTMLSelectElement>) { setRouteKey(event.target.value); }
@@ -68,8 +69,9 @@ export function ExperienceForm({ options }: { options: ExperienceOptions }) {
     return <label key={value} className="flex items-center gap-2"><input type="checkbox" name="stop" value={value} />{key[3]} · {key[2]}</label>;
   }
   return (
-    <Drawer title="Registrar experiencia" closeHref="/mis-experiencias">
+    <Drawer title="Registrar experiencia" closeHref={listHref}>
       <form action={action} onReset={keepValues} className="space-y-5 p-6 text-sm">
+        <input type="hidden" name="listQuery" value={listHref.split("?")[1]} />
         <DetailsFields />
         <label className="block">Comercio promotor<select className={control} required name="merchant" defaultValue={options.ownMerchant ?? ""}>
           <option value="" disabled>Selecciona un comercio</option>{options.merchants.map(renderMerchant)}

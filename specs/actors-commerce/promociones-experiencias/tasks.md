@@ -48,3 +48,7 @@ Pasaron las 200 pruebas unitarias de la rama, el control de estilo de los cambio
 Prueba manual de HU-32 y HU-06 con un visitante: desde Explorar, abrir una ruta con «Ver ruta», entrar a Promociones, pasar a Valoraciones y regresar a Servicios. En cada pestaña deben conservarse el nombre de la ruta, la secuencia y el botón «Iniciar recorrido».
 
 El 05/12/2026 se reprodujo en Chrome la pérdida de las pestañas y se verificó el recorrido corregido con PostgreSQL. Una URL directa mostró la promoción de demostración de la Ruta histórica de Caracas; una segunda ruta mostró el estado sin promociones. Las dos pestañas respondieron con la página de ruta no encontrada para una clave inexistente y para una ruta privada ajena. Pasaron 210 pruebas unitarias y ESLint. La prueba local de producción usó Webpack con los estilos compilados con Tailwind porque Turbopack no pudo crear su enlace de Windows.
+
+## Listado de V11 (HU-18.2)
+
+La tabla compartida permite buscar por título, ruta o código, filtrar por vigencia y ordenar sus columnas. La consulta limita las filas a diez por página y a la identidad del comercio o guía. En Chrome con PostgreSQL se verificaron la búsqueda combinada, el orden numérico de precios, los límites de página, el acceso de ambos roles y que editar o cerrar el panel conserva el listado de origen.

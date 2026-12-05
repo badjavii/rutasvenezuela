@@ -2,15 +2,50 @@ import "server-only";
 import type { RouteKey } from "@/lib/route-links";
 import type { RoutePromotion } from "@/lib/experiences";
 import { withActor, type DatabaseClient } from "./actor";
+import type { RawSearchParams } from "@/server/lists";
+import { experienceListParams } from "@/server/experience-list";
 import type { Session } from "./session";
 import type { Experience, ExperienceDetails, ExperienceInput, ExperienceOptions } from "@/lib/experiences";
 
-export async function listExperiences(session: Session): Promise<Experience[]> {
-  async function load(client: DatabaseClient): Promise<Experience[]> {
-    const result = await client.query("SELECT value FROM rutasvzla.fn_mis_experiencias() AS value");
-    const experiences: Experience[] = [];
-    for (const row of result.rows) experiences.push(row.value);
-    return experiences;
+export async function listExperiences(session: Session, raw: RawSearchParams) {
+  const params = experienceListParams(raw);
+  // La columna y la dirección provienen de las listas permitidas de experienceListParams.
+  const order = `${params.sort} ${params.direction}, titulo, fecha_activacion`;
+  async function load(client: DatabaseClient) {
+    const result = await client.query(`
+      WITH propias AS (
+        SELECT value, fields.*, (statement_timestamp() AT TIME ZONE 'America/Caracas')::date AS hoy
+        FROM rutasvzla.fn_mis_experiencias() AS e(value)
+        CROSS JOIN LATERAL jsonb_to_record(value) AS fields(
+          titulo text, fecha_activacion date, fecha_vencimiento date, precio_total numeric,
+          porcentaje_descuento numeric, cupo_maximo integer, codigo_promocional text, guide jsonb)
+      ), filtradas AS MATERIALIZED (
+        SELECT * FROM propias
+        WHERE strpos(lower(concat_ws(' ', titulo, value->'route'->>2, codigo_promocional)), lower($1)) > 0
+          AND CASE $2::text
+                WHEN 'vigente' THEN hoy BETWEEN fecha_activacion AND fecha_vencimiento
+                WHEN 'proxima' THEN fecha_activacion > hoy
+                WHEN 'vencida' THEN fecha_vencimiento < hoy
+                ELSE true END
+      ), pagina AS (
+        SELECT * FROM filtradas ORDER BY ${order} LIMIT $3 OFFSET $4
+      )
+      SELECT (SELECT count(*)::integer FROM filtradas) AS total,
+             coalesce(jsonb_agg(value ORDER BY ${order}), '[]'::jsonb) AS items FROM pagina
+    `, [params.query, params.filters?.vigencia ?? "", params.limit, params.offset]);
+    return { params, total: Number(result.rows[0].total), items: result.rows[0].items as Experience[] };
+  }
+  return withActor(session, load);
+}
+
+/** Resuelve enlaces directos aunque la edición quede fuera de la página o del filtro actual. */
+export async function findExperience(session: Session, title: string, start: string): Promise<Experience | undefined> {
+  async function load(client: DatabaseClient) {
+    const result = await client.query(
+      "SELECT value FROM rutasvzla.fn_mis_experiencias() AS e(value) WHERE value->>'titulo'=$1 AND value->>'fecha_activacion'=$2",
+      [title, start],
+    );
+    return result.rows[0]?.value as Experience | undefined;
   }
   return withActor(session, load);
 }

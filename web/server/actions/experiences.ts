@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { experienceReturnHref } from "@/server/experience-list";
 import { requireViewSession } from "@/server/authenticated-view";
 import { deleteExperience, registerExperience, updateExperience } from "@/server/db/experiences";
 import type { FormState } from "@/lib/form-state";
@@ -24,7 +25,7 @@ export async function createExperience(_previous: string, form: FormData): Promi
     return "No se pudo registrar la experiencia. Inténtalo de nuevo.";
   }
   revalidatePath("/mis-experiencias");
-  redirect("/mis-experiencias");
+  redirect(experienceReturnHref(form));
 }
 
 function changeError(error: unknown): string {
@@ -53,7 +54,7 @@ export async function editExperience(title: string, start: string, _previous: st
     return changeError(error);
   }
   revalidatePath("/mis-experiencias");
-  redirect("/mis-experiencias");
+  redirect(experienceReturnHref(form));
 }
 
 export async function removeExperience(title: string, start: string): Promise<FormState> {
