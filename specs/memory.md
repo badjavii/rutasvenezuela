@@ -225,3 +225,7 @@ Sebastián aprobó agregar el administrador `DEMO-S-A` en `05_datos/demo-depende
 ## 05/12/2026 · Promociones en el detalle de ruta y gestión por el aliado
 
 V04 comparte las pestañas del detalle publicado. V11 usa la sesión verificada del equipo para leer y modificar experiencias. Para la prueba integrada se necesitan las rutinas de promociones y la base de credenciales del #75. El recorrido en Chrome y las pruebas de la rama se registran en las tareas de promociones y experiencias.
+
+## 05/12/2026 · Navegación de V04
+
+Servicios, Promociones y Valoraciones usan el detalle de ruta incorporado por Sebastián en #81. Los enlaces directos conservan la clave de la ruta y la sesión de visitante; las pruebas de navegación están en las tareas de promociones-experiencias.
