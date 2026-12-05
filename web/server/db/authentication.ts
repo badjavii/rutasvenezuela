@@ -5,6 +5,7 @@
  */
 import "server-only";
 import { getAuthenticationPool } from "./pool";
+import { auditTransaction } from "./audit";
 import type { ActorOperation, ClientSource } from "./actor";
 
 export async function runAsAuthentication<Result>(source:ClientSource,operation:ActorOperation<Result>):Promise<Result> {
@@ -27,5 +28,8 @@ export async function runAsAuthentication<Result>(source:ClientSource,operation:
 }
 
 export async function withAuthentication<Result>(operation:ActorOperation<Result>):Promise<Result> {
-  return runAsAuthentication(getAuthenticationPool(),operation);
+  async function execute(observed:ActorOperation<Result>):Promise<Result> {
+    return runAsAuthentication(getAuthenticationPool(),observed);
+  }
+  return auditTransaction("authentication",null,execute,operation);
 }

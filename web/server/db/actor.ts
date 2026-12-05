@@ -6,6 +6,7 @@
 import "server-only";
 import type { QueryResult } from "pg";
 import { getPool } from "./pool";
+import { auditTransaction } from "./audit";
 import { parseSession } from "./session";
 import type { ActorRole, Session } from "./session";
 
@@ -91,6 +92,9 @@ export async function runAsActor<Result>(
  * @transaction Una conexión; rollback ante error y descarte si no puede revertirse.
  */
 export async function withActor<Result>(session: Session, operation: ActorOperation<Result>): Promise<Result> {
-  if (parseSession(session)===null) throw new Error("Sesión inválida.");
-  return runAsActor(getPool(session.role), session, operation);
+  async function execute(observed:ActorOperation<Result>):Promise<Result> {
+    if (parseSession(session)===null) throw new Error("Sesión inválida.");
+    return runAsActor(getPool(session.role),session,observed);
+  }
+  return auditTransaction("database",session,execute,operation);
 }

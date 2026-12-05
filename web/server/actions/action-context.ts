@@ -6,6 +6,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { getVerifiedSession } from "../db/verified-session";
+import { recordAudit, withAuditScope } from "../db/audit";
 import type { ActorRole,Session } from "../db/session";
 import type { FormState } from "@/lib/form-state";
 import { submittedValues,submittedLists } from "@/lib/form-state";
@@ -76,14 +77,21 @@ export type ProtectedOperation=(session:Session)=>Promise<string>;
  * @param operation - Invocación del repositorio, nunca SQL del navegador.
  * @note El gestor comprueba de nuevo propiedad, competencia y reglas.
  */
-export async function protectedAction(allowed:readonly ActorRole[],data:FormData,safeFields:string[],safeLists:string[],paths:string[],operation:ProtectedOperation):Promise<FormState> {
+export async function protectedAction(allowed:readonly ActorRole[],data:FormData,safeFields:string[],safeLists:string[],paths:string[],operation:ProtectedOperation,operationName:string):Promise<FormState> {
+  async function execute():Promise<FormState> {
+  let session:Session|null=null;
   try {
-    const session=await getVerifiedSession();
-    if (session===null || !allowed.includes(session.role)) return {status:"error",message:"No hay una sesión autorizada para esta operación.",fieldErrors:{}};
+    session=await getVerifiedSession();
+    if (session===null || !allowed.includes(session.role)) {
+      recordAudit("action",operationName,session,"denied");
+      return {status:"error",message:"No hay una sesión autorizada para esta operación.",fieldErrors:{}};
+    }
     const message=await operation(session);
     for (const path of paths) revalidatePath(path);
+    recordAudit("action",operationName,session,"succeeded");
     return {status:"ok",message:message,fieldErrors:{}};
   } catch(error:unknown) {
+    recordAudit("action",operationName,session,"failed");
     const values={...submittedValues(data,safeFields),...submittedLists(data,safeLists)};
     if (error instanceof Error && "field" in error && typeof error.field==="string") return {status:"error",message:"Revisa los campos marcados.",fieldErrors:{[error.field]:error.message},values:values};
     let message="No se pudo completar la operación.";
@@ -96,4 +104,6 @@ export async function protectedAction(allowed:readonly ActorRole[],data:FormData
     }
     return {status:"error",message:message,fieldErrors:{},values:values};
   }
+  }
+  return withAuditScope(execute);
 }
