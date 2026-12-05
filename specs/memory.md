@@ -218,3 +218,7 @@ En la copia local integrada con V01 y Promociones se probaron las valoraciones p
 
 Por decisión del equipo, Sebastián implementó HU-08 y la sesión web. El tipo de identificador de V01 indica la relación CUENTA en la que se busca. El rol sale de la cuenta, y cualquier fallo da el mismo error. Cada inicio de sesión crea una fila en `sesion_web`, una tabla técnica que no es del modelo académico: dura 30 minutos y se cierra por dispositivo. La cookie va firmada con HMAC usando `RV_SESSION_SECRET`, la variable que ya genera `scripts/defense.py`. Verificado de punta a punta contra el servidor: rechazo genérico, entrada, vista de otro rol, cookie alterada, cierre de A con B todavía abierta, y token copiado de A rechazado. `database/demo-acceso.sql` fija, al ejecutarse, la contraseña de las cuentas DEMO. No hay administrador de demostración. Sebastián aprobó las decisiones el 05/12/2026 (sección 8 de actores-identidades). Al integrar #60 y #61, el flujo de `server/db/authentication.ts` pasa al pool de `app_rv_auth`.
 
+## 05/12/2026: administrador de demostración
+
+Sebastián aprobó agregar el administrador `DEMO-S-A` en `05_datos/demo-dependencias-sebastian.sql`. Con él, cada tipo de identificador de V01 tiene al menos una cuenta de demostración, y `tests/datos-movilidad-rutas.sql` lo comprueba. `database/demo-acceso.sql` ya no muestra la contraseña que recibe.
+
