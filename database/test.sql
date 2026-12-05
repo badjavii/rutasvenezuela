@@ -60,6 +60,7 @@
 \if :load_demo_data
 \ir tests/datos-demostracion.sql
 \ir tests/datos-movilidad-rutas.sql
+\ir tests/datos-credenciales.sql
 \endif
 \ir tests/recursos-3d-cercanos.sql
 \ir tests/promociones-experiencias.sql

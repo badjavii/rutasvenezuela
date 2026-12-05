@@ -136,6 +136,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 05_datos/incidencias-gestion.sql
 \ir 05_datos/movilidad-servicios-y-transbordos.sql
 \ir 05_datos/evaluaciones-publicacion.sql
+\ir 05_datos/credenciales-gestion.sql
 \endif
 
 COMMIT;

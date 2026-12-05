@@ -9,7 +9,7 @@ El avance de esta rama corresponde a la capa de datos de V08 y V10.
 - [ ] Escribir las pruebas SQL de RR-55, RR-56, RR-57, RR-58, RR-59, RR-72, RR-73, RR-127, RR-128, RR-129, RR-130, RR-131, RR-132, RR-133, RR-134 y confirmar RED.
 - [ ] Implementar en `database/03_reglas/credenciales-gestion.sql` hasta GREEN y refactorizar.
 - [x] Otorgar privilegios a `rol_visitante`, `rol_guia`, `rol_comercio` en `database/04_seguridad/credenciales-gestion.sql`.
-- [ ] Cargar datos de prueba en `database/05_datos/credenciales-gestion.sql`.
+- [x] Cargar una reserva de demostración para el visitante DEMO-S-V1 y el guía RTN-DEMO-001 en `database/05_datos/credenciales-gestion.sql`.
 
 ## T-02. Capa de aplicación
 
