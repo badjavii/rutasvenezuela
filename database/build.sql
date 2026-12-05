@@ -119,12 +119,15 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 -- Movilidad y rutas de Sebastián, antes de los recorridos de apoyo.
 \ir 05_datos/movilidad-vias-y-tramos.sql
 \ir 05_datos/movilidad-paradas.sql
+\ir 05_datos/demo-dependencias-sebastian.sql
 \ir 05_datos/rutas-gestion.sql
 \ir 05_datos/guias-contrataciones.sql
+\ir 05_datos/rutas-recorridos.sql
 \ir 05_datos/instituciones-entes.sql
 -- Fixtures de apoyo, antes de operaciones propias dependientes.
 \ir 05_datos/demo-dependencias-javier.sql
 \ir 05_datos/incidencias-gestion.sql
+\ir 05_datos/movilidad-servicios-y-transbordos.sql
 \ir 05_datos/evaluaciones-publicacion.sql
 \endif
 

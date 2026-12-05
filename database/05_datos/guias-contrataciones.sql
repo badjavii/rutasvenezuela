@@ -7,8 +7,8 @@
 -- Cada guía tiene su cuenta (RR-37) con una contraseña aleatoria que nadie conoce,
 -- como los datos de Javier: este archivo no publica credenciales. Las credenciales
 -- de demostración se definirán con el inicio de sesión (actores-identidades).
--- Las contrataciones (HU-29.x de visitantes) esperan los visitantes de
--- actores-identidades (Valeria): no se insertan visitantes desde aquí.
+-- Las contrataciones (HU-29.2) son de los visitantes de apoyo DEMO-S
+-- (demo-dependencias-sebastian.sql); este archivo no inserta visitantes.
 --
 -- Qué permite demostrar:
 -- - Guías con uno o varios idiomas y especialidades, y zonas en varios municipios.
@@ -77,3 +77,23 @@ INSERT INTO sirve (rtn, codigo_licencia, nombre_estado, nombre_municipio, nombre
     ('RTN-DEMO-002', 'LIC-MIR-202', 'Miranda', 'Baruta', 'Ruta verde del este'),
     ('RTN-DEMO-002', 'LIC-MIR-202', 'Miranda', 'Sucre', 'Ruta Petare-Higuerote'),
     ('RTN-DEMO-003', 'LIC-CAR-303', 'Carabobo', 'Valencia', 'Ruta cultural del centro-occidente');
+
+-- HU-29.2: tres contrataciones de guías adscritos a la ruta fija contratada (RR-118).
+DO $$
+DECLARE
+    v_fila RECORD;
+    v_nro contratacion.nro_contratacion%TYPE;
+BEGIN
+    FOR v_fila IN SELECT * FROM (VALUES
+            ('DEMO-S-V1', 'RTN-DEMO-001', 'LIC-CCS-101', 'Distrito Capital', 'Libertador', 'Ruta histórica de Caracas', DATE '2026-11-08'),
+            ('DEMO-S-V2', 'RTN-DEMO-002', 'LIC-MIR-202', 'Miranda', 'Baruta', 'Ruta verde del este', DATE '2026-11-30'),
+            ('DEMO-S-V3', 'RTN-DEMO-001', 'LIC-CCS-101', 'Miranda', 'Sucre', 'Ruta Petare-Higuerote', DATE '2026-12-04')
+        ) AS c(visitante, rtn, licencia, estado, municipio, ruta, fecha) LOOP
+        INSERT INTO contratacion (fecha_contratacion) VALUES (v_fila.fecha) RETURNING nro_contratacion INTO v_nro;
+        INSERT INTO contrata_visitante (nro_contratacion, cedula_pasaporte) VALUES (v_nro, v_fila.visitante);
+        INSERT INTO contrata_guia (nro_contratacion, rtn, codigo_licencia) VALUES (v_nro, v_fila.rtn, v_fila.licencia);
+        INSERT INTO contrata_ruta (nro_contratacion, nombre_estado, nombre_municipio, nombre_ruta)
+            VALUES (v_nro, v_fila.estado, v_fila.municipio, v_fila.ruta);
+    END LOOP;
+END
+$$;
