@@ -79,7 +79,7 @@ function isWeekDay(value: string): value is WeekDay {
 
 // Lee una fila que llega del formulario. Devuelve null si no tiene el formato esperado;
 // la server action responde con un error de formato y no llama a la rutina.
-export function decodeEntry(value: string): ScheduleEntry | null {
+export function decodeEntry(value: string, preciseTimes = false): ScheduleEntry | null {
   const parts = value.split("|");
   if (parts.length !== 3) {
     return null;
@@ -88,7 +88,9 @@ export function decodeEntry(value: string): ScheduleEntry | null {
   if (!isWeekDay(day)) {
     return null;
   }
-  if (!TIME_PATTERN.test(opens) || !TIME_PATTERN.test(closes)) {
+  let pattern = TIME_PATTERN;
+  if (preciseTimes) pattern = /^(?:24:00(?::00(?:\.0{1,6})?)?|(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9](?:\.[0-9]{1,6})?)?)$/;
+  if (!pattern.test(opens) || !pattern.test(closes)) {
     return null;
   }
   return { day: day, opens: opens, closes: closes };

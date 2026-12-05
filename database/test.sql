@@ -20,6 +20,7 @@
 \ir tests/movilidad-vias-y-tramos.sql
 \ir tests/movilidad-paradas.sql
 \ir tests/rutas-gestion.sql
+\ir tests/promociones-experiencias-rutinas.sql
 \ir tests/rutas-recorridos.sql
 \ir tests/guias-contrataciones.sql
 \ir tests/renombrar-municipio.sql
@@ -31,6 +32,8 @@
 \ir tests/actores-identidades.sql
 \ir tests/actores-comercios.sql
 \ir tests/evaluaciones-consulta.sql
+\ir tests/credenciales-gestion.sql
+\ir tests/canje-credencial.sql
 \ir tests/incidencias-gestion.sql
 \ir tests/reglas-seguridad.sql
 \ir tests/identidad-transaccional.sql
@@ -38,6 +41,7 @@
 
 \ir tests/territorio-eventos-rutinas.sql
 \ir tests/instituciones-rutinas.sql
+\ir tests/funcionarios-administracion.sql
 \ir tests/guias-contrataciones-rutinas.sql
 
 \ir tests/movilidad-vias-y-tramos-rutinas.sql
@@ -50,6 +54,9 @@
 \ir tests/rutas-recorridos-rutinas.sql
 \ir tests/reportes-afluencia-rutinas.sql
 \ir tests/promociones-experiencias.sql
+\ir tests/visitantes-administracion.sql
+\ir tests/comercios-administracion.sql
+\ir tests/reportes-promociones.sql
 
 -- Prueba de datos persistentes, solo si el build los cargó.
 \if :{?load_demo_data}
@@ -58,6 +65,8 @@
 \endif
 \if :load_demo_data
 \ir tests/datos-demostracion.sql
+\ir tests/datos-actores-v18.sql
 \ir tests/datos-movilidad-rutas.sql
+\ir tests/datos-credenciales.sql
 \endif
 \ir tests/recursos-3d-cercanos.sql

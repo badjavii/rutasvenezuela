@@ -43,3 +43,19 @@ La rama reúne 12 de las 24 relaciones solicitadas: ocho de identidades y cuatro
 ### Resolución de identidad de los cinco actores
 
 Se verificaron las cinco funciones internas de visitante, guía, comercio, ente y funcionario en PostgreSQL sobre la base integrada 846a967. Se prueban las claves naturales, los dos campos del guía y el rechazo de un actor incompatible con la cuenta de la transacción. El PR trata la resolución de identidad correspondiente al #34. La autenticación se integra por separado.
+
+### V01 · Acceso del guía
+
+El formulario solicita RTN, código de licencia y contraseña. La suite SQL comprueba que cada licencia abre su propia cuenta incluso si dos cuentas comparten RTN y contraseña. También comprueba el rechazo de licencias ausentes, vacías o asociadas a otro RTN.
+
+### V18 · Administración de visitantes
+
+HU-09.1–09.4. Un administrador con sesión verificada puede registrar, consultar, editar y eliminar visitantes desde Actores. La consulta admite búsquedas por documento, nombre y país, orden por columnas y paginación. Al cambiar el documento se conserva la cuenta y, si hay actividad, el gestor rechaza el borrado. El bloque utiliza las tablas de credenciales del PR #75.
+
+En PostgreSQL se verificaron el cambio de contraseña, las claves posteriores al cambio de documento, los permisos y el rechazo del borrado por actividad. En Chrome se comprobaron el alta, el duplicado, el cambio de documento con acceso posterior, el rechazo de un visitante en V18 y la pérdida de sesión al eliminar su cuenta. Con doce perfiles del mismo filtro se verificaron la segunda página y el orden descendente. Pasaron las 198 pruebas unitarias de la rama y la compilación de producción.
+
+### V18 · Funcionarios (HU-26.1 a HU-26.4)
+
+El administrador puede registrar, buscar, editar y eliminar funcionarios desde Actores. Al cambiar la cédula o la institución se conserva la cuenta. Se respetan las verificaciones, los cierres y las incidencias creadas por el funcionario. Un traslado que dejaría un cierre sin competencia territorial se rechaza.
+
+En Chrome se probaron el alta, el rechazo del duplicado, el filtro por institución, su conservación al ordenar y paginar, el acceso tras el traslado, el borrado y la pérdida de acceso al eliminar la cuenta. Las pruebas SQL cubren la conservación de la adscripción tras un traslado rechazado y la invalidez de la sesión tras eliminar el funcionario. Pasaron 198 pruebas unitarias, la comprobación de tipos, ESLint y la compilación de producción.

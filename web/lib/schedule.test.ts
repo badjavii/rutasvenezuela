@@ -85,6 +85,12 @@ function rejects(): void {
 }
 
 function describeCodec(): void {
+  function exactDatabaseTimes(): void {
+    expect(decodeEntry("lunes|08:01:02.123456|24:00",true)).toEqual({ day: "lunes", opens: "08:01:02.123456", closes: "24:00" });
+    expect(decodeEntry("lunes|08:01:65|24:00",true)).toBeNull();
+    expect(decodeEntry("lunes|08:00|24:05",true)).toBeNull();
+  }
+  it("conserva la precisión de franjas existentes al editar un comercio", exactDatabaseTimes);
   it("ida y vuelta de una fila del formulario", roundTrip);
   it("rechaza días fuera de la lista, horas mal escritas y campos de más o de menos", rejects);
 }

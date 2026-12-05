@@ -138,3 +138,164 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencias_de_r
 CREATE CONSTRAINT TRIGGER tg_ruta_fija_experiencias
 AFTER UPDATE OR DELETE ON ruta_fija
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencias_de_ruta();
+
+-- HU-32. Mostrar únicamente las promociones de la ruta elegida; ambos extremos son inclusivos.
+-- RR-126. Son candidatas las rutas fijas y las dinámicas públicas, incluso si
+-- todavía no tienen experiencias o si todas quedaron fuera de vigencia.
+CREATE FUNCTION fn_rutas_para_promociones()
+RETURNS TABLE (nombre_estado varchar, nombre_municipio varchar, nombre_ruta varchar)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_visitante_actual();
+    RETURN QUERY
+        SELECT f.nombre_estado, f.nombre_municipio, f.nombre_ruta FROM ruta_fija f
+        UNION ALL
+        SELECT d.nombre_estado, d.nombre_municipio, d.nombre_ruta FROM ruta_dinamica d
+        WHERE d.visibilidad='pública';
+END;
+$$;
+
+CREATE FUNCTION fn_experiencias_vigentes(p_estado varchar, p_municipio varchar, p_ruta varchar)
+RETURNS TABLE (titulo varchar, fecha_activacion date, descripcion text, precio_total numeric,
+               porcentaje_descuento numeric, cupo_maximo integer, codigo_promocional varchar)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_visitante_actual();
+    RETURN QUERY
+        SELECT e.titulo, e.fecha_activacion, e.descripcion, e.precio_total,
+               e.porcentaje_descuento, e.cupo_maximo, e.codigo_promocional
+        FROM transcurre AS t JOIN experiencia_turistica AS e USING (titulo,fecha_activacion)
+        WHERE (t.nombre_estado,t.nombre_municipio,t.nombre_ruta)=(p_estado,p_municipio,p_ruta)
+          AND (CURRENT_TIMESTAMP AT TIME ZONE 'America/Caracas')::date BETWEEN e.fecha_activacion AND e.fecha_vencimiento
+        ORDER BY e.titulo, e.fecha_activacion;
+END;
+$$;
+
+-- HU-18: la cuenta de la transacción identifica al promotor o al guía.
+CREATE FUNCTION fn_actor_experiencias(OUT rif varchar, OUT rtn varchar, OUT licencia varchar)
+RETURNS record LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    CASE current_setting('role')
+        WHEN 'rol_comercio' THEN rif := fn_comercio_actual();
+        WHEN 'rol_guia' THEN SELECT g.rtn, g.codigo_licencia INTO STRICT rtn, licencia FROM fn_guia_actual() g;
+        ELSE RAISE EXCEPTION 'Se requiere un comercio o un guía' USING ERRCODE='42501';
+    END CASE;
+END;
+$$;
+
+CREATE FUNCTION fn_opciones_experiencia() RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE actor record;
+BEGIN
+    SELECT * INTO actor FROM fn_actor_experiencias();
+    RETURN jsonb_build_object(
+        'ownMerchant',actor.rif,
+        'ownGuide',CASE WHEN actor.rtn IS NOT NULL THEN jsonb_build_array(actor.rtn,actor.licencia) END,
+        'merchants',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',rif_juridico,'name',razon_social)
+                              ORDER BY razon_social) FROM comercio),'[]'::jsonb),
+        'guides',COALESCE((SELECT jsonb_agg(jsonb_build_array(rtn,codigo_licencia) ORDER BY rtn,codigo_licencia)
+                          FROM guia),'[]'::jsonb),
+        'routes',COALESCE((SELECT jsonb_agg(jsonb_build_object(
+            'key',jsonb_build_array(r.nombre_estado,r.nombre_municipio,r.nombre_ruta),
+            'stops',COALESCE((SELECT jsonb_agg(jsonb_build_array(c.estado_hito,c.municipio_hito,c.parroquia_hito,c.nombre_hito)
+                ORDER BY c.orden) FROM conforma c WHERE (c.estado_ruta,c.municipio_ruta,c.nombre_ruta)=
+                    (r.nombre_estado,r.nombre_municipio,r.nombre_ruta)),'[]'::jsonb))
+            ORDER BY r.nombre_estado,r.nombre_municipio,r.nombre_ruta)
+            FROM (SELECT nombre_estado,nombre_municipio,nombre_ruta FROM ruta_fija
+                  UNION ALL SELECT nombre_estado,nombre_municipio,nombre_ruta FROM ruta_dinamica WHERE visibilidad='pública') r
+        ),'[]'::jsonb)
+    );
+END;
+$$;
+
+CREATE FUNCTION fn_mis_experiencias() RETURNS SETOF jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE actor record;
+BEGIN
+    SELECT * INTO actor FROM fn_actor_experiencias();
+    RETURN QUERY SELECT to_jsonb(e) || jsonb_build_object(
+        'merchant',c.razon_social,'guide',jsonb_build_array(d.rtn,d.codigo_licencia),
+        'route',jsonb_build_array(t.nombre_estado,t.nombre_municipio,t.nombre_ruta),
+        'stops',COALESCE((SELECT jsonb_agg(jsonb_build_array(i.nombre_estado,i.nombre_municipio,i.nombre_parroquia,i.nombre_hito)
+            ORDER BY i.nombre_estado,i.nombre_municipio,i.nombre_parroquia,i.nombre_hito)
+            FROM incluye i WHERE (i.titulo,i.fecha_activacion)=(e.titulo,e.fecha_activacion)),'[]'::jsonb),
+        'services',COALESCE((SELECT jsonb_agg(s.razon_social ORDER BY s.razon_social)
+            FROM incluye_comercio i JOIN comercio s USING(rif_juridico)
+            WHERE (i.titulo,i.fecha_activacion)=(e.titulo,e.fecha_activacion)),'[]'::jsonb))
+        FROM experiencia_turistica e JOIN promueve p USING(titulo,fecha_activacion)
+        JOIN comercio c USING(rif_juridico) JOIN dirige d USING(titulo,fecha_activacion)
+        JOIN transcurre t USING(titulo,fecha_activacion)
+        WHERE p.rif_juridico=actor.rif OR (d.rtn,d.codigo_licencia)=(actor.rtn,actor.licencia)
+        ORDER BY e.fecha_activacion DESC,e.titulo;
+END;
+$$;
+
+CREATE PROCEDURE sp_registrar_experiencia(
+    p_titulo varchar, p_inicio date, p_fin date, p_descripcion text, p_precio numeric,
+    p_cupo integer, p_descuento numeric, p_codigo varchar, p_promotor varchar,
+    p_guia jsonb, p_ruta jsonb, p_hitos jsonb, p_servicios jsonb
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE actor record;
+BEGIN
+    SELECT * INTO actor FROM fn_actor_experiencias();
+    IF (actor.rif IS NOT NULL AND p_promotor IS DISTINCT FROM actor.rif)
+       OR (actor.rtn IS NOT NULL AND p_guia IS DISTINCT FROM jsonb_build_array(actor.rtn,actor.licencia)) THEN
+        RAISE EXCEPTION 'Solo puedes registrar tus propias experiencias' USING ERRCODE='42501';
+    END IF;
+    INSERT INTO experiencia_turistica VALUES
+        (p_titulo,p_inicio,p_descripcion,p_precio,p_cupo,p_descuento,p_fin,p_codigo);
+    INSERT INTO promueve VALUES (p_titulo,p_inicio,p_promotor);
+    INSERT INTO dirige VALUES (p_titulo,p_inicio,p_guia->>0,p_guia->>1);
+    INSERT INTO transcurre VALUES (p_titulo,p_inicio,p_ruta->>0,p_ruta->>1,p_ruta->>2);
+    INSERT INTO incluye SELECT p_titulo,p_inicio,h->>0,h->>1,h->>2,h->>3 FROM jsonb_array_elements(p_hitos) h;
+    INSERT INTO incluye_comercio SELECT p_titulo,p_inicio,rif FROM jsonb_array_elements_text(p_servicios) rif;
+END;
+$$;
+
+-- HU-18.3/4. Verificar y bloquear la experiencia y los vínculos de autoría.
+CREATE FUNCTION fn_bloquear_experiencia_propia(p_titulo varchar, p_inicio date) RETURNS void
+LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
+DECLARE actor record;
+BEGIN
+    SELECT * INTO actor FROM fn_actor_experiencias();
+    PERFORM 1 FROM experiencia_turistica e
+        JOIN promueve p USING (titulo,fecha_activacion)
+        JOIN dirige d USING (titulo,fecha_activacion)
+        WHERE (e.titulo,e.fecha_activacion)=(p_titulo,p_inicio)
+          AND (p.rif_juridico=actor.rif OR (d.rtn,d.codigo_licencia)=(actor.rtn,actor.licencia))
+        FOR UPDATE OF e FOR SHARE OF p,d;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La experiencia ya no está disponible para esta cuenta' USING ERRCODE='42501';
+    END IF;
+END;
+$$;
+
+CREATE PROCEDURE sp_modificar_experiencia(
+    p_original varchar, p_fecha_original date, p_titulo varchar, p_inicio date, p_fin date,
+    p_descripcion text, p_precio numeric, p_cupo integer, p_descuento numeric, p_codigo varchar
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_bloquear_experiencia_propia(p_original,p_fecha_original);
+    -- RR-134. La fecha y el cupo por grupo deben servir para cada reserva existente.
+    IF EXISTS (SELECT FROM ampara a JOIN credencial_digital c USING (codigo_credencial)
+               WHERE (a.titulo,a.fecha_activacion)=(p_original,p_fecha_original)
+                 AND (c.cantidad_beneficiarios > p_cupo OR c.fecha_hora_programada::date NOT BETWEEN p_inicio AND p_fin)) THEN
+        RAISE EXCEPTION 'Las nuevas fechas o el cupo excluyen una credencial existente'
+            USING ERRCODE='23514', CONSTRAINT='ck_ampara_vigencia_cupo';
+    END IF;
+    UPDATE experiencia_turistica SET titulo=p_titulo, fecha_activacion=p_inicio, fecha_vencimiento=p_fin,
+        descripcion=p_descripcion, precio_total=p_precio, cupo_maximo=p_cupo,
+        porcentaje_descuento=p_descuento, codigo_promocional=p_codigo
+        WHERE (titulo,fecha_activacion)=(p_original,p_fecha_original);
+END;
+$$;
+
+CREATE PROCEDURE sp_eliminar_experiencia(p_titulo varchar, p_inicio date)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    PERFORM fn_bloquear_experiencia_propia(p_titulo,p_inicio);
+    DELETE FROM experiencia_turistica WHERE (titulo,fecha_activacion)=(p_titulo,p_inicio);
+END;
+$$;
