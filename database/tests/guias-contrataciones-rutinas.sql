@@ -326,6 +326,10 @@ CALL pg_temp.test_registrar_y_adscribir();
 SET LOCAL ROLE rol_visitante;
 SELECT set_config('app.id_cuenta', :'visit_id', true) \gset
 CALL pg_temp.test_contratar();
+-- La contratación se confirma antes de quitar la adscripción, como en la aplicación:
+-- RR-118 se verifica al contratar, no después (sección 8).
+SET CONSTRAINTS ALL IMMEDIATE;
+SET CONSTRAINTS ALL DEFERRED;
 
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
