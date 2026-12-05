@@ -8,7 +8,7 @@ El estado de implementación se registra solo aquí. La consulta de la capa de d
 - [x] Escribir las pruebas SQL de los criterios y confirmar RED (`61c0870`): conteos con un recorrido en curso, promedios de dos evaluaciones del mismo visitante, hito más visitado con empate, rango de fechas, filtros, competencia, ruta privada y cuentas que no corresponden al rol.
 - [x] Implementar en `database/03_reglas/reportes-afluencia.sql` hasta GREEN y refactorizar (`5c00f76`): `fn_reporte_afluencia`.
 - [x] Otorgar privilegios a `rol_ente`, `rol_funcionario` en `database/04_seguridad/reportes-afluencia.sql` (`5c00f76`). La prueba exige que solo esos dos roles la ejecuten.
-- [ ] Cargar datos de prueba en `database/05_datos/reportes-afluencia.sql`. La capacidad no tiene tablas: la demostración usa los recorridos, las evaluaciones y las competencias ya cargados.
+- [x] Cargar datos de prueba en `database/05_datos/reportes-afluencia.sql`: no hace falta un archivo propio; la demostración usa los recorridos de `rutas-recorridos.sql`, las evaluaciones y las competencias de Javier (RED `256857a`, GREEN `c955fb1`; contrato en `database/tests/datos-movilidad-rutas.sql`).
 
 ## T-02. Capa de aplicación
 
