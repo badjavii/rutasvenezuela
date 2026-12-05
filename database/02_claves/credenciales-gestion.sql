@@ -3,7 +3,6 @@
  * @file database/02_claves/credenciales-gestion.sql
  * @author Valeria Loreto
  * @brief Integridad referencial de credenciales gestion.
- * @note Plantilla pendiente; no constituye implementación.
  */
 -- ============================================================
 

@@ -3,7 +3,6 @@
  * @file database/03_reglas/credenciales-gestion.sql
  * @author Valeria Loreto
  * @brief Reglas y operaciones de credenciales gestion.
- * @note Plantilla pendiente; no acredita implementación.
  */
 -- ============================================================
 

@@ -32,3 +32,7 @@ Se probaron las seis relaciones, sus diez claves foráneas y las rutinas de emis
 La prueba inicial falló al faltar la consulta de credenciales. Con los cambios aplicados pasaron dos construcciones consecutivas, la suite SQL y la regresión de concurrencia del repositorio. También se comprobó la reserva vinculada a una promoción y el rechazo de una cuenta de guía presentada con rol de comercio.
 
 Base local de develop 846a967. Para reproducir la integración se necesitan las cinco funciones de identidad del #46 (1e18e74) y las relaciones y datos de prueba de promociones del #47 (6ec3e08). Los accesos de V08 y V10 usan las funciones de identidad de esos módulos. Probar la aplicación web requiere además la sesión de V01.
+
+## Integración local del 5 de diciembre
+
+Sobre develop b1f50c9 y el esquema de promociones del PR #47 (6ec3e08), PostgreSQL construyó 84 tablas académicas y la tabla técnica sesion_web. Las seis relaciones de credenciales tienen seis claves primarias y diez claves foráneas. Pasaron la construcción repetida con los datos de defensa, la construcción sin datos y la suite SQL en ambos modos.

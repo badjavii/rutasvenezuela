@@ -3,7 +3,6 @@
  * @file database/01_tablas/credenciales-gestion.sql
  * @author Valeria Loreto
  * @brief Relaciones y restricciones de credenciales gestion.
- * @note Plantilla pendiente; no constituye implementación.
  */
 -- ============================================================
 
