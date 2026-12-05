@@ -175,6 +175,20 @@ BEGIN
 END $$;
 SELECT set_config('app.id_cuenta', :'visitor_id', true);
 
+-- HU-19: opciones de catálogo sin permisos directos de lectura.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(fn_consultar_objetivos_incidencia()->'hitos') x
+        WHERE x->>'nombre_estado'='TEST OPERACIONES' AND x->>'nombre_hito'='H1') THEN
+        RAISE EXCEPTION 'HU-19: objetivo de reporte ausente';
+    END IF;
+    BEGIN
+        PERFORM fn_detalle_incidencias_gestion();
+        RAISE EXCEPTION 'HU-20: visitante pudo consultar gestión';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+END $$;
+
 -- ------------------------------------------
 -- Reportar: número generado y estado preliminar.
 CALL sp_reportar_incidencia((statement_timestamp() AT TIME ZONE 'America/Caracas')::timestamp,
@@ -211,6 +225,13 @@ BEGIN
     EXCEPTION WHEN check_violation THEN NULL;
     END;
     CALL sp_prorrogar_incidencia(v_id,((statement_timestamp() AT TIME ZONE 'America/Caracas')::date+5),'Prórroga válida');
+    IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(fn_detalle_incidencias_gestion()) x
+        WHERE (x->>'numero_reporte')::integer=v_id
+          AND x->'hito'->>'nombre_hito'='H1'
+          AND x->>'fecha_limite'=((statement_timestamp() AT TIME ZONE 'America/Caracas')::date+5)::text
+          AND NOT (x ? 'id_cuenta')) THEN
+        RAISE EXCEPTION 'HU-36: no devolvió objetivo y plazo efectivo';
+    END IF;
 END $$;
 -- Preparar el contexto de permisos de prueba: rol_visitante.
 SET LOCAL ROLE rol_visitante;
@@ -230,6 +251,9 @@ SELECT set_config('app.id_cuenta', :'entity_id', true);
 DO $$
 DECLARE v_resultado JSONB;
 BEGIN
+    IF fn_consultar_territorio_conservacion() IS DISTINCT FROM '[{"nombre_estado":"TEST OPERACIONES","nombre_municipio":"A"}]'::jsonb THEN
+        RAISE EXCEPTION 'RP-1: catálogo fuera de competencia';
+    END IF;
     v_resultado:=fn_reporte_conservacion(NULL,NULL);
     IF (v_resultado->>'disponibles')::integer <> 2 OR (v_resultado->>'incidencias_activas')::integer <> 1
        OR (v_resultado->>'incidencias_criticas')::integer <> 1 THEN

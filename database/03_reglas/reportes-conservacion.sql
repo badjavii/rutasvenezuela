@@ -48,3 +48,20 @@ BEGIN
     ));
 END;
 $$;
+
+/**
+ * @brief Recupera exclusivamente los municipios de competencia del ente actual.
+ * @return JSONB de claves territoriales para filtrar RP-1.
+ * @security No acepta RIF del cliente ni devuelve otras instituciones.
+ */
+CREATE FUNCTION fn_consultar_territorio_conservacion() RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE v_ente VARCHAR := fn_ente_actual();
+BEGIN
+    RETURN (
+        SELECT coalesce(jsonb_agg(jsonb_build_object('nombre_estado',c.nombre_estado,'nombre_municipio',c.nombre_municipio)
+            ORDER BY c.nombre_estado,c.nombre_municipio),'[]'::jsonb)
+        FROM competencia c WHERE c.rif_institucional=v_ente
+    );
+END;
+$$;

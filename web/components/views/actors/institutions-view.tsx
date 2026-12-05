@@ -22,6 +22,7 @@ import { InstitutionForm } from "./institution-form";
 import type { InstitutionViewRow } from "./institution-form";
 
 interface Props {
+  live?: boolean;
   basePath: string;
   counts: Partial<Record<ActorsTab, number>>;
   rows: InstitutionViewRow[];
@@ -70,11 +71,11 @@ export function InstitutionsView(props: Props) {
       title = "Editar " + props.drawer.institution.name;
       key = props.drawer.institution.rif;
     }
-    panel = <Drawer title={title} closeHref={path}><InstitutionForm key={key} institution={props.drawer.institution} options={props.options} action={props.saveAction} /></Drawer>;
+    panel = <Drawer title={title} closeHref={path}><InstitutionForm live={props.live} key={key} institution={props.drawer.institution} options={props.options} action={props.saveAction} /></Drawer>;
   }
   return <>
     <ActorsHeader basePath={props.basePath} active="instituciones" counts={props.counts} action={<Link href={path + "?registrar=1"} scroll={false} className={buttonClass("primary")}><Icon name="plus" size={16} /> Registrar institución</Link>} />
-    <div className="mt-4"><Callout tone="info">Muestra de desarrollo: instituciones y datos ficticios. No se guardan cuentas.</Callout></div>
+    {!props.live && <div className="mt-4"><Callout tone="info">Muestra de desarrollo: instituciones y datos ficticios. No se guardan cuentas.</Callout></div>}
     <DataTable basePath={path} params={props.params} columns={COLUMNS} rows={props.rows.map(toRow)} total={props.total} itemLabel="instituciones" searchPlaceholder="Buscar institución" emptyTitle="No hay instituciones" emptyText="Prueba otra búsqueda o registra una institución." />
     {panel}
   </>;

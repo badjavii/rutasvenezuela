@@ -15,3 +15,6 @@ SET search_path TO rutasvzla, pg_catalog;
 
 -- Autorizar rol_ente para invocar las rutinas indicadas.
 GRANT EXECUTE ON FUNCTION fn_reporte_conservacion(VARCHAR,VARCHAR) TO rol_ente;
+
+-- Filtros territoriales de RP-1, limitados al ente actual.
+GRANT EXECUTE ON FUNCTION fn_consultar_territorio_conservacion() TO rol_ente;
