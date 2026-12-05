@@ -16,7 +16,7 @@ import { readSessionToken, sessionSecret, signSessionToken, SESSION_COOKIE, SESS
 import { authenticationSource, closeSession, openSession } from "../db/authentication";
 import type { ActorRole } from "../db/session";
 
-const REJECTED = "El identificador o la contraseña no coinciden. Revisa ambos e inténtalo de nuevo.";
+const REJECTED = "Los datos de acceso no coinciden. Revísalos e inténtalo de nuevo.";
 const LIMITED = "Demasiados intentos con este identificador. Espera unos minutos e inténtalo de nuevo.";
 const UNAVAILABLE = "No se pudo iniciar sesión en este momento. Inténtalo de nuevo más tarde.";
 
@@ -41,6 +41,11 @@ export async function signIn(previous: SignInState, data: FormData): Promise<Sig
   const identifier = (text(data, "identificador", 30) ?? "").trim();
   const password = text(data, "contrasena", 200) ?? "";
   const type = identifierType(typeValue);
+  let license: string | null = null;
+  if (type?.value === "guia") {
+    license = text(data, "licencia", 30)?.trim() ?? "";
+    if (!license) return { error: REJECTED, type: type.value, identifier };
+  }
   if (type === null || identifier === "" || password === "") {
     return { error: REJECTED, type: previous.type, identifier: identifier };
   }
@@ -54,7 +59,7 @@ export async function signIn(previous: SignInState, data: FormData): Promise<Sig
   }
   let opened = null;
   try {
-    opened = await openSession(authenticationSource(), type.value, identifier, password);
+    opened = await openSession(authenticationSource(), type.value, identifier, password, license);
   } catch {
     // El detalle queda en el servidor; el formulario solo dice que no se pudo.
     return { error: UNAVAILABLE, type: type.value, identifier: identifier };

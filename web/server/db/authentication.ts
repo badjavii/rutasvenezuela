@@ -55,12 +55,13 @@ function isInvalidCredentials(error: unknown): boolean {
 
 /**
  * Verifica las credenciales en el gestor y abre una sesión.
- * @returns La sesión abierta, o null si el identificador o la contraseña no coinciden.
+ * @param license Código de licencia que completa la clave del guía.
+ * @returns La sesión abierta, o null si los datos de acceso no coinciden.
  * @see fn_iniciar_sesion
  */
-export async function openSession(source: ClientSource, type: string, identifier: string, password: string): Promise<OpenedSession | null> {
+export async function openSession(source: ClientSource, type: string, identifier: string, password: string, license: string | null = null): Promise<OpenedSession | null> {
   async function operation(client: DatabaseClient): Promise<OpenedSession> {
-    const result = await client.query("SELECT id_sesion, id_cuenta, rol, expira FROM rutasvzla.fn_iniciar_sesion($1, $2, $3)", [type, identifier, password]);
+    const result = await client.query("SELECT id_sesion, id_cuenta, rol, expira FROM rutasvzla.fn_iniciar_sesion($1, $2, $3, $4)", [type, identifier, password, license]);
     const row = result.rows[0];
     const session = parseSession({ accountId: row?.id_cuenta, role: row?.rol });
     if (result.rows.length !== 1 || session === null || typeof row.id_sesion !== "string" || !(row.expira instanceof Date)) {

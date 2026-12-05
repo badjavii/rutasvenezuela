@@ -17,8 +17,8 @@ SET search_path TO rutasvzla, public, extensions;
 -- ------------------------------------------
 -- HU-08, criterios 1 y 3: el tipo de identificador de V01 dice en qué relación CUENTA
 -- buscar, y el rol es el de esa relación (RR-61). Una persona con varios roles tiene
--- una cuenta por rol y entra con la del rol que va a usar. El guía escribe su RTN y la
--- contraseña distingue su licencia; si coinciden varias cuentas, se rechaza.
+-- una cuenta por rol y entra con la del rol que va a usar. La cuenta del guía
+-- se localiza por la clave compuesta (RTN, código de licencia).
 -- Criterio 2: cualquier fallo da el mismo error, sin decir qué no coincidió.
 -- ------------------------------------------------------------
 /**
@@ -26,12 +26,13 @@ SET search_path TO rutasvzla, public, extensions;
  * @param[in] p_tipo visitante, guia, comercio, ente, funcionario o administrador.
  * @param[in] p_identificador Cédula o pasaporte, RTN, RIF o cédula, según el tipo.
  * @param[in] p_contrasena Contraseña en claro; se compara con el hash bcrypt de CUENTA.
+ * @param[in] p_licencia Código de licencia obligatorio para el guía.
  * @return Resultado de tipo TABLE (id_sesion UUID, id_cuenta INTEGER, rol VARCHAR, expira TIMESTAMPTZ).
  * @throws 28P01: el identificador o la contraseña no coinciden, o coinciden varias cuentas.
  * @security Nunca devuelve el hash. Solo la ejecuta rol_autenticacion.
  * @transaction Participa en la transacción del invocador.
  */
-CREATE FUNCTION fn_iniciar_sesion(p_tipo VARCHAR, p_identificador VARCHAR, p_contrasena TEXT)
+CREATE FUNCTION fn_iniciar_sesion(p_tipo VARCHAR, p_identificador VARCHAR, p_contrasena TEXT, p_licencia VARCHAR DEFAULT NULL)
 RETURNS TABLE (id_sesion UUID, id_cuenta INTEGER, rol VARCHAR, expira TIMESTAMPTZ)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -61,6 +62,7 @@ BEGIN
                 WHERE p_tipo = 'visitante' AND a.cedula_pasaporte = p_identificador
                 UNION ALL
                 SELECT a.id_cuenta FROM cuenta_guia a WHERE p_tipo = 'guia' AND a.rtn = p_identificador
+                    AND btrim(p_licencia) <> '' AND a.codigo_licencia = p_licencia
                 UNION ALL
                 SELECT a.id_cuenta FROM cuenta_comercio a
                 WHERE p_tipo = 'comercio' AND a.rif_juridico = p_identificador
