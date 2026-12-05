@@ -108,7 +108,8 @@ INSERT INTO trabaja VALUES ('RTN-RTD', 'LIC-RTD', 'Test RTD', 'Municipio A');
 INSERT INTO sirve VALUES ('RTN-RTD', 'LIC-RTD', 'Test RTD', 'Municipio A', 'Ruta Fija');
 
 -- Recorridos de Ruta Fija (VA-1). En noviembre: A y B completados, C abandonado
--- después de H2. En diciembre: D y E abandonados después de H1.
+-- después de H2. En diciembre: D y E abandonados después de H1, y F, que sigue en
+-- curso: no cuenta, porque VA-1 mide solo recorridos terminados (sección 8).
 --   H1 → H2: A 20 min, B 40 min, C 30 min (promedio 30). H2 → H3: A 30, B 25 (27,5).
 DO $$
 DECLARE
@@ -122,7 +123,8 @@ BEGIN
             ('V-RUT', '2026-11-12 08:00', '2026-11-12 09:30', 'completado', ARRAY['08:05', '08:45', '09:10']),
             ('V-OTRO', '2026-11-15 10:00', '2026-11-15 11:00', 'abandonado', ARRAY['10:10', '10:40']),
             ('V-OTRO', '2026-12-02 10:00', '2026-12-02 10:30', 'abandonado', ARRAY['10:05']),
-            ('V-OTRO', '2026-12-03 10:00', '2026-12-03 10:30', 'abandonado', ARRAY['10:10'])
+            ('V-OTRO', '2026-12-03 10:00', '2026-12-03 10:30', 'abandonado', ARRAY['10:10']),
+            ('V-RUT', '2026-12-04 10:00', NULL, NULL, ARRAY['10:05'])
         ) AS r(visitante, inicio, fin, estado, pasos) LOOP
         INSERT INTO recorrido (fecha_hora_inicio, fecha_hora_fin, estado_recorrido)
             VALUES (v_rec.inicio::TIMESTAMP, v_rec.fin::TIMESTAMP, v_rec.estado) RETURNING id_recorrido INTO v_id;
@@ -205,8 +207,10 @@ BEGIN
         RAISE EXCEPTION 'Se aceptó un rango de fechas invertido';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
-    -- Criterio 5: sin recorridos en el rango, o en la ruta, la lista viene vacía.
+    -- Criterio 5: sin recorridos terminados en el rango, o en la ruta, la lista viene
+    -- vacía. El 04/12 solo hay un recorrido en curso.
     IF EXISTS (SELECT 1 FROM fn_tiempos_ruta('Test RTD', 'Municipio A', 'Ruta Fija', '2027-01-01', NULL))
+       OR EXISTS (SELECT 1 FROM fn_tiempos_ruta('Test RTD', 'Municipio A', 'Ruta Fija', '2026-12-04', '2026-12-04'))
        OR EXISTS (SELECT 1 FROM fn_tiempos_ruta('Test RTD', 'Municipio A', 'Ruta Bici')) THEN
         RAISE EXCEPTION 'VA-1 devolvió datos sin recorridos';
     END IF;
