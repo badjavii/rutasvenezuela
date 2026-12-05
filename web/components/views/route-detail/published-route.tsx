@@ -19,16 +19,17 @@ export function publishedRouteKey(params: { estado: string; municipio: string; n
 }
 
 export function PublishedRoute({ route, active, children }: {
-  route: RouteKey; active: "valoraciones" | "seguridad"; children: ReactNode;
+  route: RouteKey; active: "valoraciones" | "promociones" | "seguridad"; children: ReactNode;
 }) {
   const base = routeHref(route);
   const tabs = [
     { id: "valoraciones", label: "Valoraciones", href: base + "/valoraciones" },
+    { id: "promociones", label: "Promociones", href: base + "/promociones" },
     { id: "seguridad", label: "Seguridad", href: base + "/seguridad" },
   ];
   return <AppShell role="rol_visitante" user={{ name: "Mi cuenta" }}>
     <div className="grid gap-6">
-      <Link href="/" className="w-fit text-sm font-medium text-accent hover:underline">Volver a elegir ruta</Link>
+      <Link href="/explorar" className="w-fit text-sm font-medium text-accent hover:underline">Volver a elegir ruta</Link>
       <PageHeader title={route.name} description={route.municipality + " · " + route.state} />
       <TabLinks tabs={tabs} active={active} label="Detalle de la ruta" />
       {children}

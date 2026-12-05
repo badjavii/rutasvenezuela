@@ -1,6 +1,6 @@
 # Tareas: promociones experiencias
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. La verificación de V04 y V11 se registra abajo.
 
 ## T-01. Capa de datos
 
@@ -13,12 +13,12 @@ El estado de implementación se registra solo aquí. No existen pruebas ejecutad
 
 ## T-02. Capa de aplicación
 
-- [ ] Escribir las server actions de HU-32, HU-18.1, HU-18.2, HU-18.3, HU-18.4 con `SET LOCAL ROLE`.
+- [x] Escribir las server actions de HU-32, HU-18.1, HU-18.2, HU-18.3, HU-18.4 con `SET LOCAL ROLE`.
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
 
-- [ ] Construir V04 (Detalle de ruta), V11 (Mis experiencias) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+- [x] Construir V04 (Detalle de ruta), V11 (Mis experiencias) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
 
 ## T-04. Integración y regresión
 
@@ -28,3 +28,17 @@ El estado de implementación se registra solo aquí. No existen pruebas ejecutad
 ### Entrega parcial del #34 · Estructura e integridad
 
 Las seis relaciones de experiencias y sus claves foráneas están implementadas. Las pruebas cubren el promotor, el guía y la ruta obligatorios, los destinos incluidos, la visibilidad de la ruta y los límites de fechas, precios, descuentos y cupo. Se ejecutaron la construcción y la suite SQL de PostgreSQL sobre `develop` (846a967). Las rutinas de consulta y gestión y sus pantallas se integrarán por separado.
+
+## Pantallas y acciones · verificación local
+
+V04 muestra los datos de las promociones vigentes de la ruta elegida o el estado vacío. Se probó en Chrome el acceso como visitante, la restricción por rol y una ruta con espacios, acentos y el signo de porcentaje. En V11 se probó el registro por el comercio, la edición por el guía, la confirmación de retirada y los mensajes por una credencial ya adquirida.
+
+En la aplicación local con V01, un visitante vio en V04 el alta, el cambio de título y la retirada realizados desde V11 al volver a consultar la ruta. Pasaron la compilación, las 132 pruebas unitarias web y la validación de estilo de estos archivos.
+
+La navegación desde el inicio usa la sesión de V01 y su selector de rutas. La capa de datos requiere las rutinas de promociones y, para gestionar reservas existentes, la capa de credenciales. La publicación se coordina al integrar esas dependencias.
+
+## Integración del 5 de diciembre con V01 y Explorar rutas
+
+Desde V02, el visitante puede abrir las promociones de la ruta elegida y navegar entre Promociones, Seguridad y Valoraciones. V11 y sus operaciones de registro, edición y retirada comprueban la sesión del aliado. Se conserva el diseño de la muestra.
+
+Pasaron las 200 pruebas unitarias de la rama, el control de estilo de los cambios y la compilación de producción. En una copia local con las rutinas de promociones, las credenciales y el acceso del guía por RTN y licencia, pasó la suite de PostgreSQL. Chrome verificó el registro por el comercio, la edición por el guía, el cambio visible en V04, el estado vacío tras retirar la experiencia, la protección de una reserva y el rechazo de visitantes en V11.
