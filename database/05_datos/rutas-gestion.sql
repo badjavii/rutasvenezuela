@@ -62,3 +62,31 @@ INSERT INTO usa (codigo_terminal, nombre_estado, nombre_municipio, nombre_ruta, 
     ('EMB-HIG-08', 'Miranda', 'Sucre', 'Ruta Petare-Higuerote', 3),
     ('BUS-VAL-11', 'Carabobo', 'Valencia', 'Ruta cultural del centro-occidente', 2),
     ('BUS-BQT-12', 'Carabobo', 'Valencia', 'Ruta cultural del centro-occidente', 3);
+
+-- HU-25: rutas dinámicas de los visitantes de apoyo DEMO-S (demo-dependencias-sebastian.sql).
+-- Una pública a pie, que otro visitante puede recorrer (RR-112), y una privada en
+-- bicicleta, que solo ve quien la creó. Solo hitos, sin paradas (sección 8), y el
+-- primer hito en el municipio de la ruta (RR-111).
+INSERT INTO ruta_turistica (nombre_estado, nombre_municipio, nombre_ruta, duracion_estimada,
+                            mejor_horario_inicio, nivel_dificultad) VALUES
+    ('Distrito Capital', 'Libertador', 'Paseo del centro', NULL, NULL, NULL),
+    ('Miranda', 'Baruta', 'Vuelta en bici por Baruta', NULL, NULL, NULL);
+
+INSERT INTO ruta_dinamica (nombre_estado, nombre_municipio, nombre_ruta, visibilidad, preferencia_transporte) VALUES
+    ('Distrito Capital', 'Libertador', 'Paseo del centro', 'pública', 'a pie'),
+    ('Miranda', 'Baruta', 'Vuelta en bici por Baruta', 'privada', 'bicicleta');
+
+INSERT INTO crea (nombre_estado, nombre_municipio, nombre_ruta, cedula_pasaporte) VALUES
+    ('Distrito Capital', 'Libertador', 'Paseo del centro', 'DEMO-S-V1'),
+    ('Miranda', 'Baruta', 'Vuelta en bici por Baruta', 'DEMO-S-V2');
+
+INSERT INTO conforma (estado_ruta, municipio_ruta, nombre_ruta,
+                      estado_hito, municipio_hito, parroquia_hito, nombre_hito, orden) VALUES
+    ('Distrito Capital', 'Libertador', 'Paseo del centro',
+     'Distrito Capital', 'Libertador', 'Catedral', 'Centro histórico de demostración', 1),
+    ('Distrito Capital', 'Libertador', 'Paseo del centro',
+     'Miranda', 'Chacao', 'Chacao', 'Galería cultural de demostración', 2),
+    ('Miranda', 'Baruta', 'Vuelta en bici por Baruta',
+     'Miranda', 'Baruta', 'El Cafetal', 'Jardín de demostración', 1),
+    ('Miranda', 'Baruta', 'Vuelta en bici por Baruta',
+     'Miranda', 'Chacao', 'Chacao', 'Galería cultural de demostración', 2);

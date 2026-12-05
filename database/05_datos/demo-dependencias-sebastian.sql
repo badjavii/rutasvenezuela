@@ -1,0 +1,68 @@
+-- ============================================================
+/**
+ * @file database/05_datos/demo-dependencias-sebastian.sql
+ * @author Sebastián Armas
+ * @brief Visitantes y comercios mínimos de apoyo para demostrar rutas, recorridos y servicios.
+ * @note NO son la entrega de actores-identidades ni de actores-comercios (Valeria): no
+ *       se modifican sus tablas, funciones ni privilegios. Claves DEMO-S reservadas,
+ *       como DEMO-J en demo-dependencias-javier.sql.
+ * @security Contraseñas aleatorias que nadie conoce; no publica credenciales.
+ */
+-- ============================================================
+
+-- Qué permite demostrar:
+-- - HU-25, HU-21 y HU-29.2: tres visitantes que crean rutas dinámicas, hacen
+--   recorridos y contratan guías (05_datos/rutas-gestion.sql, rutas-recorridos.sql y
+--   guias-contrataciones.sql).
+-- - HU-04: un comercio de cada tipología a menos de 500 m de un hito de las rutas
+--   fijas de Caracas y del este.
+
+SET search_path TO rutasvzla, public, extensions;
+
+DO $$
+DECLARE
+    v_fila RECORD;
+    v_cuenta cuenta.id_cuenta%TYPE;
+BEGIN
+    FOR v_fila IN SELECT * FROM (VALUES
+            ('DEMO-S-V1', 'Ana', 'Demostración', 'Venezuela', 'español', '0000001', 'O+', 'ninguna'),
+            ('DEMO-S-V2', 'Luis', 'Demostración', 'Colombia', 'español', '0000002', 'A+', 'penicilina'),
+            ('DEMO-S-V3', 'Emma', 'Demostración', 'Canadá', 'inglés', '0000003', 'B-', 'ninguna')
+        ) AS v(cedula, nombre, apellido, nacionalidad, idioma, telefono, sangre, alergias) LOOP
+        INSERT INTO cuenta (contrasena)
+            VALUES (extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf', 10)))
+            RETURNING id_cuenta INTO v_cuenta;
+        INSERT INTO visitante VALUES (v_fila.cedula, v_fila.nombre, v_fila.apellido, v_fila.nacionalidad,
+                                      v_fila.idioma, v_fila.telefono, v_fila.sangre, v_fila.alergias);
+        INSERT INTO cuenta_visitante VALUES (v_fila.cedula, v_cuenta);
+    END LOOP;
+END
+$$;
+
+INSERT INTO horario VALUES ('lunes', '08:00', '18:00'), ('sábado', '09:00', '14:00') ON CONFLICT DO NOTHING;
+
+-- Cada comercio queda a unos 70-80 m de un hito: el café del centro histórico, la
+-- farmacia de la galería cultural y el alquiler de bicicletas del jardín.
+DO $$
+DECLARE
+    v_fila RECORD;
+    v_cuenta cuenta.id_cuenta%TYPE;
+BEGIN
+    FOR v_fila IN SELECT * FROM (VALUES
+            ('J-DEMO-S-01', 'Café de la Plaza (demostración)', 'gastronómico', 40, 10.506500, -66.914000, 900),
+            ('J-DEMO-S-02', 'Farmacia de Chacao (demostración)', 'sanitario', 15, 10.496000, -66.852500, 872),
+            ('J-DEMO-S-03', 'Bicicletas El Cafetal (demostración)', 'alquiler de equipos', 10, 10.467500, -66.844500, 920)
+        ) AS c(rif, razon, categoria, aforo, latitud, longitud, elevacion) LOOP
+        INSERT INTO cuenta (contrasena)
+            VALUES (extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf', 10)))
+            RETURNING id_cuenta INTO v_cuenta;
+        INSERT INTO comercio VALUES (v_fila.rif, v_fila.razon, v_fila.categoria, v_fila.aforo,
+                                     'PS-' || v_fila.rif, '0102-0000-00-0000000000');
+        INSERT INTO cuenta_comercio VALUES (v_fila.rif, v_cuenta);
+        INSERT INTO ubicacion_geografica VALUES (v_fila.latitud, v_fila.longitud, v_fila.elevacion)
+            ON CONFLICT DO NOTHING;
+        INSERT INTO ubicado VALUES (v_fila.rif, v_fila.latitud, v_fila.longitud, v_fila.elevacion);
+        INSERT INTO disponible VALUES (v_fila.rif, 'lunes', '08:00', '18:00'), (v_fila.rif, 'sábado', '09:00', '14:00');
+    END LOOP;
+END
+$$;

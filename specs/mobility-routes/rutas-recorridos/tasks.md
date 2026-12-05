@@ -12,7 +12,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Implementar RR-44, RR-45, RR-112 y RR-115 (triggers diferidos) y RR-114 en `database/03_reglas/rutas-recorridos.sql` (GREEN, `a83eb99`; solo al escribir el recorrido, `56ba4a3`).
 - [x] Escribir las rutinas de iniciar, registrar un paso, terminar y listar recorridos, con la hora del gestor y la autorización por registro de la sección 8, y sus pruebas: `sp_iniciar_recorrido`, `sp_registrar_paso`, `sp_terminar_recorrido`, `fn_consultar_mis_recorridos` y `fn_consultar_mi_recorrido`, llamadas como `app_rv` con el rol de visitante (RED `c976ad8`, GREEN `5da1331`, `database/tests/rutas-recorridos-rutinas.sql`). RR-115 pasó a `fn_verificar_recorrido_completo` para avisar al terminar; el trigger diferido la sigue llamando.
 - [x] Otorgar privilegios a `rol_visitante` en `database/04_seguridad/rutas-recorridos.sql` (`5da1331`). La prueba exige que solo el visitante ejecute las cinco rutinas.
-- [ ] Cargar datos de prueba en `database/05_datos/rutas-recorridos.sql`.
+- [x] Cargar datos de prueba en `database/05_datos/rutas-recorridos.sql`: diez recorridos de visitantes DEMO-S en tres rutas fijas y una dinámica pública, completados, abandonados y uno en curso, de noviembre a diciembre (RED `256857a`, GREEN `c955fb1`; contrato en `database/tests/datos-movilidad-rutas.sql`).
 
 ## T-02. Capa de aplicación
 

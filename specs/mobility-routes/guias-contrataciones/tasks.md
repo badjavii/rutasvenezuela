@@ -11,7 +11,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Implementar RR-37 a RR-43, RR-117 y RR-118 (triggers diferidos) en `database/03_reglas/guias-contrataciones.sql` (GREEN, `35b8c57`).
 - [x] Escribir las rutinas de registrar, consultar, modificar y eliminar guías, adscribir y contratar (con `fn_visitante_actual()`, sección 8), y sus pruebas. Son nueve rutinas, llamadas como `app_rv` con el rol y la cuenta de cada actor (RED `339f986`, GREEN `05e43c6`, `database/tests/guias-contrataciones-rutinas.sql`). RR-117 y RR-118 pasaron a `fn_verificar_zona_guia` y `fn_verificar_contratacion_adscrita` para avisar en la misma llamada; los triggers diferidos las siguen llamando.
 - [x] Otorgar privilegios a `rol_visitante`, `rol_administrador` en `database/04_seguridad/guias-contrataciones.sql` (`05e43c6`). La prueba exige que cada rutina la ejecute solo su rol y que compruebe la cuenta con su función de identidad.
-- [ ] Cargar datos de prueba en `database/05_datos/guias-contrataciones.sql`. Guías listos (cuatro, con cuenta de contraseña aleatoria, idiomas, especialidades, zonas y adscripciones). RED `4a2452b` (faltaban las vías), GREEN `11bac47`: `build.sql` y `test.sql` en PostgreSQL 17 local, con y sin datos (`-v load_demo_data=false`). Faltan las contrataciones: esperan los visitantes de actores-identidades.
+- [x] Cargar datos de prueba en `database/05_datos/guias-contrataciones.sql`: cuatro guías completos y tres contrataciones de visitantes DEMO-S a guías adscritos (RED `256857a`, GREEN `c955fb1`; contrato en `database/tests/datos-movilidad-rutas.sql`).
 
 ## T-02. Capa de aplicación
 

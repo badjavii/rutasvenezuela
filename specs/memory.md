@@ -199,3 +199,7 @@ Sebastián agregó `fn_reporte_afluencia` en `03_reglas/reportes-afluencia.sql`,
 ## 05/12/2026: visibilidad de rutas en una sola función
 
 #64 a #69 fusionados con las decisiones de la sección 8 aprobadas por Sebastián. Las consultas de HU-04, HU-05, VA-1 y VA-2 repetían la regla de qué rutas puede ver el visitante o el guía; ahora usan una sola función interna, `fn_ruta_visible`, en `03_reglas/rutas-gestion.sql`. Sin cambios de comportamiento: las pruebas existentes siguen en verde.
+
+## 05/12/2026: datos de demostración de recorridos y servicios
+
+Sebastián completó los datos de demostración de sus capacidades. Siguió el precedente de `demo-dependencias-javier.sql`: `05_datos/demo-dependencias-sebastian.sql` crea tres visitantes y tres comercios de apoyo con claves DEMO-S y contraseñas aleatorias. No reemplazan la entrega de actores-identidades ni de actores-comercios (Valeria). Con ellos hay dos rutas dinámicas, diez recorridos, tres contrataciones y dos incidencias en tramos de paradas, y las consultas de HU-04, HU-05, VA-1, VA-2 y RP-3 devuelven resultados en la demostración.
