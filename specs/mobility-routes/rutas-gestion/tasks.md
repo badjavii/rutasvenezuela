@@ -22,7 +22,9 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Leer HU-03 desde `web/server/repositories/routes.ts` con la sesión del visitante (RED `1c9f5ff`, GREEN `c572541`).
 - [ ] Escribir las server actions de HU-03, HU-17.1, HU-17.2, HU-17.3, HU-17.4, HU-25.1, HU-25.2, HU-25.3, HU-25.4 con `SET LOCAL ROLE`.
   - [x] HU-17.1 a HU-17.4: `web/server/actions/fixed-routes.ts` y `web/server/repositories/fixed-routes.ts`, con pruebas unitarias; registrar y modificar adscriben o quitan guías (HU-28) en la misma transacción.
+  - [x] HU-25.1 a HU-25.4: `web/server/repositories/my-routes.ts` (RED `7bf33ae`, GREEN `0a32abd`) y `web/server/actions/my-routes.ts` (RED `1d5217e`, GREEN `8e1580f`), con pruebas unitarias.
 - [x] Agregar `fn_elementos_ruta_fija` para los hitos y paradas de la secuencia (RED y GREEN en `database/tests/rutas-gestion-rutinas.sql`; decisión pendiente de confirmar, sección 8).
+- [x] Contar los recorridos de cada ruta propia y agregar `fn_hitos_ruta_dinamica` para V07 (RED `29441b7`, GREEN `32fca05`; decisión pendiente de confirmar, sección 8).
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
@@ -31,6 +33,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Conectar la cabecera y la secuencia de V04 (Detalle de ruta) en `/rutas/estado/municipio/nombre` con `fn_detalle_ruta`.
 - [ ] Construir V02 (Explorar rutas), V17 (Rutas), V07 (Mis rutas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
   - [x] V17 (Rutas fijas) en `/admin/rutas`. Verificado de punta a punta contra el gestor local el 05/12/2026: registrar, nombre repetido, guía fuera de zona (RR-117), renombrar y quitar un guía, eliminar, eliminar con historial, ruta inexistente y visitante sin permiso.
+  - [x] V07 (Mis rutas) en `/mis-rutas` (`eae3e6b`). Verificado de punta a punta contra el gestor local el 05/12/2026 con DEMO-S-V1 y DEMO-S-V2: lista con recorridos, registrar, nombre repetido, hito repetido, campos inválidos, editar con hitos en orden, cambiar origen y quitar detalles, eliminar con recorridos, eliminar, ruta de otro visitante y administrador sin permiso.
 
 ## T-04. Integración y regresión
 

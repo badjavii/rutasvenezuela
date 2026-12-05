@@ -338,6 +338,17 @@ BEGIN
         RAISE EXCEPTION 'El visitante no ve exactamente sus rutas: %',
             (SELECT array_agg(nombre_ruta) FROM fn_consultar_mis_rutas());
     END IF;
+    -- V07: cuántos recorridos tiene cada ruta propia.
+    IF (SELECT array_agg(nombre_ruta || '/' || recorridos ORDER BY nombre_ruta) FROM fn_consultar_mis_rutas())
+       IS DISTINCT FROM ARRAY['Mi Privada/0', 'Mi Pública/0', 'Mi Ruta/0', 'Mi Usada/1'] THEN
+        RAISE EXCEPTION 'V07 no cuenta los recorridos de cada ruta';
+    END IF;
+    -- V07: los hitos que el visitante puede poner en su ruta (HU-25.1, criterio 1).
+    IF NOT EXISTS (SELECT 1 FROM fn_hitos_ruta_dinamica()
+                   WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+                         = ('Test RGR', 'Municipio B', 'Parroquia B', 'Hito 4')) THEN
+        RAISE EXCEPTION 'V07 no ofrece los hitos registrados';
+    END IF;
     -- HU-25.2, criterio 2: hitos, orden y preferencia de transporte.
     SELECT * INTO v_ruta FROM fn_consultar_mi_ruta('Test RGR', 'Municipio A', 'Mi Pública');
     IF v_ruta.preferencia_transporte <> 'bicicleta' OR v_ruta.visibilidad <> 'pública'
@@ -556,7 +567,7 @@ BEGIN
                                      'sp_registrar_ruta_dinamica', 'fn_consultar_mis_rutas', 'fn_consultar_mi_ruta',
                                      'sp_modificar_ruta_dinamica', 'sp_eliminar_ruta_dinamica',
                                      'fn_categorias_explorar', 'fn_territorios_explorar', 'fn_detalle_ruta',
-                                     'fn_elementos_ruta_fija']) LOOP
+                                     'fn_elementos_ruta_fija', 'fn_hitos_ruta_dinamica']) LOOP
         v_total := v_total + 1;
         FOREACH v_rol IN ARRAY ARRAY['rol_visitante', 'rol_guia', 'rol_comercio', 'rol_ente',
                                      'rol_funcionario', 'rol_administrador', 'rol_autenticacion'] LOOP
@@ -572,8 +583,8 @@ BEGIN
             RAISE EXCEPTION '% no comprueba la cuenta de su actor', v_rutina;
         END IF;
     END LOOP;
-    IF v_total <> 15 THEN
-        RAISE EXCEPTION 'Se esperaban 15 rutinas y hay %', v_total;
+    IF v_total <> 16 THEN
+        RAISE EXCEPTION 'Se esperaban 16 rutinas y hay %', v_total;
     END IF;
 END
 $$;

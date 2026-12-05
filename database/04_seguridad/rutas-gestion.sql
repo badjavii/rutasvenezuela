@@ -56,6 +56,9 @@ GRANT EXECUTE ON PROCEDURE sp_registrar_ruta_dinamica(VARCHAR, VARCHAR, VARCHAR,
 REVOKE ALL ON FUNCTION fn_consultar_mis_rutas() FROM PUBLIC;
 -- Autorizar rol_visitante para invocar las rutinas indicadas.
 GRANT EXECUTE ON FUNCTION fn_consultar_mis_rutas() TO rol_visitante;
+REVOKE ALL ON FUNCTION fn_hitos_ruta_dinamica() FROM PUBLIC;
+-- Autorizar rol_visitante para invocar las rutinas indicadas.
+GRANT EXECUTE ON FUNCTION fn_hitos_ruta_dinamica() TO rol_visitante;
 REVOKE ALL ON FUNCTION fn_consultar_mi_ruta(VARCHAR, VARCHAR, VARCHAR) FROM PUBLIC;
 -- Autorizar rol_visitante para invocar las rutinas indicadas.
 GRANT EXECUTE ON FUNCTION fn_consultar_mi_ruta(VARCHAR, VARCHAR, VARCHAR) TO rol_visitante;

@@ -1020,13 +1020,13 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Lista las rutas dinámicas del visitante de la sesión.
- * @return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, visibilidad VARCHAR, preferencia_transporte VARCHAR, duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR, hitos INTEGER).
+ * @return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, visibilidad VARCHAR, preferencia_transporte VARCHAR, duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR, hitos INTEGER, recorridos INTEGER).
  * @security Resuelve la identidad mediante fn_visitante_actual.
  */
 CREATE FUNCTION fn_consultar_mis_rutas()
 RETURNS TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, visibilidad VARCHAR,
                preferencia_transporte VARCHAR, duracion_estimada INTEGER, mejor_horario_inicio TIME,
-               nivel_dificultad VARCHAR, hitos INTEGER)
+               nivel_dificultad VARCHAR, hitos INTEGER, recorridos INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -1041,7 +1041,11 @@ BEGIN
                r.duracion_estimada, r.mejor_horario_inicio, r.nivel_dificultad,
                (SELECT count(*)::INTEGER FROM conforma c
                 WHERE c.estado_ruta = r.nombre_estado AND c.municipio_ruta = r.nombre_municipio
-                  AND c.nombre_ruta = r.nombre_ruta)
+                  AND c.nombre_ruta = r.nombre_ruta),
+               -- V07: los recorridos registrados sobre la ruta impiden eliminarla (HU-25.4).
+               (SELECT count(*)::INTEGER FROM sobre s
+                WHERE s.nombre_estado = r.nombre_estado AND s.nombre_municipio = r.nombre_municipio
+                  AND s.nombre_ruta = r.nombre_ruta)
         FROM crea cr
         JOIN ruta_dinamica d ON d.nombre_estado = cr.nombre_estado AND d.nombre_municipio = cr.nombre_municipio
                             AND d.nombre_ruta = cr.nombre_ruta
@@ -1049,6 +1053,31 @@ BEGIN
                              AND r.nombre_ruta = cr.nombre_ruta
         WHERE cr.cedula_pasaporte = v_visitante
         ORDER BY r.nombre_ruta, r.nombre_municipio;
+END;
+$$;
+
+-- ------------------------------------------
+-- V07 (HU-25.1, criterio 1): los hitos registrados que el visitante puede poner en la
+-- secuencia de su ruta dinámica.
+-- ------------------------------------------------------------
+/**
+ * @brief Lista los hitos disponibles para la secuencia de una ruta dinámica.
+ * @return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR, nombre_hito VARCHAR).
+ * @security Resuelve la identidad mediante fn_visitante_actual.
+ */
+CREATE FUNCTION fn_hitos_ruta_dinamica()
+RETURNS TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR, nombre_hito VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    -- Comprobar la identidad del actor.
+    PERFORM fn_visitante_actual();
+    RETURN QUERY
+        SELECT h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito
+        FROM hito h
+        ORDER BY 1, 2, 4, 3;
 END;
 $$;
 
