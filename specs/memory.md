@@ -171,3 +171,7 @@ Javier acuerda rol derivado por el gestor sin selección de privilegios, sesión
 ## 05/12/2026: actualización del estado de autenticación
 
 Las cinco funciones de identidad restantes ya se integraron en #46. El #57 incluye getVerifiedSession() que deniega todas las solicitudes mientras no se conecte el proveedor real. #43 registra los acuerdos sin crear sesión ni modificar relaciones. La resolución de identificadores y almacenamiento de revocación siguen pendientes. Esta rama incorpora el árbol combinado del #58 para preservar su integración de datos; no fusionar #43 antes de #58.
+
+## 05/12/2026: rutinas de guías y contrataciones (HU-28, HU-29 y VA-3)
+
+Sebastián agregó nueve rutinas en `03_reglas/guias-contrataciones.sql`, con sus permisos en `04_seguridad/guias-contrataciones.sql`. Siete son del administrador (CRUD de guías, adscribir y quitar la adscripción) y dos del visitante (los guías de una ruta y contratar). Registrar crea la cuenta del guía con la contraseña en bcrypt. Eliminar borra también la cuenta, y si el guía tiene historial el mensaje dice qué tiene. Las comprobaciones de RR-117 y RR-118 pasaron a funciones que llaman los triggers y las rutinas. Siguen las consultas de HU-04, HU-05, VA-1, VA-2 y RP-3.

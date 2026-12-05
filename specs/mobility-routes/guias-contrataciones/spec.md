@@ -151,3 +151,8 @@ Aprobadas por Sebastián Armas el 27/11/2026, junto con la especificación. No a
 - Claves foráneas: `cuenta_guia`, `guia_idioma`, `guia_especialidad` y `trabaja` → `guia` con `ON DELETE CASCADE`; `sirve`, `contrata_guia` y `dirige` (Valeria) → `guia` con `ON DELETE RESTRICT`. Eliminar un guía elimina también su cuenta (RR-61); si validó credenciales, `valida` → `cuenta` (Valeria, `RESTRICT`) impide la eliminación (HU-29.4).
 - Contratación: el visitante sale de la sesión (`fn_visitante_actual()`), `nro_contratacion` lo genera el gestor y `fecha_contratacion` es el día del recorrido acompañado, que elige el visitante.
 - RR-117 se verifica al adscribir y RR-118 al contratar.
+- Rutinas (05/12/2026, pendiente de aprobación de Sebastián Armas):
+  - Idiomas y especialidades llegan como arreglos de texto, y las zonas como un arreglo JSON de `{"estado", "municipio"}`. Registrar y modificar reemplazan las tres listas completas.
+  - La contraseña se guarda con bcrypt (`extensions.crypt`, de 1 a 72 bytes). Al modificar, `NULL` la conserva.
+  - La ficha de la ruta fija con sus guías (HU-28, criterio 4) es `fn_consultar_ruta_fija`, de rutas-gestion.
+  - Para el visitante, la lista de guías de una ruta va ordenada por tarifa.
