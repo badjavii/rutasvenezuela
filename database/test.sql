@@ -33,6 +33,7 @@
 \ir tests/incidencias-gestion.sql
 \ir tests/reglas-seguridad.sql
 \ir tests/identidad-transaccional.sql
+\ir tests/inicio-sesion.sql
 
 \ir tests/territorio-eventos-rutinas.sql
 \ir tests/instituciones-rutinas.sql
