@@ -79,6 +79,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/promociones-experiencias.sql
 \ir 03_reglas/rutas-gestion.sql
 \ir 03_reglas/rutas-recorridos.sql
+\ir 03_reglas/rutas-tiempos-y-desvios.sql
 \ir 03_reglas/territorio-catalogo.sql
 \ir 03_reglas/reportes-conservacion.sql
 \ir 03_reglas/reportes-seguridad-rutas.sql
@@ -95,6 +96,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/evaluaciones-publicacion.sql
 \ir 04_seguridad/reportes-conservacion.sql
 \ir 04_seguridad/reportes-seguridad-rutas.sql
+\ir 04_seguridad/rutas-tiempos-y-desvios.sql
 
 -- 5. Datos iniciales de demostración. Las capacidades deben respetar este orden.
 -- Por defecto se cargan; usar -v load_demo_data=false para una base vacía de pruebas.
