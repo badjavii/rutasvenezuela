@@ -42,9 +42,10 @@ async function rejectsCrossRole(): Promise<void> {
   await expect(getAuthenticationPool().query("SET ROLE rol_visitante")).rejects.toMatchObject({code:"42501"});
 }
 
-describe("Aislamiento de los tres pools en PostgreSQL",function suite():void {
+function suite():void {
   beforeAll(configure);
   afterAll(cleanup);
   it("usa login y rol esperados y limpia contexto",routing);
   it("impide asumir roles de otra cuenta",rejectsCrossRole);
-});
+}
+describe("Aislamiento de los tres pools en PostgreSQL",suite);

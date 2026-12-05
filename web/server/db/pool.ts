@@ -40,9 +40,10 @@ function poolFor(kind:PoolKind):Pool {
   const config=settings[kind];
   const pool=new Pool({connectionString:connectionString(kind),max:config.max,
     connectionTimeoutMillis:5000,idleTimeoutMillis:30000});
-  pool.on("error",function idleConnectionError():void {
+  function idleConnectionError():void {
     console.error("Fallo de conexión inactiva PostgreSQL ("+kind+")");
-  });
+  }
+  pool.on("error",idleConnectionError);
   pools[kind]=pool;
   return pool;
 }
@@ -50,7 +51,8 @@ function poolFor(kind:PoolKind):Pool {
 /** Selecciona el pool solo a partir de un rol de actor validado. */
 export function getPool(role:ActorRole):Pool {
   if (parseSession({accountId:1,role:role})===null) throw new Error("Rol inválido");
-  return poolFor(role==="rol_administrador"?"admin":"functional");
+  if (role==="rol_administrador") return poolFor("admin");
+  return poolFor("functional");
 }
 
 /** Uso exclusivo del flujo de autenticación de servidor. */

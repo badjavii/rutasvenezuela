@@ -30,16 +30,18 @@ function separatesPools(): void {
 function rejectsMissingAndWrongCredentials(): void {
   configure();
   vi.stubEnv("RV_ADMIN_DATABASE_URL", "");
-  expect(function admin(): void { getPool("rol_administrador"); }).toThrow("RV_ADMIN_DATABASE_URL");
+  function admin():void { getPool("rol_administrador"); }
+  expect(admin).toThrow("RV_ADMIN_DATABASE_URL");
   vi.stubEnv("RV_ADMIN_DATABASE_URL", urls.DATABASE_URL);
-  expect(function wrong(): void { getPool("rol_administrador"); }).toThrow("RV_ADMIN_DATABASE_URL");
+  expect(admin).toThrow("RV_ADMIN_DATABASE_URL");
   vi.stubEnv("RV_AUTH_DATABASE_URL", urls.RV_AUTH_DATABASE_URL+"?user=postgres");
   expect(getAuthenticationPool).toThrow("RV_AUTH_DATABASE_URL");
 }
 
 function rejectsUnknownRole(): void {
   configure();
-  expect(function invalid(): void { getPool("postgres" as ActorRole); }).toThrow();
+  function invalid():void { getPool("postgres" as ActorRole); }
+  expect(invalid).toThrow();
 }
 
 async function rejectsInvalidRuntimeRoleBeforeConnect(): Promise<void> {
@@ -49,10 +51,11 @@ async function rejectsInvalidRuntimeRoleBeforeConnect(): Promise<void> {
   expect(connect).not.toHaveBeenCalled();
 }
 
-describe("Pools por cuenta técnica", function suite(): void {
+function suite():void {
   afterEach(reset);
   it("mantiene tres pools separados y reutiliza el funcional", separatesPools);
   it("no recurre a otra cuenta si faltan credenciales o son incorrectas", rejectsMissingAndWrongCredentials);
   it("rechaza roles fuera de la lista blanca", rejectsUnknownRole);
   it("rechaza un rol inválido antes de conectar", rejectsInvalidRuntimeRoleBeforeConnect);
-});
+}
+describe("Pools por cuenta técnica",suite);
