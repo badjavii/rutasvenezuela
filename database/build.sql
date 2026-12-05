@@ -91,6 +91,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/reportes-afluencia.sql
 
 -- 4. Privilegios explícitos por capacidad.
+\ir 04_seguridad/credenciales-gestion.sql
 \ir 04_seguridad/territorio-catalogo.sql
 \ir 04_seguridad/evaluaciones-consulta.sql
 \ir 04_seguridad/inicio-sesion.sql
