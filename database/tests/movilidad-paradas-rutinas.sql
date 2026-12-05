@@ -82,6 +82,15 @@ BEGIN
        <> ARRAY['RP-1/activa/1', 'RP-2/activa/2'] THEN
         RAISE EXCEPTION 'La consulta no devuelve las paradas de la vía';
     END IF;
+    -- V16: sin vía, todas las paradas, con su vía, su tarifa, su frecuencia y su aforo.
+    IF (SELECT array_agg(codigo_terminal || '/' || nombre_estado || '/' || nombre_municipio || '/' || nombre_via || '/'
+                         || numero_tramo || '/' || tarifa_basica || '/' || frecuencia_paso || '/' || aforo_maximo
+                         ORDER BY codigo_terminal)
+        FROM fn_consultar_paradas(NULL, NULL, NULL) WHERE codigo_terminal IN ('RP-1', 'RP-2'))
+       IS DISTINCT FROM ARRAY['RP-1/Test RP/Municipio A/Avenida Parada/1/25.50/4/300',
+                              'RP-2/Test RP/Municipio A/Avenida Parada/2/10.00/10/40'] THEN
+        RAISE EXCEPTION 'V16 no lista todas las paradas con su vía y su operación';
+    END IF;
     IF EXISTS (SELECT 1 FROM fn_consultar_parada('No existe')) THEN
         RAISE EXCEPTION 'Se consultó una parada inexistente';
     END IF;
