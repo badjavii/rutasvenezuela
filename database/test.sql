@@ -36,11 +36,16 @@
 
 \ir tests/territorio-eventos-rutinas.sql
 \ir tests/instituciones-rutinas.sql
+\ir tests/guias-contrataciones-rutinas.sql
 
 \ir tests/movilidad-vias-y-tramos-rutinas.sql
+\ir tests/rutas-tiempos-y-desvios-rutinas.sql
 \ir tests/movilidad-paradas-rutinas.sql
+\ir tests/rutas-gestion-rutinas.sql
 \ir tests/patrimonio-rutinas.sql
+\ir tests/movilidad-servicios-y-transbordos-rutinas.sql
 \ir tests/operaciones-visitante-institucion.sql
+\ir tests/rutas-recorridos-rutinas.sql
 \ir tests/reportes-afluencia-rutinas.sql
 
 -- Prueba de datos persistentes, solo si el build los cargó.
