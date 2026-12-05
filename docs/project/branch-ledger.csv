@@ -90,5 +90,5 @@ javier(feat/database)-technical-connection-roles,Javier Otero,feat,database,Sepa
 javier(feat/application)-isolated-connection-pools,Javier Otero,feat,application,Pools de conexión aislados por cuenta técnica,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/61,in_review,2026-12-05
 javier(feat/application)-sensitive-operation-audit,Javier Otero,feat,application,Auditoría de operaciones sensibles,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/63,in_review,2026-12-05
 javier(feat/integration)-defense-security-consolidation,Javier Otero,feat,integration,Consolidación de seguridad y autenticación real,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/94,in_review,2026-12-05
-sebastian(feat/integration)-my-routes,Sebastián Armas,feat,integration,Mis rutas V07 del visitante,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/95,in_review,2026-12-05
+sebastian(feat/integration)-my-routes,Sebastián Armas,feat,integration,Mis rutas V07 del visitante,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/95,merged,2026-12-05
 sebastian(feat/integration)-guide-validations,Sebastián Armas,feat,integration,Contar las credenciales validadas en la actividad del guía (V18),develop,develop,2026-12-05,,in_progress,2026-12-05
