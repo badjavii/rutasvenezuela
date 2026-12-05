@@ -163,3 +163,11 @@ Sebastián cargó en `05_datos` vías, tramos, conexiones, paradas, cuatro rutas
 ## 05/12/2026: integración de datos y acciones
 
 #56 y #57 fusionados con cuatro verificaciones verdes en cada PR. Para integrar #58 se conserva el orden de ambas cargas y se reutiliza la ruta histórica de Caracas de Sebastián en los tres recorridos de apoyo de Javier; se elimina la ruta auxiliar redundante y se conserva la cobertura de cinco evaluaciones, con pasos por todos los hitos para los recorridos completados. Pendiente CI del árbol combinado. No cambia el modelo ni las rutinas de movilidad.
+
+## 02/12/2026: decisiones de login y sesión
+
+Javier acuerda rol derivado por el gestor sin selección de privilegios, sesión de 30 minutos y logout limitado al dispositivo/sesión actual. Se conserva CUENTA sin nombre de usuario adicional; desambiguación de identificadores naturales y formato de clave de guía pendientes. Revocación real por sesión necesita estado verificable por el servidor. Ver security.md y UI-V01-03. PR #40 integrado, funciones de cuenta y administrador disponibles; las otras cinco y fn_iniciar_sesion pendientes.
+
+## 05/12/2026: actualización del estado de autenticación
+
+Las cinco funciones de identidad restantes ya se integraron en #46. El #57 incluye getVerifiedSession() que deniega todas las solicitudes mientras no se conecte el proveedor real. #43 registra los acuerdos sin crear sesión ni modificar relaciones. La resolución de identificadores y almacenamiento de revocación siguen pendientes. Esta rama incorpora el árbol combinado del #58 para preservar su integración de datos; no fusionar #43 antes de #58.
