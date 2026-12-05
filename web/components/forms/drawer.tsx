@@ -1,4 +1,9 @@
 "use client";
+/**
+ * @file drawer.tsx
+ * @brief Panel lateral de registro y edición, sincronizado con la URL.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
@@ -15,6 +20,9 @@ export interface DrawerProps {
   children: ReactNode;
 }
 
+/**
+ * Abre el diálogo al montarse y devuelve al usuario a la URL del listado al cerrarse.
+ */
 export function Drawer({ title, description, closeHref, children }: DrawerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();

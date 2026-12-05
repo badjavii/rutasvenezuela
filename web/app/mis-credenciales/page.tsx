@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -9,7 +8,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { ReservationForm, CancellationForm } from "@/components/views/credentials/credential-form";
 import { formatDateTime, formatBolivars } from "@/lib/format";
 import type { Credential } from "@/lib/credentials";
-import { currentSession } from "@/server/auth/cookie";
+import { requireViewSession } from "@/server/authenticated-view";
 import { listCredentials, credentialOptions } from "@/server/db/credentials";
 
 export const metadata = { title: "Mis credenciales · RutasVenezuela" };
@@ -34,9 +33,7 @@ function credentialCard(item: Credential) {
 }
 
 async function Contents({ searchParams }: PageProps<"/mis-credenciales">) {
-  const session = await currentSession();
-  if (!session) redirect("/entrar");
-  if (session.role !== "rol_visitante") redirect("/sin-permiso");
+  const session = await requireViewSession(["rol_visitante"]);
   const params = await searchParams;
   const items = await listCredentials(session);
   let drawer = null;

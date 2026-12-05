@@ -1,25 +1,24 @@
 # Tareas: evaluaciones consulta
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+HU-06 se verificó en PostgreSQL y en Chrome en el entorno local.
 
 ## T-01. Capa de datos
 
-- [ ] Identificar las tablas de otras capacidades que se leen.
-- [ ] Escribir las pruebas SQL de los criterios y confirmar RED.
-- [ ] Implementar en `database/03_reglas/evaluaciones-consulta.sql` hasta GREEN y refactorizar.
-- [ ] Otorgar privilegios a `rol_visitante` en `database/04_seguridad/evaluaciones-consulta.sql`.
-- [ ] Cargar datos de prueba en `database/05_datos/evaluaciones-consulta.sql`.
+- [x] Consultar las evaluaciones mediante `evalua_ruta`, `evaluacion_experiencia`, `respaldada_por`, `realiza` y `visitante`. El catálogo de V04 determina las rutas disponibles.
+- [x] Comprobar que la prueba falla antes de crear la función y pasa tras implementarla.
+- [x] Otorgar a `rol_visitante` la ejecución de `fn_valoraciones_ruta(varchar,varchar,varchar)`.
+- [x] Cargar dos recorridos del mismo visitante y la evaluación de un hito en una transacción desechable con `database/tests/fixtures/valoraciones-ruta-prueba.sql`.
 
 ## T-02. Capa de aplicación
 
-- [ ] Escribir las server actions de HU-06 con `SET LOCAL ROLE`.
-- [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
+- [x] Consultar desde el componente de servidor con la sesión verificada y `withActor`.
+- [x] Probar el rechazo de un rol sin permiso y de una cuenta de comercio bajo el rol de visitante.
 
 ## T-03. Capa de presentación
 
-- [ ] Construir V04 (Detalle de ruta) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+- [x] Conectar la pestaña Valoraciones del detalle de ruta y mostrar los estados con opiniones, sin opiniones y sin coincidencias en la búsqueda.
 
 ## T-04. Integración y regresión
 
-- [ ] Ejecutar los casos de aceptación de HU-06.
-- [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
+- [x] Verificar HU-06.1–4, dos municipios con rutas homónimas y la exclusión de reseñas de hitos y de rutas privadas ajenas.
+- [x] Comprobar en Chrome el acceso desde V01, búsqueda, orden y paginación con once reseñas. Ejecutar la suite SQL, las pruebas unitarias web, ESLint y la compilación.

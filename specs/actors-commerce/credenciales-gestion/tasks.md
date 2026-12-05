@@ -32,3 +32,7 @@ El visitante reserva y cancela desde Mis credenciales. El comercio o guía asign
 En la aplicación local con V01 se verificaron el build, las 129 pruebas unitarias web y el lint de los archivos de credenciales. Chrome ejercitó el recorrido V08–V10 y dos sesiones que intentaron canjear el mismo código: se registró un solo canje y el visitante vio el estado actualizado. El ensayo adelanta la fecha de dos reservas en su base temporal para comprobar el canje sin esperar a la hora de la visita.
 
 Para integrar esta rama se requieren las rutinas de la rama de datos de credenciales y la sesión de servidor de V01. La revisión del inicio de sesión se mantiene en su propia entrega.
+
+## Integración V08 y V10 con la sesión del equipo
+
+V08 y V10 usan la sesión de #73 y dependen de las rutinas de credenciales. En la integración local de ambas capas, Chrome verificó la reserva, la cuenta autorizada para validar y el canje único ante dos solicitudes simultáneas. Pasaron 199 pruebas unitarias, ESLint en los archivos del bloque y la compilación con Webpack.

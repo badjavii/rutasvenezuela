@@ -13,12 +13,14 @@ El estado de implementación se registra solo aquí. La implementación adelanta
 
 ## T-02. Capa de aplicación
 
+- [x] HU-08 (Sebastián Armas, por decisión del equipo): `fn_iniciar_sesion`, `fn_validar_sesion` y `sp_cerrar_sesion` (RED `0405d4a`, GREEN `1c7aed2`, `database/tests/inicio-sesion.sql`); acciones de entrar y salir y `getVerifiedSession` (RED `c8bac22` y `7e86859`, GREEN `3f1745d`).
 - [ ] Escribir las server actions de HU-09.1, HU-09.2, HU-09.3, HU-09.4, HU-26.1, HU-26.2, HU-26.3, HU-26.4, HU-08 con `SET LOCAL ROLE`.
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
 
-- [ ] Construir V18 (Actores), V01 (Iniciar sesión) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+- [x] Construir V01 (Iniciar sesión) en `/entrar`, con los estados Formulario y Datos incorrectos (`3f1745d`).
+- [ ] Construir V18 (Actores) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
 
 ## T-04. Integración y regresión
 
@@ -37,3 +39,7 @@ Se integraron las ocho tablas, las ocho FK y las verificaciones diferidas, inclu
 ### Entrega parcial del #34
 
 La rama reúne 12 de las 24 relaciones solicitadas: ocho de identidades y cuatro de comercios. En una base temporal PostgreSQL 17.12 se verificó la compatibilidad con el PR #32 (c0274da): pasaron las pruebas de territorio, eventos e instituciones con las funciones de identidad de esta rama. Quedan pendientes las doce relaciones de promociones y credenciales, los demás actores y el inicio de sesión. El issue #34 continúa abierto.
+
+### Resolución de identidad de los cinco actores
+
+Se verificaron las cinco funciones internas de visitante, guía, comercio, ente y funcionario en PostgreSQL sobre la base integrada 846a967. Se prueban las claves naturales, los dos campos del guía y el rechazo de un actor incompatible con la cuenta de la transacción. El PR trata la resolución de identidad correspondiente al #34. La autenticación se integra por separado.

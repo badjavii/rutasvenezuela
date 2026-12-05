@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/01_tablas/promociones-experiencias.sql
+ * @author Valeria Loreto
+ * @brief Relaciones y restricciones de promociones experiencias.
+ * @note Plantilla pendiente; no constituye implementación.
+ */
+-- ============================================================
+
 -- 01_tablas/promociones-experiencias.sql · Responsable: Valeria Loreto
 -- Tablas: experiencia_turistica, promueve, dirige, transcurre, incluye, incluye_comercio
 -- Spec: specs/actors-commerce/promociones-experiencias/spec.md (sección 5)

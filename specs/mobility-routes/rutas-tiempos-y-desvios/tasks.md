@@ -1,14 +1,14 @@
 # Tareas: rutas tiempos y desvios
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. Las dos consultas de la capa de datos tienen RED `76d66e7` y GREEN `fcaa0c6`, en `database/tests/rutas-tiempos-y-desvios-rutinas.sql`.
 
 ## T-01. Capa de datos
 
-- [ ] Identificar las tablas de otras capacidades que se leen.
-- [ ] Escribir las pruebas SQL de los criterios y confirmar RED.
-- [ ] Implementar en `database/03_reglas/rutas-tiempos-y-desvios.sql` hasta GREEN y refactorizar.
-- [ ] Otorgar privilegios a `rol_visitante`, `rol_guia` en `database/04_seguridad/rutas-tiempos-y-desvios.sql`.
-- [ ] Cargar datos de prueba en `database/05_datos/rutas-tiempos-y-desvios.sql`.
+- [x] Identificar las tablas de otras capacidades que se leen (sección 8 de la spec).
+- [x] Escribir las pruebas SQL de los criterios y confirmar RED (`76d66e7`): porcentajes, abandono, tiempos, rango de fechas, lista vacía, aviso preliminar, desvíos por modo y en los dos sentidos de `conecta`, vía cerrada, tramo bloqueado, guía adscrito y no adscrito, y ruta privada ajena.
+- [x] Implementar en `database/03_reglas/rutas-tiempos-y-desvios.sql` hasta GREEN y refactorizar (`fcaa0c6`): `fn_tiempos_ruta` y `fn_desvios_ruta`, La visibilidad de la ruta la comprueba `fn_ruta_visible`, de rutas-gestion (RED `ae3c9da`, GREEN `b37a9b8`).
+- [x] Otorgar privilegios a `rol_visitante`, `rol_guia` en `database/04_seguridad/rutas-tiempos-y-desvios.sql` (`fcaa0c6`). La prueba exige que VA-1 sea solo del visitante y VA-2 del visitante y el guía.
+- [x] Cargar datos de prueba en `database/05_datos/rutas-tiempos-y-desvios.sql`: no hace falta un archivo propio; la demostración usa los recorridos de `rutas-recorridos.sql` y las incidencias de `movilidad-servicios-y-transbordos.sql` (RED `256857a`, GREEN `c955fb1`; contrato en `database/tests/datos-movilidad-rutas.sql`).
 
 ## T-02. Capa de aplicación
 

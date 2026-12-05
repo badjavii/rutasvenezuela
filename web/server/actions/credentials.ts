@@ -2,16 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { currentSession } from "@/server/auth/cookie";
+import { requireViewSession } from "@/server/authenticated-view";
 import { acquireCredential, cancelCredential, checkCredential } from "@/server/db/credentials";
 import { readReservation, type CheckFormState } from "@/lib/credentials";
-
-async function visitorSession() {
-  const session = await currentSession();
-  if (!session) redirect("/entrar");
-  if (session.role !== "rol_visitante") redirect("/sin-permiso");
-  return session;
-}
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error && "constraint" in error) {
@@ -30,7 +23,7 @@ function errorMessage(error: unknown): string {
 }
 
 export async function reserve(_previous: string, form: FormData): Promise<string> {
-  const session = await visitorSession();
+  const session = await requireViewSession(["rol_visitante"]);
   const data = readReservation(form);
   if (!data) return "Revisa los campos de la reserva.";
   try {
@@ -43,9 +36,7 @@ export async function reserve(_previous: string, form: FormData): Promise<string
 }
 
 export async function processCredential(_previous: CheckFormState, form: FormData): Promise<CheckFormState> {
-  const session = await currentSession();
-  if (!session) redirect("/entrar");
-  if (session.role !== "rol_comercio" && session.role !== "rol_guia") redirect("/sin-permiso");
+  const session = await requireViewSession(["rol_comercio", "rol_guia"]);
   const raw = form.get("code");
   const operation = form.get("operation");
   if (typeof raw !== "string" || !raw.trim() || raw.trim().length > 30) {
@@ -63,7 +54,7 @@ export async function processCredential(_previous: CheckFormState, form: FormDat
 }
 
 export async function cancel(code: string): Promise<string> {
-  const session = await visitorSession();
+  const session = await requireViewSession(["rol_visitante"]);
   try {
     await cancelCredential(session, code);
   } catch (error) {

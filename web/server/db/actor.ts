@@ -1,3 +1,8 @@
+/**
+ * @file actor.ts
+ * @brief Contexto transaccional de PostgreSQL por actor; fija rol e identidad en una sola conexión.
+ * @security La sesión se recibe de la aplicación; el gestor valida autorización de negocio.
+ */
 import "server-only";
 import type { QueryResult } from "pg";
 import { getPool } from "./pool";
@@ -50,6 +55,10 @@ async function rollbackQuietly(client: DatabaseClient): Promise<boolean> {
   }
 }
 
+/**
+ * Abre una conexión, fija el contexto local, ejecuta la operación y confirma o revierte antes de devolverla.
+ * @transaction Una conexión; rollback ante error y descarte si no puede revertirse.
+ */
 export async function runAsActor<Result>(
   source: ClientSource,
   session: Session,
@@ -76,6 +85,11 @@ export async function runAsActor<Result>(
 }
 
 // Punto de entrada para las server actions: usa el pool de la aplicación (app_rv).
+/**
+ * Ejecuta una operación bajo el contexto transaccional de la sesión recibida.
+ * @param session - Contexto de sesión validado por el servidor.
+ * @transaction Una conexión; rollback ante error y descarte si no puede revertirse.
+ */
 export async function withActor<Result>(session: Session, operation: ActorOperation<Result>): Promise<Result> {
   return runAsActor(getPool(), session, operation);
 }

@@ -1,5 +1,15 @@
+-- ============================================================
+/**
+ * @file database/tests/patrimonio-eventos.sql
+ * @author Javier Otero
+ * @brief Verifica las restricciones y operaciones de eventos culturales.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- HU de eventos: identidad compuesta, dependencia del hito y eliminación independiente.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 

@@ -41,3 +41,7 @@ La lógica de vencimiento se prueba sin pg_cron mediante `fn_actualizar_vencimie
 La prueba `../tests/integration/database/concurrencia.py` usa conexiones reales independientes, solo en una instancia desechable de CI (`RV_CONCURRENCY_TEST=1`). Crea fixtures aislados, comprueba el bloqueo y el resultado final, y elimina los fixtures al terminar. No ejecutar sobre la base compartida.
 
 Las pruebas de concurrencia Python están fuera de las pruebas SQL. Las plantillas vacías de capacidad son puntos de extensión de build.sql, no implementaciones.
+
+## Datos iniciales de demostración
+
+`build.sql` carga por defecto el catálogo territorial, hitos, categorías, coordenadas, horarios y eventos. Son datos ficticios excepto los nombres de las divisiones territoriales de referencia. El catálogo contiene los diez municipios pedidos por Sebastián. Los responsables agregan sus scripts en la fase 05, después de las dependencias. Para una construcción sin datos de ejemplo: `psql "$DATABASE_URL" -v load_demo_data=false -f database/build.sql`. El build sigue siendo destructivo y no debe ejecutarse sobre una base compartida sin coordinación.
