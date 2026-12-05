@@ -15,7 +15,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Otorgar privilegios a `rol_visitante`, `rol_administrador` en `database/04_seguridad/rutas-gestion.sql` (`df7655b`). La prueba exige que cada rutina la ejecute solo su rol y que compruebe la cuenta con su función de identidad.
 - [x] Cargar datos de prueba en `database/05_datos/rutas-gestion.sql`: cuatro rutas fijas con hitos y paradas, y dos dinámicas de visitantes de apoyo DEMO-S, una pública y una privada (RED `256857a`, GREEN `c955fb1`; contrato en `database/tests/datos-movilidad-rutas.sql`).
 - [x] Unificar en `fn_ruta_visible` la regla de qué rutas puede consultar o recorrer el visitante o el guía, que usan HU-04, HU-05, VA-1 y VA-2 (RED `ae3c9da`, GREEN `b37a9b8`). Es interna: ningún rol la ejecuta.
-- [x] Dar a V02 el origen, los hitos de la categoría, la calificación y el autor de cada ruta, y las opciones de filtro del visitante (`fn_categorias_explorar`, `fn_territorios_explorar`) (RED `872eb1c`, GREEN pendiente).
+- [x] Dar a V02 el origen, los hitos de la categoría, la calificación y el autor de cada ruta, y las opciones de filtro del visitante (`fn_categorias_explorar`, `fn_territorios_explorar`) (RED `872eb1c`, GREEN `2665b4a`).
 
 ## T-02. Capa de aplicación
 
