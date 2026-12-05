@@ -59,12 +59,12 @@ const FUNDACIONAL: FixedRouteDraft = {
   elements: [PLAZA, CAPITOLIO, CATEDRAL, CASA_NATAL, LA_HOYADA, BARALT, URDANETA, PANTEON],
   durationMinutes: 200,
   bestStart: "08:00",
-  difficulty: "Baja",
+  difficulty: "baja",
   guides: [GUIDE_A, GUIDE_B],
 };
 
-// nivel_dificultad aún no tiene CHECK: los valores los acuerda el equipo.
-const DIFFICULTIES = ["Baja", "Media", "Alta"];
+// Valores de ck_ruta_turistica_nivel_dificultad; el editor los muestra con mayúscula inicial.
+const DIFFICULTIES = ["baja", "media", "alta"];
 
 function matches(route: FixedRouteSummary, query: string): boolean {
   return route.key.name.toLowerCase().includes(query.toLowerCase());

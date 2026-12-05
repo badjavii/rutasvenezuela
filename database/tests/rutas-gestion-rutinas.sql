@@ -153,6 +153,15 @@ BEGIN
        OR v_detalle.mejor_horario_inicio <> '08:00' OR v_detalle.guias <> '[]'::jsonb THEN
         RAISE EXCEPTION 'El detalle de la ruta fija no coincide: %', v_detalle;
     END IF;
+    -- V17 ofrece como elementos de la secuencia los hitos y las paradas registrados.
+    IF NOT EXISTS (SELECT 1 FROM fn_elementos_ruta_fija()
+                   WHERE tipo = 'hito' AND nombre_estado = 'Test RGR' AND nombre_municipio = 'Municipio A'
+                     AND nombre_parroquia = 'Parroquia A' AND nombre = 'Hito 1' AND codigo_terminal IS NULL)
+       OR NOT EXISTS (SELECT 1 FROM fn_elementos_ruta_fija()
+                      WHERE tipo = 'parada' AND codigo_terminal = 'PT-RGR' AND nombre IS NOT NULL
+                        AND modalidad IS NOT NULL AND nombre_parroquia IS NULL) THEN
+        RAISE EXCEPTION 'V17 no ofrece los hitos y las paradas para la secuencia';
+    END IF;
     SELECT * INTO v_detalle FROM fn_consultar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Historial');
     IF v_detalle.guias -> 0 ->> 'rtn' <> 'RTN-RGR' THEN
         RAISE EXCEPTION 'El detalle no muestra los guías de la ruta: %', v_detalle.guias;
@@ -546,7 +555,8 @@ BEGIN
                                      'sp_modificar_ruta_fija', 'sp_eliminar_ruta_fija', 'fn_listar_rutas',
                                      'sp_registrar_ruta_dinamica', 'fn_consultar_mis_rutas', 'fn_consultar_mi_ruta',
                                      'sp_modificar_ruta_dinamica', 'sp_eliminar_ruta_dinamica',
-                                     'fn_categorias_explorar', 'fn_territorios_explorar', 'fn_detalle_ruta']) LOOP
+                                     'fn_categorias_explorar', 'fn_territorios_explorar', 'fn_detalle_ruta',
+                                     'fn_elementos_ruta_fija']) LOOP
         v_total := v_total + 1;
         FOREACH v_rol IN ARRAY ARRAY['rol_visitante', 'rol_guia', 'rol_comercio', 'rol_ente',
                                      'rol_funcionario', 'rol_administrador', 'rol_autenticacion'] LOOP
@@ -562,8 +572,8 @@ BEGIN
             RAISE EXCEPTION '% no comprueba la cuenta de su actor', v_rutina;
         END IF;
     END LOOP;
-    IF v_total <> 14 THEN
-        RAISE EXCEPTION 'Se esperaban 14 rutinas y hay %', v_total;
+    IF v_total <> 15 THEN
+        RAISE EXCEPTION 'Se esperaban 15 rutinas y hay %', v_total;
     END IF;
 END
 $$;
