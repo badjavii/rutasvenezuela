@@ -109,6 +109,14 @@ LANGUAGE plpgsql AS $$
 DECLARE
     v_fila record;
 BEGIN
+    -- V21 dice a nombre de qué institución se consulta y ofrece como filtro solo los
+    -- municipios de su competencia (criterio 5).
+    IF (SELECT array_agg(denominacion || ':' || nombre_estado || ':' || nombre_municipio ORDER BY nombre_estado, nombre_municipio)
+        FROM fn_competencia_afluencia())
+       <> ARRAY['Ente de prueba RAF:Test RAF:Municipio A', 'Ente de prueba RAF:Test RAF:Municipio B'] THEN
+        RAISE EXCEPTION 'RP-3 (%) no da la competencia de la institución: %', p_rol,
+            (SELECT array_agg(c) FROM fn_competencia_afluencia() c);
+    END IF;
     -- Criterios 5 y 6: las rutas de los municipios de la competencia, sin la privada.
     IF (SELECT array_agg(nombre_ruta::TEXT ORDER BY nombre_municipio, nombre_ruta) FROM fn_reporte_afluencia())
        <> ARRAY['Ruta Fija A', 'Ruta Pública', 'Ruta Fija B'] THEN
@@ -160,7 +168,7 @@ DECLARE
 BEGIN
     FOR v_rutina IN
         SELECT p.oid::regprocedure FROM pg_proc p
-        WHERE p.pronamespace = 'rutasvzla'::regnamespace AND p.proname = 'fn_reporte_afluencia' LOOP
+        WHERE p.pronamespace = 'rutasvzla'::regnamespace AND p.proname IN ('fn_reporte_afluencia', 'fn_competencia_afluencia') LOOP
         v_total := v_total + 1;
         FOREACH v_rol IN ARRAY ARRAY['rol_visitante', 'rol_guia', 'rol_comercio', 'rol_ente',
                                      'rol_funcionario', 'rol_administrador', 'rol_autenticacion'] LOOP
@@ -173,8 +181,8 @@ BEGIN
             RAISE EXCEPTION '% no comprueba la cuenta de quien consulta', v_rutina;
         END IF;
     END LOOP;
-    IF v_total <> 1 THEN
-        RAISE EXCEPTION 'Se esperaba 1 rutina y hay %', v_total;
+    IF v_total <> 2 THEN
+        RAISE EXCEPTION 'Se esperaban 2 rutinas y hay %', v_total;
     END IF;
 END
 $$;
@@ -192,6 +200,13 @@ DO $$
 BEGIN
     PERFORM * FROM fn_reporte_afluencia();
     RAISE EXCEPTION 'Una cuenta de administrador consultó como ente';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END
+$$;
+DO $$
+BEGIN
+    PERFORM * FROM fn_competencia_afluencia();
+    RAISE EXCEPTION 'Una cuenta de administrador consultó la competencia como ente';
 EXCEPTION WHEN insufficient_privilege THEN NULL;
 END
 $$;

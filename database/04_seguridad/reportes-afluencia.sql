@@ -20,3 +20,5 @@ SET search_path TO rutasvzla, public, extensions;
 REVOKE ALL ON FUNCTION fn_reporte_afluencia(VARCHAR, VARCHAR, DATE, DATE) FROM PUBLIC;
 -- Autorizar rol_ente y rol_funcionario para invocar las rutinas indicadas.
 GRANT EXECUTE ON FUNCTION fn_reporte_afluencia(VARCHAR, VARCHAR, DATE, DATE) TO rol_ente, rol_funcionario;
+REVOKE ALL ON FUNCTION fn_competencia_afluencia() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION fn_competencia_afluencia() TO rol_ente, rol_funcionario;
