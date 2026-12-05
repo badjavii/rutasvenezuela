@@ -191,3 +191,7 @@ Sebastián agregó dos consultas de visitante en `03_reglas/movilidad-servicios-
 ## 05/12/2026: tiempos reales y desvíos (VA-1 y VA-2)
 
 Sebastián agregó dos consultas en `03_reglas/rutas-tiempos-y-desvios.sql`, con sus permisos en `04_seguridad/rutas-tiempos-y-desvios.sql`. La de tiempos reales es del visitante: porcentaje de paso, hito de abandono y tiempo promedio entre hitos, con rango de fechas. La de desvíos es del visitante o del guía adscrito: tramos conectados sin incidencias activas, con el modo y sin cierre total. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Sigue RP-3.
+
+## 05/12/2026: afluencia por ruta (RP-3)
+
+Sebastián agregó `fn_reporte_afluencia` en `03_reglas/reportes-afluencia.sql`, con sus permisos en `04_seguridad/reportes-afluencia.sql`, para el ente y su funcionario. Por cada ruta de la competencia que no sea privada da recorridos iniciados, completados y abandonados, porcentaje de finalización, promedios de calificación y seguridad, y el hito más visitado, con rango de fechas y filtros. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Con esto quedan las rutinas de base de datos de las historias de Sebastián.

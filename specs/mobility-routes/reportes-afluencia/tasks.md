@@ -1,14 +1,14 @@
 # Tareas: reportes afluencia
 
-El estado de implementación se registra solo aquí. No existen pruebas ejecutadas de esta capacidad.
+El estado de implementación se registra solo aquí. La consulta de la capa de datos tiene RED `61c0870` y GREEN `5c00f76`, en `database/tests/reportes-afluencia-rutinas.sql`.
 
 ## T-01. Capa de datos
 
-- [ ] Identificar las tablas de otras capacidades que se leen.
-- [ ] Escribir las pruebas SQL de los criterios y confirmar RED.
-- [ ] Implementar en `database/03_reglas/reportes-afluencia.sql` hasta GREEN y refactorizar.
-- [ ] Otorgar privilegios a `rol_ente`, `rol_funcionario` en `database/04_seguridad/reportes-afluencia.sql`.
-- [ ] Cargar datos de prueba en `database/05_datos/reportes-afluencia.sql`.
+- [x] Identificar las tablas de otras capacidades que se leen (sección 8 de la spec).
+- [x] Escribir las pruebas SQL de los criterios y confirmar RED (`61c0870`): conteos con un recorrido en curso, promedios de dos evaluaciones del mismo visitante, hito más visitado con empate, rango de fechas, filtros, competencia, ruta privada y cuentas que no corresponden al rol.
+- [x] Implementar en `database/03_reglas/reportes-afluencia.sql` hasta GREEN y refactorizar (`5c00f76`): `fn_reporte_afluencia`.
+- [x] Otorgar privilegios a `rol_ente`, `rol_funcionario` en `database/04_seguridad/reportes-afluencia.sql` (`5c00f76`). La prueba exige que solo esos dos roles la ejecuten.
+- [ ] Cargar datos de prueba en `database/05_datos/reportes-afluencia.sql`. La capacidad no tiene tablas: la demostración usa los recorridos, las evaluaciones y las competencias ya cargados.
 
 ## T-02. Capa de aplicación
 
