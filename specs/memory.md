@@ -229,3 +229,7 @@ V08 y V10 se verificaron con las revisiones locales de los PR #46 y #47. El come
 ## Credenciales digitales y datos de defensa
 
 En la integración local de develop b1f50c9 con el esquema de promociones #47, el build crea las seis tablas de credenciales y sus diez claves foráneas. El conjunto de defensa incluye DEMO-V-CRED-01 para DEMO-S-V1, con visita al Centro histórico de demostración y validación por el guía RTN-DEMO-001. La carga con load_demo_data=false conserva el esquema vacío de datos de demostración.
+
+## 05/12/2026 · Desempeño de experiencias (RP-2)
+
+V20 reutiliza la navegación de socios y la sesión de V01. Cada edición cuenta sus credenciales por estado efectivo y suma los pagos que no fueron cancelados. Los cupos canjeados cuentan beneficiarios. La defensa usa una experiencia del café J-DEMO-S-01 y del guía RTN-DEMO-001 con licencia LIC-CCS-101. La integración depende de los permisos y rutinas de #75 y #78.

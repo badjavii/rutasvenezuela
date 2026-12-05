@@ -69,3 +69,4 @@ valeria(feat/database)-tourism-experience-schema,Valeria Loreto,feat,database,"M
 sebastian(feat/integration)-route-detail-overview,Sebastián Armas,feat,integration,"Detalle de ruta V04: cabecera, secuencia, servicios e inicio de recorrido",develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/81,in_review,2026-12-05
 valeria(feat/database)-credential-management,Valeria Loreto,feat,database,"Gestionar la reserva, consulta, cancelación y canje de credenciales digitales.",develop,develop,2026-12-03,,ready_for_pr,2026-12-03
 valeria(feat/database)-tourism-experience-routines,Valeria Loreto,feat,database,Consultar promociones vigentes y gestionar las experiencias del comercio o del guía.,develop,develop,2026-12-03,,ready_for_pr,2026-12-03
+valeria(feat/integration)-experience-performance-report,Valeria Loreto,feat,integration,Consultar el desempeño de experiencias y credenciales por comercio o guía,develop,develop,2026-12-05,,ready_for_pr,2026-12-05
