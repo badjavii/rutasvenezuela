@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/actores-comercios.sql
+ * @brief Comprueba las restricciones y relaciones de comercios.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @author Valeria Loreto
+ */
+-- ============================================================
+
 -- Pruebas de actores-comercios (RR-47, RR-48, RR-60, RR-61, RR-63, RR-66, RR-67, RR-119, RR-121).
 -- Todos los datos se revierten al final de la transacción.
 BEGIN;
@@ -37,6 +46,8 @@ BEGIN
         'PS-CCS-001', '01020000112233445566'
     );
     INSERT INTO cuenta_comercio VALUES ('J-40518822-1', v_cuenta_1);
+    PERFORM set_config('app.id_cuenta', v_cuenta_1::text, true);
+    ASSERT fn_comercio_actual() IS NOT DISTINCT FROM 'J-40518822-1';
     INSERT INTO ubicado VALUES ('J-40518822-1', 10.506000, -66.914000, 900.00);
     INSERT INTO disponible VALUES ('J-40518822-1', 'lunes', '08:00', '12:00');
     INSERT INTO disponible VALUES ('J-40518822-1', 'lunes', '12:00', '16:00');

@@ -1,3 +1,8 @@
+/**
+ * @file navigation.ts
+ * @brief Define los enlaces y la disposición de navegación de cada actor.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import type { ActorRole } from "@/server/db/session";
 
 // Navegación de cada rol, tomada de las vistas de la primera entrega: barra superior
@@ -32,6 +37,9 @@ const PARTNER_LINKS: NavLink[] = [
 
 const ROUTE_FLOW_REPORT: NavLink = { label: "Afluencia por ruta", href: "/reportes/afluencia-por-ruta" };
 
+/**
+ * Obtiene el conjunto de enlaces y el tipo de navegación de un rol.
+ */
 export function navigationFor(role: ActorRole): Navigation {
   switch (role) {
     case "rol_visitante":

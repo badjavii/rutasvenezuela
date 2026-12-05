@@ -1,6 +1,15 @@
+-- ============================================================
+/**
+ * @file database/tests/territorio-patrimonio-regresiones.sql
+ * @brief Comprueba regresiones de integridad y asociaciones patrimoniales.
+ * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ */
+-- ============================================================
+
 -- Pruebas de regresión de las interrelaciones entre patrimonio y movilidad.
 -- Fixture real de identidad, revertido al terminar.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$

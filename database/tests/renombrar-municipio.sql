@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/tests/renombrar-municipio.sql
+ * @brief Verifica la propagación de claves al renombrar un municipio.
+ * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ */
+-- ============================================================
+
 -- Renombrar un municipio con rutas, hitos y guías (HU-33.3), con los datos ya
 -- confirmados, como ocurre en el sistema.
 -- Por qué no va en una transacción con ROLLBACK, como las demás pruebas: el cambio
@@ -11,6 +19,7 @@
 -- medio, los datos quedan en la base; build.sql la reconstruye desde cero.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
@@ -49,6 +58,7 @@ $$;
 COMMIT;
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
@@ -78,6 +88,7 @@ ROLLBACK;
 -- Eliminar los datos confirmados. Se elimina primero lo que impide eliminar lo demás
 -- (ON DELETE RESTRICT), como lo harían las rutinas de eliminar.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 

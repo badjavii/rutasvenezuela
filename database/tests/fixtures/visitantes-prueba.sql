@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/tests/fixtures/visitantes-prueba.sql
+ * @brief Prepara los visitantes ficticios para los casos de prueba.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ */
+-- ============================================================
+
 -- Visitantes de prueba V-1 y V-2, cada uno con su cuenta, como exigen RR-61 (una
 -- cuenta es de exactamente un actor) y RR-62 (todo visitante tiene su cuenta).
 -- Se incluye con \ir dentro de una transacción que ya hizo SET LOCAL ROLE rv_owner;

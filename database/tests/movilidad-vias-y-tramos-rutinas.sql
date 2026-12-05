@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/movilidad-vias-y-tramos-rutinas.sql
+ * @author Sebastián Armas
+ * @brief Comprueba las rutinas de vías, tramos, conexiones y permisos.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- ==========================================
 -- tests/movilidad-vias-y-tramos-rutinas.sql
 -- Responsable: Sebastián Armas
@@ -9,6 +18,7 @@
 -- Los bloqueos por paradas se prueban en movilidad-paradas-rutinas.sql; aquí, el
 -- mensaje de los bloqueos por hitos. Todo se revierte al final.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
@@ -380,7 +390,9 @@ GRANT EXECUTE ON PROCEDURE pg_temp.test_modificar_via() TO rol_administrador;
 GRANT EXECUTE ON PROCEDURE pg_temp.test_tramos() TO rol_administrador;
 GRANT EXECUTE ON PROCEDURE pg_temp.test_eliminar() TO rol_administrador;
 RESET ROLE;
+-- Preparar el contexto de permisos de prueba: app_rv.
 SET SESSION AUTHORIZATION app_rv;
+-- Preparar el contexto de permisos de prueba: rol_administrador.
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
 
@@ -415,6 +427,7 @@ END
 $$;
 
 -- Otro rol de actor no tiene EXECUTE sobre las rutinas.
+-- Preparar el contexto de permisos de prueba: rol_visitante.
 SET LOCAL ROLE rol_visitante;
 DO $$
 BEGIN

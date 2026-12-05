@@ -1,4 +1,9 @@
 "use client";
+/**
+ * @file territory-selects.tsx
+ * @brief Selectores dependientes de estado y municipio.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 
 import { useState } from "react";
 import type { ChangeEvent } from "react";
@@ -28,6 +33,9 @@ function stateName(territory: TerritoryOption): string {
   return territory.state;
 }
 
+/**
+ * Actualiza las opciones municipales al cambiar de estado.
+ */
 export function TerritorySelects({ territories, state, municipality, className }: TerritorySelectsProps) {
   const [chosenState, setChosenState] = useState<string>(state);
   const [chosenMunicipality, setChosenMunicipality] = useState<string>(municipality);

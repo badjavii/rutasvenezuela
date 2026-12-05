@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/tests/reglas-seguridad.sql
+ * @brief Verifica los privilegios efectivos de las reglas y triggers.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ */
+-- ============================================================
+
 -- Pruebas transversales: las reglas de 03_reglas no dependen de los privilegios
 -- ni de las políticas de RLS de quien escribe.
 -- Un trigger corre con el rol activo cuando se encoló el evento (PostgreSQL 18) o

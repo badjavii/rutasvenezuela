@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/movilidad-vias-y-tramos.sql
+ * @author Sebastián Armas
+ * @brief Reglas y operaciones de movilidad vias y tramos.
+ * @note Las restricciones conservan la autoridad del gestor.
+ */
+-- ============================================================
+
 -- 03_reglas/movilidad-vias-y-tramos.sql · Responsable: Sebastián Armas
 -- Spec: specs/mobility-routes/movilidad-vias-y-tramos/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
@@ -15,6 +24,13 @@ SET search_path TO rutasvzla, public, extensions;
 -- modos se fueron con ella por las claves foráneas.
 
 -- RR-29
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba que la vía conserve al menos un tramo.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-29
+ */
 CREATE FUNCTION tf_via_con_tramo() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -62,6 +78,13 @@ CREATE CONSTRAINT TRIGGER tg_tramo_via_con_tramo
     FOR EACH ROW EXECUTE FUNCTION tf_via_con_tramo();
 
 -- RR-30
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba que la vía conserve al menos un modo de movilidad.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-30
+ */
 CREATE FUNCTION tf_via_con_modo() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -122,6 +145,22 @@ CREATE CONSTRAINT TRIGGER tg_via_modo_via_con_modo
 -- HU-15.1. La vía se registra con sus modos y sus tramos en la misma operación
 -- (sección 8 de la spec): p_tramos_escalinata[i] y p_tramos_desnivel[i] son los datos
 -- del tramo i, que se numera i. RR-29 y RR-30 se verifican al confirmar.
+-- ------------------------------------------------------------
+/**
+ * @brief Registra la vía con sus modos y tramos iniciales.
+ * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * @param[in] p_tipo_via Valor de tipo via utilizado en la operación.
+ * @param[in] p_condicion_terreno Valor de condicion terreno utilizado en la operación.
+ * @param[in] p_estado_via Valor de estado via utilizado en la operación.
+ * @param[in] p_modos Valor de modos utilizado en la operación.
+ * @param[in] p_tramos_escalinata Valor de tramos escalinata utilizado en la operación.
+ * @param[in] p_tramos_desnivel Valor de tramos desnivel utilizado en la operación.
+ * @throws 22023: parámetro no válido.
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_registrar_via(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR,
     p_tipo_via VARCHAR, p_condicion_terreno VARCHAR, p_estado_via VARCHAR,
@@ -131,6 +170,7 @@ SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
     IF cardinality(p_tramos_escalinata) IS DISTINCT FROM cardinality(p_tramos_desnivel) THEN
         RAISE EXCEPTION 'Cada tramo indica si tiene escalinata y si tiene desnivel.'
@@ -138,6 +178,7 @@ BEGIN
     END IF;
 
     BEGIN
+        -- Registrar datos o asociaciones en via.
         INSERT INTO via (nombre_estado, nombre_municipio, nombre_via, tipo_via, condicion_terreno, estado_via)
             VALUES (p_nombre_estado, p_nombre_municipio, p_nombre_via, p_tipo_via, p_condicion_terreno, p_estado_via);
     -- HU-15.1, criterio 3.
@@ -150,10 +191,12 @@ BEGIN
             USING ERRCODE = 'foreign_key_violation', CONSTRAINT = 'fk_via_municipio';
     END;
 
+    -- Registrar datos o asociaciones en via_modo.
     INSERT INTO via_modo (nombre_estado, nombre_municipio, nombre_via, modo)
         SELECT DISTINCT p_nombre_estado, p_nombre_municipio, p_nombre_via, m.modo
         FROM unnest(p_modos) AS m(modo);
 
+    -- Registrar datos o asociaciones en tramo.
     INSERT INTO tramo (nombre_estado, nombre_municipio, nombre_via, numero_tramo, tiene_escalinata, tiene_desnivel)
         SELECT p_nombre_estado, p_nombre_municipio, p_nombre_via, t.numero, t.escalinata, t.desnivel
         FROM unnest(p_tramos_escalinata, p_tramos_desnivel) WITH ORDINALITY AS t(escalinata, desnivel, numero);
@@ -163,6 +206,14 @@ $$;
 -- ------------------------------------------
 -- HU-15.2: las vías de un municipio con su estado (criterio 1), su tipo, sus modos y
 -- el terreno (criterio 2), y cuántos tramos tienen.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación consultar vias según el contrato de la capacidad.
+ * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * @return Resultado de tipo TABLE (nombre_via VARCHAR, tipo_via VARCHAR, condicion_terreno VARCHAR, estado_via VARCHAR, modos VARCHAR[], tramos INTEGER).
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ */
 CREATE FUNCTION fn_consultar_vias(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR)
 RETURNS TABLE (nombre_via VARCHAR, tipo_via VARCHAR, condicion_terreno VARCHAR, estado_via VARCHAR,
                modos VARCHAR[], tramos INTEGER)
@@ -171,6 +222,7 @@ SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
     RETURN QUERY
         SELECT v.nombre_via, v.tipo_via, v.condicion_terreno, v.estado_via,
@@ -191,6 +243,24 @@ $$;
 -- HU-15.3: datos, estado y modos (criterios 1 y 3). Cambiar el nombre, el municipio o
 -- el estado arrastra sus tramos y modos (ON UPDATE CASCADE); si choca con otra vía, se
 -- rechaza (criterio 2). p_modos es la lista completa: los que faltan se quitan.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación modificar via según el contrato de la capacidad.
+ * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * @param[in] p_nuevo_estado Valor de nuevo estado utilizado en la operación.
+ * @param[in] p_nuevo_municipio Valor de nuevo municipio utilizado en la operación.
+ * @param[in] p_nuevo_nombre Valor de nuevo nombre utilizado en la operación.
+ * @param[in] p_tipo_via Valor de tipo via utilizado en la operación.
+ * @param[in] p_condicion_terreno Valor de condicion terreno utilizado en la operación.
+ * @param[in] p_estado_via Valor de estado via utilizado en la operación.
+ * @param[in] p_modos Valor de modos utilizado en la operación.
+ * @throws P0002: registro inexistente.
+ * @rr RR-30
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_modificar_via(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR,
     p_nuevo_estado VARCHAR, p_nuevo_municipio VARCHAR, p_nuevo_nombre VARCHAR,
@@ -200,9 +270,11 @@ SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
 
     BEGIN
+        -- Actualizar via dentro de la transacción.
         UPDATE via
         SET nombre_estado = p_nuevo_estado, nombre_municipio = p_nuevo_municipio, nombre_via = p_nuevo_nombre,
             tipo_via = p_tipo_via, condicion_terreno = p_condicion_terreno, estado_via = p_estado_via
@@ -221,10 +293,12 @@ BEGIN
     END IF;
 
     -- RR-30 se verifica al confirmar: quitar todos los modos no se confirma.
+    -- Retirar de via_modo las asociaciones o registros indicados.
     DELETE FROM via_modo m
     WHERE m.nombre_estado = p_nuevo_estado AND m.nombre_municipio = p_nuevo_municipio
       AND m.nombre_via = p_nuevo_nombre
       AND NOT (m.modo = ANY (coalesce(p_modos, ARRAY[]::VARCHAR[])));
+    -- Registrar datos o asociaciones en via_modo.
     INSERT INTO via_modo (nombre_estado, nombre_municipio, nombre_via, modo)
         SELECT DISTINCT p_nuevo_estado, p_nuevo_municipio, p_nuevo_nombre, m.modo
         FROM unnest(p_modos) AS m(modo)
@@ -236,6 +310,16 @@ $$;
 -- HU-15.4: la vía se elimina con sus tramos, modos y conexiones (criterio 1), salvo
 -- que un tramo tenga paradas, incidencias o hitos (criterios 1 y 2): lo rechazan las
 -- claves con ON DELETE RESTRICT, y el mensaje dice cuál.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación eliminar via según el contrato de la capacidad.
+ * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * @throws P0002: registro inexistente.
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_eliminar_via(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -244,7 +328,9 @@ AS $$
 DECLARE
     v_clave TEXT;
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
+    -- Retirar de via las asociaciones o registros indicados.
     DELETE FROM via
     WHERE nombre_estado = p_nombre_estado AND nombre_municipio = p_nombre_municipio
       AND nombre_via = p_nombre_via;
@@ -269,6 +355,19 @@ $$;
 -- HU-35.1, criterios 1 y 2: el tramo se agrega a una vía con el siguiente número
 -- (sección 8 de la spec). Bloquear la vía hace que dos registros simultáneos en la
 -- misma vía tomen números distintos. Las conexiones se registran con sp_conectar_tramos.
+-- ------------------------------------------------------------
+/**
+ * @brief Agrega un tramo y obtiene su número.
+ * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * @param[in] p_tiene_escalinata Valor de tiene escalinata utilizado en la operación.
+ * @param[in] p_tiene_desnivel Valor de tiene desnivel utilizado en la operación.
+ * @param[out] p_numero_tramo Valor generado por el procedimiento.
+ * @throws P0002: registro inexistente.
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_registrar_tramo(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR,
     p_tiene_escalinata BOOLEAN, p_tiene_desnivel BOOLEAN, OUT p_numero_tramo INTEGER)
@@ -277,6 +376,7 @@ SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
     PERFORM 1 FROM via
     WHERE nombre_estado = p_nombre_estado AND nombre_municipio = p_nombre_municipio
@@ -291,6 +391,7 @@ BEGIN
     FROM tramo t
     WHERE t.nombre_estado = p_nombre_estado AND t.nombre_municipio = p_nombre_municipio
       AND t.nombre_via = p_nombre_via;
+    -- Registrar datos o asociaciones en tramo.
     INSERT INTO tramo (nombre_estado, nombre_municipio, nombre_via, numero_tramo, tiene_escalinata, tiene_desnivel)
         VALUES (p_nombre_estado, p_nombre_municipio, p_nombre_via, p_numero_tramo, p_tiene_escalinata, p_tiene_desnivel);
 END;
@@ -299,6 +400,15 @@ $$;
 -- ------------------------------------------
 -- HU-35.2: los tramos de una vía y, para cada uno, los tramos con que se conecta. Cada
 -- conexión se guarda una vez y se lee en los dos sentidos (sección 8 de la spec).
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación consultar tramos según el contrato de la capacidad.
+ * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * @return Resultado de tipo TABLE (numero_tramo INTEGER, tiene_escalinata BOOLEAN, tiene_desnivel BOOLEAN, conexiones JSONB).
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ */
 CREATE FUNCTION fn_consultar_tramos(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR)
 RETURNS TABLE (numero_tramo INTEGER, tiene_escalinata BOOLEAN, tiene_desnivel BOOLEAN, conexiones JSONB)
 LANGUAGE plpgsql
@@ -306,6 +416,7 @@ SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
     RETURN QUERY
         SELECT t.numero_tramo, t.tiene_escalinata, t.tiene_desnivel,
@@ -331,6 +442,18 @@ $$;
 
 -- ------------------------------------------
 -- HU-35.3, criterio 1: si el tramo tiene escalinatas o desniveles.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación modificar tramo según el contrato de la capacidad.
+ * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * @param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
+ * @param[in] p_tiene_escalinata Valor de tiene escalinata utilizado en la operación.
+ * @param[in] p_tiene_desnivel Valor de tiene desnivel utilizado en la operación.
+ * @throws P0002: registro inexistente.
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ */
 CREATE PROCEDURE sp_modificar_tramo(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR, p_numero_tramo INTEGER,
     p_tiene_escalinata BOOLEAN, p_tiene_desnivel BOOLEAN)
@@ -339,7 +462,9 @@ SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
+    -- Actualizar tramo dentro de la transacción.
     UPDATE tramo
     SET tiene_escalinata = p_tiene_escalinata, tiene_desnivel = p_tiene_desnivel
     WHERE nombre_estado = p_nombre_estado AND nombre_municipio = p_nombre_municipio
@@ -355,6 +480,21 @@ $$;
 -- HU-35.1, criterio 3, y HU-35.3, criterio 2: conectar dos tramos, también de vías
 -- distintas. Si ya están conectados, en cualquier sentido, no se repite (sección 8 de
 -- la spec). RR-103 (no consigo mismo) la cumple ck_conecta_distintos.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación conectar tramos según el contrato de la capacidad.
+ * @param[in] p_estado_a Valor de estado a utilizado en la operación.
+ * @param[in] p_municipio_a Valor de municipio a utilizado en la operación.
+ * @param[in] p_via_a Valor de via a utilizado en la operación.
+ * @param[in] p_tramo_a Valor de tramo a utilizado en la operación.
+ * @param[in] p_estado_b Valor de estado b utilizado en la operación.
+ * @param[in] p_municipio_b Valor de municipio b utilizado en la operación.
+ * @param[in] p_via_b Valor de via b utilizado en la operación.
+ * @param[in] p_tramo_b Valor de tramo b utilizado en la operación.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_conectar_tramos(
     p_estado_a VARCHAR, p_municipio_a VARCHAR, p_via_a VARCHAR, p_tramo_a INTEGER,
     p_estado_b VARCHAR, p_municipio_b VARCHAR, p_via_b VARCHAR, p_tramo_b INTEGER)
@@ -363,6 +503,7 @@ SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
     IF EXISTS (SELECT 1 FROM conecta c
                WHERE c.estado_origen = p_estado_b AND c.municipio_origen = p_municipio_b
@@ -371,6 +512,7 @@ BEGIN
                  AND c.via_destino = p_via_a AND c.tramo_destino = p_tramo_a) THEN
         RETURN;
     END IF;
+    -- Registrar datos o asociaciones en conecta.
     INSERT INTO conecta VALUES (p_estado_a, p_municipio_a, p_via_a, p_tramo_a,
                                 p_estado_b, p_municipio_b, p_via_b, p_tramo_b)
         ON CONFLICT DO NOTHING;
@@ -386,6 +528,21 @@ $$;
 
 -- ------------------------------------------
 -- HU-35.3, criterio 2: quitar una conexión, nombrada en cualquier sentido.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación desconectar tramos según el contrato de la capacidad.
+ * @param[in] p_estado_a Valor de estado a utilizado en la operación.
+ * @param[in] p_municipio_a Valor de municipio a utilizado en la operación.
+ * @param[in] p_via_a Valor de via a utilizado en la operación.
+ * @param[in] p_tramo_a Valor de tramo a utilizado en la operación.
+ * @param[in] p_estado_b Valor de estado b utilizado en la operación.
+ * @param[in] p_municipio_b Valor de municipio b utilizado en la operación.
+ * @param[in] p_via_b Valor de via b utilizado en la operación.
+ * @param[in] p_tramo_b Valor de tramo b utilizado en la operación.
+ * @throws P0002: registro inexistente.
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_desconectar_tramos(
     p_estado_a VARCHAR, p_municipio_a VARCHAR, p_via_a VARCHAR, p_tramo_a INTEGER,
     p_estado_b VARCHAR, p_municipio_b VARCHAR, p_via_b VARCHAR, p_tramo_b INTEGER)
@@ -394,7 +551,9 @@ SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
+    -- Retirar de conecta las asociaciones o registros indicados.
     DELETE FROM conecta c
     WHERE (c.estado_origen = p_estado_a AND c.municipio_origen = p_municipio_a
            AND c.via_origen = p_via_a AND c.tramo_origen = p_tramo_a
@@ -416,6 +575,17 @@ $$;
 -- HU-35.4: el tramo se elimina con sus conexiones (criterio 1), salvo que tenga
 -- paradas, incidencias o hitos (criterio 2). RR-29 (el último tramo de la vía) se
 -- verifica al confirmar.
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación eliminar tramo según el contrato de la capacidad.
+ * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * @param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
+ * @throws P0002: registro inexistente.
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @transaction Participa en la transacción del invocador.
+ */
 CREATE PROCEDURE sp_eliminar_tramo(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR, p_numero_tramo INTEGER)
 LANGUAGE plpgsql
@@ -425,7 +595,9 @@ AS $$
 DECLARE
     v_clave TEXT;
 BEGIN
+    -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
+    -- Retirar de tramo las asociaciones o registros indicados.
     DELETE FROM tramo
     WHERE nombre_estado = p_nombre_estado AND nombre_municipio = p_nombre_municipio
       AND nombre_via = p_nombre_via AND numero_tramo = p_numero_tramo;

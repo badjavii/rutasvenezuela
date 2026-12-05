@@ -37,3 +37,7 @@ Se integraron las ocho tablas, las ocho FK y las verificaciones diferidas, inclu
 ### Entrega parcial del #34
 
 La rama reúne 12 de las 24 relaciones solicitadas: ocho de identidades y cuatro de comercios. En una base temporal PostgreSQL 17.12 se verificó la compatibilidad con el PR #32 (c0274da): pasaron las pruebas de territorio, eventos e instituciones con las funciones de identidad de esta rama. Quedan pendientes las doce relaciones de promociones y credenciales, los demás actores y el inicio de sesión. El issue #34 continúa abierto.
+
+### Resolución de identidad de los cinco actores
+
+Se verificaron las cinco funciones internas de visitante, guía, comercio, ente y funcionario en PostgreSQL sobre la base integrada 846a967. Se prueban las claves naturales, los dos campos del guía y el rechazo de un actor incompatible con la cuenta de la transacción. El PR trata la resolución de identidad correspondiente al #34. La autenticación se integra por separado.
