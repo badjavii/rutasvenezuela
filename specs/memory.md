@@ -179,3 +179,7 @@ Sebastián agregó once rutinas en `03_reglas/rutas-gestion.sql`, con sus permis
 ## 05/12/2026: rutinas de recorridos (HU-21)
 
 Sebastián agregó cinco rutinas de visitante en `03_reglas/rutas-recorridos.sql`, con sus permisos en `04_seguridad/rutas-recorridos.sql`: iniciar, registrar un paso, terminar, la lista de sus recorridos y el detalle de uno. La comprobación de RR-115 pasó a `fn_verificar_recorrido_completo`, que llaman el trigger diferido y `sp_terminar_recorrido`. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Sigue guias-contrataciones.
+
+## 05/12/2026: rutinas de guías y contrataciones (HU-28, HU-29 y VA-3)
+
+Sebastián agregó nueve rutinas en `03_reglas/guias-contrataciones.sql`, con sus permisos en `04_seguridad/guias-contrataciones.sql`. Siete son del administrador (CRUD de guías, adscribir y quitar la adscripción) y dos del visitante (los guías de una ruta y contratar). Registrar crea la cuenta del guía con la contraseña en bcrypt. Eliminar borra también la cuenta, y si el guía tiene historial el mensaje dice qué tiene. Las comprobaciones de RR-117 y RR-118 pasaron a funciones que llaman los triggers y las rutinas. Siguen las consultas de HU-04, HU-05, VA-1, VA-2 y RP-3.
