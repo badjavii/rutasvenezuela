@@ -203,3 +203,7 @@ Sebastián agregó `fn_reporte_afluencia` en `03_reglas/reportes-afluencia.sql`,
 ## 05/12/2026: datos de demostración de recorridos y servicios
 
 Sebastián completó los datos de demostración de sus capacidades. Siguió el precedente de `demo-dependencias-javier.sql`: `05_datos/demo-dependencias-sebastian.sql` crea tres visitantes y tres comercios de apoyo con claves DEMO-S y contraseñas aleatorias. No reemplazan la entrega de actores-identidades ni de actores-comercios (Valeria). Con ellos hay dos rutas dinámicas, diez recorridos, tres contrataciones y dos incidencias en tramos de paradas, y las consultas de HU-04, HU-05, VA-1, VA-2 y RP-3 devuelven resultados en la demostración.
+
+## 05/12/2026: V02 Explorar rutas conectada
+
+`/explorar` usa `fn_listar_rutas` con la sesión del visitante. La rutina devuelve ahora el origen, los hitos de la categoría, la calificación promedio y el autor de cada ruta, como pide la vista aprobada; `fn_categorias_explorar` y `fn_territorios_explorar` dan las opciones de filtro al visitante. Las dos decisiones esperan la aprobación de Sebastián (sección 8 de rutas-gestion). La página no se puede ver hasta que `getVerifiedSession` tenga el inicio de sesión.

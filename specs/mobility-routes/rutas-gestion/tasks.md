@@ -19,11 +19,13 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 
 ## T-02. Capa de aplicación
 
+- [x] Leer HU-03 desde `web/server/repositories/routes.ts` con la sesión del visitante (RED `1c9f5ff`, GREEN `c572541`).
 - [ ] Escribir las server actions de HU-03, HU-17.1, HU-17.2, HU-17.3, HU-17.4, HU-25.1, HU-25.2, HU-25.3, HU-25.4 con `SET LOCAL ROLE`.
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
 
+- [x] Conectar V02 (Explorar rutas) en `/explorar` con los datos del gestor (`c572541`).
 - [ ] Construir V02 (Explorar rutas), V17 (Rutas), V07 (Mis rutas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
 
 ## T-04. Integración y regresión
