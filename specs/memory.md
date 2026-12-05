@@ -222,3 +222,6 @@ Por decisión del equipo, Sebastián implementó HU-08 y la sesión web. El tipo
 
 Sebastián aprobó agregar el administrador `DEMO-S-A` en `05_datos/demo-dependencias-sebastian.sql`. Con él, cada tipo de identificador de V01 tiene al menos una cuenta de demostración, y `tests/datos-movilidad-rutas.sql` lo comprueba. `database/demo-acceso.sql` ya no muestra la contraseña que recibe.
 
+## 05/12/2026 · Administración de funcionarios en V18
+
+El alta y el traslado de funcionarios se realizan con la sesión administrativa de V01. La cuenta permanece estable y se conserva la competencia territorial de los cierres existentes. Los resultados de HU-26 están en las tareas de actores-identidades.

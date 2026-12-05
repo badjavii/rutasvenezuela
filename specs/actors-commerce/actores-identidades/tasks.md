@@ -43,3 +43,9 @@ La rama reúne 12 de las 24 relaciones solicitadas: ocho de identidades y cuatro
 ### Resolución de identidad de los cinco actores
 
 Se verificaron las cinco funciones internas de visitante, guía, comercio, ente y funcionario en PostgreSQL sobre la base integrada 846a967. Se prueban las claves naturales, los dos campos del guía y el rechazo de un actor incompatible con la cuenta de la transacción. El PR trata la resolución de identidad correspondiente al #34. La autenticación se integra por separado.
+
+### V18 · Funcionarios (HU-26.1 a HU-26.4)
+
+El administrador puede registrar, buscar, editar y eliminar funcionarios desde Actores. Al cambiar la cédula o la institución se conserva la cuenta. Se respetan las verificaciones, los cierres y las incidencias creadas por el funcionario. Un traslado que dejaría un cierre sin competencia territorial se rechaza.
+
+En Chrome se probaron el alta, el rechazo del duplicado, el filtro por institución, su conservación al ordenar y paginar, el acceso tras el traslado, el borrado y la pérdida de acceso al eliminar la cuenta. Las pruebas SQL cubren la conservación de la adscripción tras un traslado rechazado y la invalidez de la sesión tras eliminar el funcionario. Pasaron 198 pruebas unitarias, la comprobación de tipos, ESLint y la compilación de producción.
