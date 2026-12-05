@@ -32,7 +32,7 @@ SELECT pg_temp.rechaza('DELETE FROM promueve','23514','RR-69');
 SELECT pg_temp.rechaza('DELETE FROM dirige','23514','RR-70');
 SELECT pg_temp.rechaza('DELETE FROM transcurre','23514','RR-71');
 SELECT pg_temp.rechaza('DELETE FROM incluye','23514','RR-124');
-SELECT pg_temp.rechaza('UPDATE incluye SET nombre_hito=''H3''','23514','RR-125');
+SELECT pg_temp.rechaza('UPDATE incluye SET nombre_hito=''H3'' WHERE titulo=''Paseo''','23514','RR-125');
 SELECT pg_temp.rechaza('UPDATE conforma SET nombre_hito=''H3'' WHERE nombre_hito=''H1''','23514','RR-125');
 SELECT pg_temp.rechaza('UPDATE ruta_dinamica SET visibilidad=''privada''','23514','RR-126');
 SELECT pg_temp.rechaza('UPDATE experiencia_turistica SET fecha_vencimiento=fecha_activacion','23514','ck_experiencia_fechas');
@@ -52,13 +52,13 @@ SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 -- Puede incluir solo un comercio. Cambiar su clave conserva todos los vínculos.
 INSERT INTO incluye_comercio VALUES ('Paseo',CURRENT_DATE,'J-EXP');
-DELETE FROM incluye;
-UPDATE experiencia_turistica SET titulo='Paseo nuevo', porcentaje_descuento=100;
+DELETE FROM incluye WHERE titulo='Paseo';
+UPDATE experiencia_turistica SET titulo='Paseo nuevo', porcentaje_descuento=100 WHERE titulo='Paseo';
 SET CONSTRAINTS ALL IMMEDIATE;
 DO $$ BEGIN
     ASSERT EXISTS (SELECT FROM incluye_comercio WHERE titulo='Paseo nuevo');
 END $$;
-DELETE FROM experiencia_turistica;
-DO $$ BEGIN ASSERT NOT EXISTS (SELECT FROM promueve); END $$;
+DELETE FROM experiencia_turistica WHERE titulo='Paseo nuevo';
+DO $$ BEGIN ASSERT NOT EXISTS (SELECT FROM promueve WHERE titulo='Paseo nuevo'); END $$;
 ROLLBACK;
 \echo 'OK: experiencias promocionales, vínculos, dominios e integridad de la ruta'

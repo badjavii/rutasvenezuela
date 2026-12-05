@@ -84,6 +84,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/patrimonio-eventos.sql
 \ir 03_reglas/patrimonio-hitos.sql
 \ir 03_reglas/promociones-experiencias.sql
+\ir 03_reglas/reportes-promociones.sql
 \ir 03_reglas/evaluaciones-consulta.sql
 \ir 03_reglas/rutas-gestion.sql
 \ir 03_reglas/rutas-recorridos.sql
@@ -108,6 +109,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/funcionarios-administracion.sql
 \ir 04_seguridad/movilidad-paradas.sql
 \ir 04_seguridad/promociones-experiencias.sql
+\ir 04_seguridad/reportes-promociones.sql
 \ir 04_seguridad/movilidad-vias-y-tramos.sql
 \ir 04_seguridad/rutas-gestion.sql
 \ir 04_seguridad/movilidad-servicios-y-transbordos.sql
@@ -124,6 +126,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \if :{?load_demo_data}
 \else
 \set load_demo_data true
+\ir 05_datos/reportes-promociones.sql
 \endif
 \if :load_demo_data
 \ir 05_datos/territorio-catalogo.sql

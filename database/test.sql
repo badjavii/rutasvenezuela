@@ -7,6 +7,7 @@
 -- ============================================================
 \ir tests/visitantes-administracion.sql
 \ir tests/comercios-administracion.sql
+\ir tests/reportes-promociones.sql
 
 -- Corre todas las pruebas SQL. Se ejecuta después de build.sql:
 --   psql "$DATABASE_URL" -f database/test.sql
