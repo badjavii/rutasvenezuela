@@ -11,7 +11,7 @@ import type { HitoKey } from "./events";
 import { landmarkJson, segmentJson } from "./heritage";
 import type { SegmentKey } from "./heritage";
 import { callProcedure, readFunction } from "./routine";
-import { integerOutput, procedureOutput } from "./routine-result";
+import { integerOutput, procedureOutput, readObject, readObjects } from "./routine-result";
 import type { RoutineObject } from "./routine-result";
 
 export interface IncidentDraft {
@@ -59,4 +59,13 @@ export async function extendIncident(session: Session,report: number,date: strin
 /** @brief Solicita el cierre; el gestor comprueba estado y competencia. */
 export async function closeIncident(session: Session,report: number): Promise<void> {
   await callProcedure(session,"CALL rutasvzla.sp_cerrar_incidencia($1)",[report]);
+}
+
+/** @brief Opciones de objetivos públicos para reportar sin SELECT directo de tablas. */
+export async function listIncidentTargets(session:Session):Promise<RoutineObject> {
+  return readObject(session,"SELECT rutasvzla.fn_consultar_objetivos_incidencia() AS result",[]);
+}
+/** @brief Reportes autorizados con plazo efectivo y objetivo. */
+export async function listIncidentDetails(session:Session):Promise<RoutineObject[]> {
+  return readObjects(session,"SELECT rutasvzla.fn_detalle_incidencias_gestion() AS result",[]);
 }
