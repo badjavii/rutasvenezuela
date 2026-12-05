@@ -390,14 +390,22 @@ BEGIN
         RAISE EXCEPTION 'HU-03 no lista las rutas esperadas: %',
             (SELECT array_agg(nombre_ruta) FROM fn_listar_rutas('Categoría de prueba', 'Test RGR', 'Municipio A'));
     END IF;
-    -- Por categoría: solo la que pasa por el Hito 4.
-    IF (SELECT array_agg(nombre_ruta) FROM fn_listar_rutas('Categoría RGR', 'Test RGR', NULL))
-       <> ARRAY['Mi Pública']::VARCHAR[] THEN
-        RAISE EXCEPTION 'HU-03 no filtra por categoría';
+    -- Por categoría y en todo el estado (criterio 1): las que pasan por el Hito 4, con
+    -- origen en cualquiera de sus municipios.
+    IF (SELECT array_agg(nombre_ruta || ' @ ' || nombre_municipio ORDER BY nombre_ruta)
+        FROM fn_listar_rutas('Categoría RGR', 'Test RGR', NULL))
+       <> ARRAY['Mi Pública @ Municipio A', 'Ruta Uno @ Municipio B']::TEXT[] THEN
+        RAISE EXCEPTION 'HU-03 no filtra por categoría en el estado: %',
+            (SELECT array_agg(nombre_ruta) FROM fn_listar_rutas('Categoría RGR', 'Test RGR', NULL));
+    END IF;
+    -- En un municipio, solo las que tienen allí su origen (criterio 2).
+    IF (SELECT array_agg(nombre_ruta) FROM fn_listar_rutas('Categoría RGR', 'Test RGR', 'Municipio B'))
+       <> ARRAY['Ruta Uno']::VARCHAR[] THEN
+        RAISE EXCEPTION 'HU-03 listó rutas con origen fuera del municipio';
     END IF;
     -- Criterio 4: sin rutas, la lista viene vacía (la interfaz lo indica).
-    IF EXISTS (SELECT 1 FROM fn_listar_rutas('Categoría RGR', 'Test RGR', 'Municipio B')) THEN
-        RAISE EXCEPTION 'HU-03 listó rutas con origen fuera del municipio';
+    IF EXISTS (SELECT 1 FROM fn_listar_rutas('Categoría sin rutas', 'Test RGR', NULL)) THEN
+        RAISE EXCEPTION 'HU-03 listó rutas de una categoría que ninguna ruta tiene';
     END IF;
 END;
 $$;

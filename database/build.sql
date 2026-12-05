@@ -91,6 +91,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/instituciones-entes.sql
 \ir 04_seguridad/movilidad-paradas.sql
 \ir 04_seguridad/movilidad-vias-y-tramos.sql
+\ir 04_seguridad/rutas-gestion.sql
 \ir 04_seguridad/incidencias-gestion.sql
 \ir 04_seguridad/evaluaciones-publicacion.sql
 \ir 04_seguridad/reportes-conservacion.sql
