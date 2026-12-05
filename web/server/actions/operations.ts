@@ -8,7 +8,7 @@
  */
 import type { FormState } from "@/lib/form-state";
 import type { Session } from "../db/session";
-import { field,parts,numeric,fields,dateField,protectedAction,FieldInputError } from "./action-context";
+import { field,parts,numeric,fields,dateField,protectedAction,fieldInputError } from "./action-context";
 import * as territory from "../repositories/territory";
 import * as institutions from "../repositories/institutions";
 import * as heritage from "../repositories/heritage";
@@ -33,7 +33,7 @@ const DELETED="Registro eliminado.";
 
 function depthOf(data:FormData):number {
   const depth=numeric(field(data,"depth",1),"depth",true);
-  if (depth>3) throw new FieldInputError("depth","Nivel territorial inválido.");
+  if (depth>3) throw fieldInputError("depth","Nivel territorial inválido.");
   return depth;
 }
 function territoryParts(value:string,depth:number,name:string):string[] {
@@ -91,7 +91,7 @@ export async function saveInstitution(_previous:FormState,data:FormData):Promise
     const previous=field(data,"previous",30,false);
     const password=field(data,"contrasena",72,false);
     if (previous==="") {
-      if (password==="") throw new FieldInputError("contrasena","Introduce una contraseña.");
+      if (password==="") throw fieldInputError("contrasena","Introduce una contraseña.");
       await institutions.createInstitution(session,draft,password);
     } else {
       let next:string|null=password;
@@ -126,7 +126,7 @@ function numberField(data:FormData,name:string,integer=false):number {
 function landmarkDraft(data:FormData):LandmarkDraft {
   const key=parts(field(data,"territorio"),[100,100,100],"territorio");
   const access=field(data,"libre",3);
-  if (access!=="Sí" && access!=="No") throw new FieldInputError("libre","Selecciona el tipo de acceso.");
+  if (access!=="Sí" && access!=="No") throw fieldInputError("libre","Selecciona el tipo de acceso.");
   const schedules:LandmarkSchedule[]=[];
   // El formulario admite un intervalo de muestra; el gestor valida el conjunto.
   const day=field(data,"dia",30,false);
@@ -180,7 +180,7 @@ export async function saveCatalog(_previous:FormState,data:FormData):Promise<For
       else {
         const old=parts(previous,[1000,100,10],"previous");
         // El procedimiento modifica nombre/fecha, no traslada el hito.
-        if (JSON.stringify(hito(old[0],"previous"))!==JSON.stringify(key)) throw new FieldInputError("hito","El evento conserva su hito original.");
+        if (JSON.stringify(hito(old[0],"previous"))!==JSON.stringify(key)) throw fieldInputError("hito","El evento conserva su hito original.");
         await events.updateEvent(session,key,old[1],old[2],name,date);
       }
     } else if (tab==="recursos") {
@@ -193,10 +193,10 @@ export async function saveCatalog(_previous:FormState,data:FormData):Promise<For
       if (previous==="") await spatial.createAnchor(session,key,draft);
       else {
         const old=anchorKey(previous);
-        if (JSON.stringify(old.key)!==JSON.stringify(key)) throw new FieldInputError("hito","El anclaje conserva su hito original.");
+        if (JSON.stringify(old.key)!==JSON.stringify(key)) throw fieldInputError("hito","El anclaje conserva su hito original.");
         await spatial.updateAnchor(session,key,old.point,draft);
       }
-    } else throw new FieldInputError("tab","Catálogo inválido.");
+    } else throw fieldInputError("tab","Catálogo inválido.");
     return SAVED;
   }
   return protectedAction(ADMIN,data,CATALOG_FIELDS,["categorias"],CATALOG_PATH,operation);
@@ -215,7 +215,7 @@ export async function deleteCatalog(_previous:FormState,data:FormData):Promise<F
     } else if (tab==="recursos") await spatial.deleteResource(session,numeric(key,"key",true));
     else if (tab==="anclajes") {
       const old=anchorKey(key);await spatial.deleteAnchor(session,old.key,old.point);
-    } else throw new FieldInputError("tab","Catálogo inválido.");
+    } else throw fieldInputError("tab","Catálogo inválido.");
     return DELETED;
   }
   return protectedAction(ADMIN,data,[],[],CATALOG_PATH,operation);
@@ -243,13 +243,13 @@ export async function manageIncidentAction(_previous:FormState,data:FormData):Pr
     const operation=field(data,"operation",30);
     if (operation==="verificar") {
       const decision=field(data,"decision",30);
-      if (decision!=="confirmar" && decision!=="descartar") throw new FieldInputError("decision","Decisión inválida.");
+      if (decision!=="confirmar" && decision!=="descartar") throw fieldInputError("decision","Decisión inválida.");
       let severity:string|null=null;
       if (decision==="confirmar") severity=field(data,"severity",30);
       await incidents.verifyIncident(session,id,decision==="confirmar",severity);
     } else if (operation==="prorrogar") await incidents.extendIncident(session,id,dateField(data,"date"),field(data,"reason"));
     else if (operation==="cerrar") await incidents.closeIncident(session,id);
-    else throw new FieldInputError("operation","Operación inválida.");
+    else throw fieldInputError("operation","Operación inválida.");
     return "Incidencia actualizada.";
   }
   return protectedAction(OFFICER,data,["date","reason","decision","severity"],[],INCIDENT_PATH,operation);

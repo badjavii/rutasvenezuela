@@ -11,8 +11,9 @@ import type { FormState } from "@/lib/form-state";
 import { submittedValues,submittedLists } from "@/lib/form-state";
 import { decodeKeyParts } from "@/lib/key-parts";
 
-export class FieldInputError extends Error {
-  constructor(public readonly field:string,message:string) {super(message);}
+/** @brief Crea un error de formato identificado por campo. */
+export function fieldInputError(field:string,message:string):Error & {field:string} {
+  return Object.assign(new Error(message),{field:field});
 }
 
 /** @brief Lee un campo de texto sin confiar en datos ocultos del formulario. */
@@ -20,7 +21,7 @@ export function field(data:FormData,name:string,max=10000,required=true):string 
   const value=data.get(name);
   if (value===null && !required) return "";
   if (typeof value!=="string" || value.length>max || (required && value.trim()==="")) {
-    throw new FieldInputError(name,"Campo obligatorio o formato inválido.");
+    throw fieldInputError(name,"Campo obligatorio o formato inválido.");
   }
   return value;
 }
@@ -28,7 +29,7 @@ export function field(data:FormData,name:string,max=10000,required=true):string 
 /** @brief Lee una clave compuesta con la longitud del modelo. */
 export function parts(value:string,lengths:number[],name:string):string[] {
   const result=decodeKeyParts(value,lengths);
-  if (result===null) throw new FieldInputError(name,"Identificador inválido.");
+  if (result===null) throw fieldInputError(name,"Identificador inválido.");
   return result;
 }
 
@@ -37,7 +38,7 @@ export function numeric(value:string,name:string,integer=false):number {
   const result=Number(value);
   if (!/^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/.test(value) || !Number.isFinite(result) ||
       (integer && (!Number.isInteger(result) || result<=0 || result>2147483647))) {
-    throw new FieldInputError(name,"Número inválido.");
+    throw fieldInputError(name,"Número inválido.");
   }
   return result;
 }
@@ -45,10 +46,10 @@ export function numeric(value:string,name:string,integer=false):number {
 /** @brief Recupera una lista de textos enviados, con límites de tamaño. */
 export function fields(data:FormData,name:string):string[] {
   const values=data.getAll(name);
-  if (values.length>1000) throw new FieldInputError(name,"Demasiados valores.");
+  if (values.length>1000) throw fieldInputError(name,"Demasiados valores.");
   const result:string[]=[];
   for (const value of values) {
-    if (typeof value!=="string" || value.length>2000 || value.trim()==="") throw new FieldInputError(name,"Valor inválido.");
+    if (typeof value!=="string" || value.length>2000 || value.trim()==="") throw fieldInputError(name,"Valor inválido.");
     result.push(value);
   }
   return result;
@@ -59,7 +60,7 @@ export function dateField(data:FormData,name:string,datetime=false):string {
   const value=field(data,name,30);
   let pattern=/^\d{4}-\d{2}-\d{2}$/;
   if (datetime) pattern=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
-  if (!pattern.test(value)) throw new FieldInputError(name,"Fecha inválida.");
+  if (!pattern.test(value)) throw fieldInputError(name,"Fecha inválida.");
   return value;
 }
 
@@ -84,7 +85,7 @@ export async function protectedAction(allowed:readonly ActorRole[],data:FormData
     return {status:"ok",message:message,fieldErrors:{}};
   } catch(error:unknown) {
     const values={...submittedValues(data,safeFields),...submittedLists(data,safeLists)};
-    if (error instanceof FieldInputError) return {status:"error",message:"Revisa los campos marcados.",fieldErrors:{[error.field]:error.message},values:values};
+    if (error instanceof Error && "field" in error && typeof error.field==="string") return {status:"error",message:"Revisa los campos marcados.",fieldErrors:{[error.field]:error.message},values:values};
     let message="No se pudo completar la operación.";
     if (typeof error==="object" && error!==null && "code" in error) {
       if (error.code==="42501") message="Operación no autorizada.";
