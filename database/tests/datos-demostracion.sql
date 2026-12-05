@@ -35,3 +35,25 @@ BEGIN
         RAISE EXCEPTION 'HU-02: datos iniciales de anclajes incompletos';
     END IF;
 END $$;
+
+-- Verificar los escenarios propios de defensa.
+BEGIN;
+SET LOCAL ROLE rv_owner;
+SET LOCAL search_path TO rutasvzla, pg_catalog;
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM ente_publico WHERE rif_institucional LIKE 'DEMO-J-%') <> 5
+       OR (SELECT count(*) FROM cuenta_ente_publico WHERE rif_institucional LIKE 'DEMO-J-%') <> 5
+       OR (SELECT count(*) FROM competencia WHERE rif_institucional LIKE 'DEMO-J-%') <> 8 THEN
+        RAISE EXCEPTION 'Datos de instituciones incompletos';
+    END IF;
+    IF (SELECT count(*) FROM incidencia WHERE narrativa_evento LIKE 'DEMO-J: %') <> 5
+       OR (SELECT count(DISTINCT i.estado_operativo) FROM incidencia i WHERE narrativa_evento LIKE 'DEMO-J: %') <> 5 THEN
+        RAISE EXCEPTION 'Datos de incidencias incompletos';
+    END IF;
+    IF (SELECT count(*) FROM evaluacion_experiencia WHERE codigo_resena LIKE 'DEMO-J-%') <> 5
+       OR (SELECT count(*) FROM evaluacion_experiencia WHERE codigo_resena LIKE 'DEMO-J-%' AND NOT recorrido_verificado) <> 1 THEN
+        RAISE EXCEPTION 'Datos de evaluaciones incompletos';
+    END IF;
+END $$;
+ROLLBACK;

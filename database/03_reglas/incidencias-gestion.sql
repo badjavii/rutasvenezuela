@@ -612,3 +612,58 @@ BEGIN
     PERFORM fn_verificar_incidencia(p_reporte);
 END;
 $$;
+
+-- ============================================================
+-- V09 y V12: contratos de lectura para la presentación
+-- ============================================================
+/**
+ * @brief Recupera claves públicas de hitos y tramos para reportar incidencias.
+ * @return JSONB de objetivos; no incluye cuentas, propiedad ni datos privados.
+ * @security Valida el actor generador; la competencia territorial se comprueba
+ * nuevamente en la escritura, incluso cuando se seleccionan varios tramos.
+ * @hu HU-19
+ */
+CREATE FUNCTION fn_consultar_objetivos_incidencia() RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    CASE current_setting('role',true)
+        WHEN 'rol_visitante' THEN PERFORM fn_visitante_actual();
+        WHEN 'rol_guia' THEN PERFORM 1 FROM fn_guia_actual();
+        WHEN 'rol_funcionario' THEN PERFORM fn_funcionario_actual();
+        ELSE RAISE EXCEPTION 'Rol no autorizado' USING ERRCODE='42501';
+    END CASE;
+    RETURN jsonb_build_object(
+        'hitos',(SELECT coalesce(jsonb_agg(jsonb_build_object(
+            'nombre_estado',h.nombre_estado,'nombre_municipio',h.nombre_municipio,
+            'nombre_parroquia',h.nombre_parroquia,'nombre_hito',h.nombre_hito)
+            ORDER BY h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito),'[]'::jsonb) FROM hito h),
+        'tramos',(SELECT coalesce(jsonb_agg(jsonb_build_object(
+            'nombre_estado',t.nombre_estado,'nombre_municipio',t.nombre_municipio,
+            'nombre_via',t.nombre_via,'numero_tramo',t.numero_tramo)
+            ORDER BY t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo),'[]'::jsonb) FROM tramo t)
+    );
+END;
+$$;
+
+/**
+ * @brief Recupera incidencias competentes con objetivo y plazo efectivo.
+ * @return JSONB de reportes autorizados, sin identidad del generador.
+ * @security Reutiliza fn_consultar_incidencias, que filtra por competencia.
+ * @hu HU-20, HU-36, HU-37
+ * @rr RR-90, RR-91, RR-92
+ */
+CREATE FUNCTION fn_detalle_incidencias_gestion() RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    RETURN (
+        SELECT coalesce(jsonb_agg(to_jsonb(i) || jsonb_build_object(
+            'fecha_limite',greatest(i.fecha_estimada_resolucion,(SELECT max(p.nueva_fecha) FROM prorroga p WHERE p.numero_reporte=i.numero_reporte)),
+            'hito',(SELECT to_jsonb(h)-'numero_reporte' FROM afecta_hito h WHERE h.numero_reporte=i.numero_reporte),
+            'tramos',(SELECT coalesce(jsonb_agg(to_jsonb(t)-'numero_reporte'
+                ORDER BY t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo),'[]'::jsonb)
+                FROM afecta_tramo t WHERE t.numero_reporte=i.numero_reporte)
+        ) ORDER BY i.numero_reporte),'[]'::jsonb)
+        FROM fn_consultar_incidencias() i
+    );
+END;
+$$;

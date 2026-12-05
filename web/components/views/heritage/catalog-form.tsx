@@ -32,6 +32,19 @@ interface Props {
 const INPUT = "h-9 w-full rounded-[9px] border border-line bg-surface px-2.5 text-[13.5px] outline-none focus:border-accent";
 const LABEL = "grid gap-1.5 text-[13px] font-medium text-ink-2";
 
+/** @brief Lee listas JSON de los registros reales; conserva compatibilidad con muestras antiguas. */
+function storedOptions(value:string):string[] {
+  try {
+    const parsed:unknown=JSON.parse(value);
+    if(Array.isArray(parsed)) {
+      const items:string[]=[];
+      for(const item of parsed) if(typeof item==="string")items.push(item);
+      return items;
+    }
+  } catch { /* Las muestras anteriores usan el separador vertical. */ }
+  return value.split("|").filter(Boolean);
+}
+
 function option(item: PickerOption) {
   return <option key={item.value} value={item.value}>{item.label}</option>;
 }
@@ -49,7 +62,7 @@ export function CatalogForm(props: Props) {
     const value = submittedOr(state,field.name,stored);
     const options = field.options || [];
     if (field.kind === "multiple") {
-      const selected = submittedListOr(state,field.name,stored.split("|").filter(Boolean));
+      const selected = submittedListOr(state,field.name,storedOptions(stored));
       function chosen(item: PickerOption): boolean { return selected.includes(item.value); }
       return <div key={field.name}>
         <MultiPicker name={field.name} label={field.label} initial={options.filter(chosen)} options={options} placeholder={"Agregar "+field.label.toLowerCase()} emptyText="Sin registros asociados." field={{required:field.required === true}} />
