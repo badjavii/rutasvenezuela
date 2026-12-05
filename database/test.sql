@@ -53,6 +53,7 @@
 \ir tests/rutas-recorridos-rutinas.sql
 \ir tests/reportes-afluencia-rutinas.sql
 \ir tests/promociones-experiencias.sql
+\ir tests/reportes-promociones.sql
 
 -- Prueba de datos persistentes, solo si el build los cargó.
 \if :{?load_demo_data}
@@ -65,4 +66,3 @@
 \ir tests/datos-credenciales.sql
 \endif
 \ir tests/recursos-3d-cercanos.sql
-\ir tests/reportes-promociones.sql
