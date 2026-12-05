@@ -13,7 +13,7 @@ vi.mock("../db/actor");
 
 const session: Session = { accountId: 7, role: "rol_visitante" };
 let calls: { statement: string; values: unknown[] }[] = [];
-let answers: Record<string, unknown>[][] = [];
+let answers: (Record<string, unknown>[] | Error)[] = [];
 
 function result(rows: Record<string, unknown>[]): QueryResult {
   return { command: "SELECT", rowCount: rows.length, oid: 0, fields: [], rows: rows };
@@ -21,7 +21,11 @@ function result(rows: Record<string, unknown>[]): QueryResult {
 
 async function query(statement: string, values?: unknown[]): Promise<QueryResult> {
   calls.push({ statement: statement, values: values ?? [] });
-  return result(answers.shift() ?? []);
+  const answer = answers.shift() ?? [];
+  if (answer instanceof Error) {
+    throw answer;
+  }
+  return result(answer);
 }
 
 function release(): void {}
@@ -67,16 +71,50 @@ async function history(): Promise<void> {
 }
 it("lee el historial con fechas en hora del gestor", history);
 
+const LANDMARK_ROWS = [
+  { orden: 1, nombre_estado: "Distrito Capital", nombre_municipio: "Libertador", nombre_parroquia: "Catedral", nombre_hito: "Plaza Bolívar", fecha_hora_paso: new Date(2026, 11, 5, 8, 14, 0) },
+  { orden: 3, nombre_estado: "Distrito Capital", nombre_municipio: "Libertador", nombre_parroquia: "Catedral", nombre_hito: "Catedral", fecha_hora_paso: null },
+];
+
+const DETOUR_STATEMENT = "SELECT * FROM rutasvzla.fn_desvios_ruta($1, $2, $3, $4)";
+
+function affected(road: string, segment: number, change: Record<string, unknown>): Record<string, unknown> {
+  return {
+    estado_tramo: "Distrito Capital", municipio_tramo: "Libertador", nombre_via: road, numero_tramo: segment,
+    incidencias_activas: 1, incidencias_preliminares: 0, aviso: "desvío", modo: "a pie", incidencias: [], conectados: [],
+    ...change,
+  };
+}
+
+const URDANETA_INCIDENTS = [
+  { numero: 398, severidad: "crítico", estado: "activa", narrativa: "Hundimiento de calzada." },
+  { numero: 415, severidad: "bajo", estado: "preliminar", narrativa: "Semáforo dañado." },
+];
+
+const URDANETA_CONNECTED = [
+  { estado: "Distrito Capital", municipio: "Libertador", via: "Av. Sur 4", tramo: 2, via_cerrada: false, permite_modo: true, incidencia: { numero: 377, narrativa: "Alumbrado caído." } },
+  { estado: "Distrito Capital", municipio: "Libertador", via: "Av. Urdaneta", tramo: 2, via_cerrada: false, permite_modo: true, incidencia: null },
+  { estado: "Distrito Capital", municipio: "Libertador", via: "Viaducto", tramo: 1, via_cerrada: true, permite_modo: false, incidencia: null },
+];
+
+const DETOUR_ROWS = [
+  affected("Av. Universidad", 4, { incidencias_activas: 0, incidencias_preliminares: 1, aviso: "informativo",
+    incidencias: [{ numero: 415, severidad: "bajo", estado: "preliminar", narrativa: "Semáforo dañado." }] }),
+  affected("Av. Urdaneta", 3, { incidencias: URDANETA_INCIDENTS, conectados: URDANETA_CONNECTED, via_desvio: "Av. Urdaneta", tramo_desvio: 2 }),
+];
+
 async function active(): Promise<void> {
   answers = [ROWS];
   const trips = await loadMyTrips(session);
   calls = [];
-  answers = [[
-    { orden: 1, nombre_estado: "Distrito Capital", nombre_municipio: "Libertador", nombre_parroquia: "Catedral", nombre_hito: "Plaza Bolívar", fecha_hora_paso: new Date(2026, 11, 5, 8, 14, 0) },
-    { orden: 3, nombre_estado: "Distrito Capital", nombre_municipio: "Libertador", nombre_parroquia: "Catedral", nombre_hito: "Catedral", fecha_hora_paso: null },
-  ]];
-  const found = await loadActiveTrips(session, trips);
-  expect(calls).toEqual([{ statement: "SELECT * FROM rutasvzla.fn_consultar_mi_recorrido($1)", values: [12] }]);
+  answers = [LANDMARK_ROWS, [], DETOUR_ROWS, []];
+  const found = await loadActiveTrips(session, trips, "a pie");
+  expect(calls).toEqual([
+    { statement: "SELECT * FROM rutasvzla.fn_consultar_mi_recorrido($1)", values: [12] },
+    { statement: "SAVEPOINT desvio", values: [] },
+    { statement: DETOUR_STATEMENT, values: ["Distrito Capital", "Libertador", "Ruta Fundacional", "a pie"] },
+    { statement: "RELEASE SAVEPOINT desvio", values: [] },
+  ]);
   expect(found).toHaveLength(1);
   expect(found[0].previousTripDate).toBe("2026-10-18");
   expect(found[0].elapsedSeconds).toBe(3984);
@@ -84,11 +122,50 @@ async function active(): Promise<void> {
     { key: { state: "Distrito Capital", municipality: "Libertador", parish: "Catedral", name: "Plaza Bolívar" }, order: 1, name: "Plaza Bolívar", passedAt: "2026-12-05 08:14:00" },
     { key: { state: "Distrito Capital", municipality: "Libertador", parish: "Catedral", name: "Catedral" }, order: 3, name: "Catedral", passedAt: null },
   ]);
+  expect(found[0].detours).toEqual([
+    {
+      incident: { number: 415, severity: "bajo", status: "preliminar", narrative: "Semáforo dañado.", road: "Av. Universidad", segment: 4 },
+      mode: "a pie", modeFromRoute: false, options: [],
+    },
+    {
+      incident: { number: 398, severity: "crítico", status: "activa", narrative: "Hundimiento de calzada.", road: "Av. Urdaneta", segment: 3 },
+      mode: "a pie",
+      modeFromRoute: false,
+      options: [
+        { road: "Av. Sur 4", segment: 2, activeIncident: { number: 377, narrative: "Alumbrado caído." }, allowsMode: true, roadClosed: false },
+        { road: "Av. Urdaneta", segment: 2, activeIncident: null, allowsMode: true, roadClosed: false },
+        { road: "Viaducto", segment: 1, activeIncident: null, allowsMode: false, roadClosed: true },
+      ],
+    },
+  ]);
 }
-it("arma los recorridos en curso con sus hitos y el recorrido anterior de la ruta", active);
+it("arma los recorridos en curso con sus hitos, el recorrido anterior y los desvíos de la ruta", active);
+
+async function dynamicRoute(): Promise<void> {
+  answers = [[trip(20, "Paseo", { tipo_ruta: "dinámica" })]];
+  const trips = await loadMyTrips(session);
+  calls = [];
+  answers = [[], [], [affected("Calle R", 2, { modo: "bicicleta", incidencias: [URDANETA_INCIDENTS[0]] })], []];
+  const found = await loadActiveTrips(session, trips, "a pie");
+  expect(calls[2]).toEqual({ statement: DETOUR_STATEMENT, values: ["Distrito Capital", "Libertador", "Paseo", null] });
+  expect(found[0].detours[0].mode).toBe("bicicleta");
+  expect(found[0].detours[0].modeFromRoute).toBe(true);
+}
+it("en una ruta dinámica el desvío usa la preferencia de la ruta", dynamicRoute);
+
+async function hiddenRoute(): Promise<void> {
+  answers = [[trip(21, "Ajena", { tipo_ruta: "dinámica" })]];
+  const trips = await loadMyTrips(session);
+  calls = [];
+  answers = [[], [], Object.assign(new Error("no visible"), { code: "P0002" }), []];
+  const found = await loadActiveTrips(session, trips, "a pie");
+  expect(calls[3]).toEqual({ statement: "ROLLBACK TO SAVEPOINT desvio", values: [] });
+  expect(found[0].detours).toEqual([]);
+}
+it("sin desvíos si la ruta dejó de ser visible después de iniciar el recorrido", hiddenRoute);
 
 async function noneActive(): Promise<void> {
-  expect(await loadActiveTrips(session, [])).toEqual([]);
+  expect(await loadActiveTrips(session, [], "a pie")).toEqual([]);
   expect(calls).toEqual([]);
 }
 it("no consulta hitos si no hay recorridos en curso", noneActive);

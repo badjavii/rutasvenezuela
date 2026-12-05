@@ -30,7 +30,7 @@ export interface ActiveTrip {
   elapsedSeconds: number;
   landmarks: TripLandmark[];
   previousTripDate: string | null;
-  detour: TripDetour | null;
+  detours: TripDetour[];
 }
 
 export interface ActiveTripsProps {
@@ -84,10 +84,14 @@ export function ActiveTripsView(props: ActiveTripsProps) {
   if (props.keep !== undefined) {
     keep = props.keep;
   }
+  function renderDetour(detour: TripDetour) {
+    const key = detour.incident.number + " " + detour.incident.road + " " + detour.incident.segment;
+    return <DetourCard key={key} detour={detour} modeAction={props.basePath} keep={keep} />;
+  }
   function renderTrip(trip: ActiveTrip) {
     return (
       <div key={trip.id} className="grid gap-4">
-        {trip.detour !== null && <DetourCard detour={trip.detour} modeAction={props.basePath} keep={keep} />}
+        {trip.detours.map(renderDetour)}
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <TripProgress
             id={trip.id}
