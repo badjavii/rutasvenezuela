@@ -33,11 +33,12 @@ async function execute<Result>(received: Session, operation: ActorOperation<Resu
   return operation(client);
 }
 
-beforeEach(function reset() {
+function reset(): void {
   calls = [];
   answers = [];
   vi.mocked(withActor).mockImplementation(execute);
-});
+}
+beforeEach(reset);
 
 function filters(change: Partial<ExploreFilters>): ExploreFilters {
   return { category: "Museo", scope: "municipio", state: "Distrito Capital", municipality: "Libertador", order: "calificacion", ready: true, ...change };
@@ -51,7 +52,7 @@ function row(name: string, change: Record<string, unknown>): Record<string, unkn
   };
 }
 
-it("agrupa los municipios de cada estado para los filtros", async function catalog() {
+async function catalog(): Promise<void> {
   answers = [
     [{ denominacion: "Museo" }, { denominacion: "Naturaleza" }],
     [
@@ -67,27 +68,33 @@ it("agrupa los municipios de cada estado para los filtros", async function catal
       { state: "Miranda", municipalities: ["Baruta", "Sucre"] },
     ],
   });
-  expect(calls.map((call) => call.statement)).toEqual([
+  function statementOf(call: { statement: string }): string {
+    return call.statement;
+  }
+  expect(calls.map(statementOf)).toEqual([
     "SELECT * FROM rutasvzla.fn_categorias_explorar()",
     "SELECT * FROM rutasvzla.fn_territorios_explorar()",
   ]);
-});
+}
+it("agrupa los municipios de cada estado para los filtros", catalog);
 
-it("no consulta el gestor mientras el filtro está incompleto", async function incomplete() {
+async function incomplete(): Promise<void> {
   expect(await exploreRoutes(session, filters({ ready: false }))).toEqual([]);
   expect(calls).toEqual([]);
-});
+}
+it("no consulta el gestor mientras el filtro está incompleto", incomplete);
 
-it("filtra por municipio o por todo el estado", async function scope() {
+async function scope(): Promise<void> {
   await exploreRoutes(session, filters({}));
   await exploreRoutes(session, filters({ scope: "estado", municipality: "" }));
   expect(calls).toEqual([
     { statement: "SELECT * FROM rutasvzla.fn_listar_rutas($1, $2, $3)", values: ["Museo", "Distrito Capital", "Libertador"] },
     { statement: "SELECT * FROM rutasvzla.fn_listar_rutas($1, $2, $3)", values: ["Museo", "Distrito Capital", null] },
   ]);
-});
+}
+it("filtra por municipio o por todo el estado", scope);
 
-it("convierte cada fila en un resultado de V02", async function mapping() {
+async function mapping(): Promise<void> {
   answers = [[row("Paseo", { tipo_ruta: "dinámica", calificacion_promedio: "4.5", evaluaciones: 2, creador: "Ana Rojas", duracion_estimada: null, nivel_dificultad: null })]];
   expect(await exploreRoutes(session, filters({}))).toEqual([{
     key: { state: "Distrito Capital", municipality: "Libertador", name: "Paseo" },
@@ -101,9 +108,10 @@ it("convierte cada fila en un resultado de V02", async function mapping() {
     evaluations: 2,
     creator: "Ana Rojas",
   }]);
-});
+}
+it("convierte cada fila en un resultado de V02", mapping);
 
-it("ordena por calificación, duración o dificultad, con los datos vacíos al final", async function ordering() {
+async function ordering(): Promise<void> {
   const rows = [
     row("A", { calificacion_promedio: null, duracion_estimada: 60, nivel_dificultad: "alta" }),
     row("B", { calificacion_promedio: "4.0", duracion_estimada: null, nivel_dificultad: "baja" }),
@@ -113,9 +121,14 @@ it("ordena por calificación, duración o dificultad, con los datos vacíos al f
   async function names(order: ExploreFilters["order"]): Promise<string[]> {
     answers = [rows];
     const found = await exploreRoutes(session, filters({ order: order }));
-    return found.map((item) => item.key.name);
+    const list: string[] = [];
+    for (const item of found) {
+      list.push(item.key.name);
+    }
+    return list;
   }
   expect(await names("calificacion")).toEqual(["C", "B", "D", "A"]);
   expect(await names("duracion")).toEqual(["D", "A", "C", "B"]);
   expect(await names("dificultad")).toEqual(["B", "D", "A", "C"]);
-});
+}
+it("ordena por calificación, duración o dificultad, con los datos vacíos al final", ordering);
