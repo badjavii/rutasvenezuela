@@ -213,3 +213,8 @@ En la copia local integrada con V01 y Promociones se probaron las valoraciones p
 ## 05/12/2026: V02 Explorar rutas conectada
 
 `/explorar` usa `fn_listar_rutas` con la sesión del visitante. La rutina devuelve ahora el origen, los hitos de la categoría, la calificación promedio y el autor de cada ruta, como pide la vista aprobada; `fn_categorias_explorar` y `fn_territorios_explorar` dan las opciones de filtro al visitante. Sebastián aprobó las dos decisiones el 05/12/2026 (sección 8 de rutas-gestion). La página no se puede ver hasta que `getVerifiedSession` tenga el inicio de sesión.
+
+## 05/12/2026: inicio de sesión (HU-08, V01)
+
+Por decisión del equipo, Sebastián implementó HU-08 y la sesión web. El tipo de identificador de V01 indica la relación CUENTA en la que se busca. El rol sale de la cuenta, y cualquier fallo da el mismo error. Cada inicio de sesión crea una fila en `sesion_web`, una tabla técnica que no es del modelo académico: dura 30 minutos y se cierra por dispositivo. La cookie va firmada con HMAC usando `RV_SESSION_SECRET`, la variable que ya genera `scripts/defense.py`. Verificado de punta a punta contra el servidor: rechazo genérico, entrada, vista de otro rol, cookie alterada, cierre de A con B todavía abierta, y token copiado de A rechazado. `database/demo-acceso.sql` fija, al ejecutarse, la contraseña de las cuentas DEMO. No hay administrador de demostración. Sebastián aprobó las decisiones el 05/12/2026 (sección 8 de actores-identidades). Al integrar #60 y #61, el flujo de `server/db/authentication.ts` pasa al pool de `app_rv_auth`.
+

@@ -13,6 +13,8 @@ import type { ActorRole,Session } from "./db/session";
 export async function requireViewSession(roles:readonly ActorRole[]):Promise<Session> {
   await connection();
   const session=await getVerifiedSession();
-  if (session===null || !roles.includes(session.role)) redirect("/sin-permiso");
+  // Sin sesión se pide entrar; con otro rol, la vista no le corresponde.
+  if (session===null) redirect("/entrar");
+  if (!roles.includes(session.role)) redirect("/sin-permiso");
   return session;
 }
