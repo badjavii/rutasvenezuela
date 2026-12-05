@@ -90,6 +90,8 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
 END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 DO $$

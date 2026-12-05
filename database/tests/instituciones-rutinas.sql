@@ -21,8 +21,8 @@ SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 RESET ROLE;
 -- Preparar el contexto de permisos de prueba: app_rv.
-SET SESSION AUTHORIZATION app_rv;
 -- Preparar el contexto de permisos de prueba: rol_administrador.
+SET SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 DO $$
@@ -102,8 +102,8 @@ SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 RESET ROLE;
 -- Preparar el contexto de permisos de prueba: app_rv.
-SET SESSION AUTHORIZATION app_rv;
 -- Preparar el contexto de permisos de prueba: rol_administrador.
+SET SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 DO $$
@@ -121,6 +121,8 @@ BEGIN
     END IF;
 END $$;
 -- Preparar el contexto de permisos de prueba: rol_visitante.
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_visitante;
 DO $$
 BEGIN
