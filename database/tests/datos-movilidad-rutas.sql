@@ -154,6 +154,18 @@ BEGIN
         WHERE fn_distancia_m(g.latitud, g.longitud, g.elevacion, u.latitud, u.longitud, u.elevacion) <= 500) < 3 THEN
         RAISE EXCEPTION 'Datos: faltan comercios de las tres tipologías cerca de una ruta';
     END IF;
+
+    -- V01: cada tipo de identificador tiene al menos una cuenta de demostración, para
+    -- entrar con demo-acceso.sql a las vistas de todos los roles, también las del
+    -- administrador (V13 a V18).
+    IF NOT EXISTS (SELECT 1 FROM cuenta_visitante WHERE cedula_pasaporte LIKE 'DEMO-%')
+       OR NOT EXISTS (SELECT 1 FROM cuenta_guia WHERE rtn LIKE 'RTN-DEMO-%')
+       OR NOT EXISTS (SELECT 1 FROM cuenta_comercio WHERE rif_juridico LIKE 'J-DEMO-%')
+       OR NOT EXISTS (SELECT 1 FROM cuenta_ente_publico WHERE rif_institucional LIKE 'DEMO-%')
+       OR NOT EXISTS (SELECT 1 FROM cuenta_funcionario WHERE cedula_funcionario LIKE 'DEMO-%')
+       OR NOT EXISTS (SELECT 1 FROM cuenta_administrador WHERE cedula_admin LIKE 'DEMO-%') THEN
+        RAISE EXCEPTION 'Datos: falta una cuenta de demostración de algún tipo de identificador';
+    END IF;
 END $$;
 ROLLBACK;
 \echo 'OK: datos de demostración de movilidad, rutas, recorridos, guías y servicios'
