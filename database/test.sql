@@ -50,3 +50,4 @@
 \if :load_demo_data
 \ir tests/datos-demostracion.sql
 \endif
+\ir tests/recursos-3d-cercanos.sql

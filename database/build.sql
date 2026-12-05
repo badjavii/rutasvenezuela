@@ -105,6 +105,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \if :load_demo_data
 \ir 05_datos/territorio-catalogo.sql
 \ir 05_datos/patrimonio-hitos.sql
+\ir 05_datos/patrimonio-anclajes-3d.sql
 \ir 05_datos/patrimonio-eventos.sql
 \endif
 

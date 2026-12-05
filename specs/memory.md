@@ -143,3 +143,7 @@ Javier aprueba guía transversal inspirada en Doxygen/JSDoc, incorporada a SDD, 
 ## 04/12/2026: integración y presentación de patrimonio
 
 #49, #50 (incluye #46), #44 y #45 integrados en develop. #51 incorpora la guía de comentarios y una primera revisión transversal: 92 SQL y 26 TS/TSX del código integrado, diff de comentarios/espacios; no se considera revisado todo el TypeScript histórico ni código de ramas abiertas. #52: 28 repositorios adicionales, GREEN Web 47445646336 y SQL 47445646444, Docs 47445646617, Docker 47445646424. #53: muestras V03, VA-4 de V04, V09, V12, V14, V15 y V19, GREEN Web 47446809665, SQL 47446809828, Docs 47446809672, Docker 47446809774. Se mantienen como muestras sin sesión/persistencia y no se acredita aceptación visual/funcional. Pendientes V05/HU-02, integración HU-22 en V06, sesión real, RLS, paginación y pruebas adicionales. #41/#43/#47 requieren resolver conflictos de integración; #48 bloqueado.
+
+## 04/12/2026: datos iniciales y HU-02
+
+#52, #53 y #41 fusionados a develop. #41 resolvió conflictos de build/test preservando las pruebas existentes; cuatro verificaciones satisfactorias. #54 desarrolla HU-02 por Haversine horizontal provisional y V05 con cámara y malla local; SQL GREEN 47448982714. No se presume elevación del suelo, ni sesión real, ni seguimiento espacial. Mantener esos pendientes explícitos.

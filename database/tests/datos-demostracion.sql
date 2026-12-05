@@ -26,3 +26,12 @@ BEGIN
 END $$;
 ROLLBACK;
 \echo 'OK: datos de demostración'
+
+-- Verificar asociaciones del recurso de demostración sin alterar los fixtures.
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM rutasvzla.proyecta WHERE id_recurso=900001) <> 3
+       OR NOT EXISTS (SELECT 1 FROM rutasvzla.recurso_3d WHERE id_recurso=900001 AND ruta_almacenamiento='/models/demo.gltf') THEN
+        RAISE EXCEPTION 'HU-02: datos iniciales de anclajes incompletos';
+    END IF;
+END $$;

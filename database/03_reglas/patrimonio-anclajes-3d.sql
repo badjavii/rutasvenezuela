@@ -343,3 +343,102 @@ BEGIN
     DELETE FROM punto_geoespacial WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo) = (p_estado, p_municipio, p_parroquia, p_hito, p_latitud, p_longitud, p_altitud);
 END;
 $$;
+
+-- ============================================================
+-- HU-02: recursos 3D cercanos
+-- ============================================================
+
+/**
+ * @brief Calcula la distancia horizontal de círculo máximo entre dos coordenadas.
+ * @param[in] p_latitud_origen Latitud del visitante en grados.
+ * @param[in] p_longitud_origen Longitud del visitante en grados.
+ * @param[in] p_latitud_destino Latitud del anclaje en grados.
+ * @param[in] p_longitud_destino Longitud del anclaje en grados.
+ * @return Distancia en metros, utilizando un radio terrestre medio de 6371000 m.
+ * @pre Coordenadas geográficas válidas y finitas.
+ * @note Haversine; el acotamiento evita errores numéricos en puntos antipodales.
+ * @hu HU-02
+ */
+CREATE FUNCTION fn_distancia_horizontal_m(
+    p_latitud_origen NUMERIC, p_longitud_origen NUMERIC,
+    p_latitud_destino NUMERIC, p_longitud_destino NUMERIC
+) RETURNS DOUBLE PRECISION
+LANGUAGE plpgsql IMMUTABLE STRICT SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    v_latitud_origen DOUBLE PRECISION := radians(p_latitud_origen::double precision);
+    v_latitud_destino DOUBLE PRECISION := radians(p_latitud_destino::double precision);
+    v_delta_latitud DOUBLE PRECISION := v_latitud_destino - v_latitud_origen;
+    v_delta_longitud DOUBLE PRECISION := radians((p_longitud_destino - p_longitud_origen)::double precision);
+    v_haversine DOUBLE PRECISION;
+BEGIN
+    -- Calcular la separación angular sobre una esfera.
+    v_haversine := power(sin(v_delta_latitud / 2), 2)
+        + cos(v_latitud_origen) * cos(v_latitud_destino) * power(sin(v_delta_longitud / 2), 2);
+
+    -- Convertir a metros sin perder estabilidad por redondeo.
+    RETURN 2 * 6371000 * asin(sqrt(greatest(0::double precision, least(1::double precision, v_haversine))));
+END;
+$$;
+
+/**
+ * @brief Recupera anclajes dentro de su propio radio de activación.
+ * @param[in] p_latitud Latitud de origen en grados.
+ * @param[in] p_longitud Longitud de origen en grados.
+ * @param[in] p_elevacion Elevación absoluta del origen, en metros.
+ * @return Colección JSONB ordenada por distancia, con punto, recurso y enlaces.
+ * @throws 22023 si la posición es nula, no finita o fuera de rango.
+ * @throws 42501 si la cuenta no corresponde a un visitante.
+ * @security Solo rol_visitante; fn_visitante_actual valida identidad real.
+ * @note Referencia vertical pendiente: no se resta elevación absoluta de altitud
+ * relativa al suelo. El radio se interpreta provisionalmente en el plano horizontal.
+ * @hu HU-02
+ * @rr RR-3, RR-15, RR-78, RR-80, RR-81
+ */
+CREATE FUNCTION fn_recursos_3d_cercanos(
+    p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    -- Verificar la identidad transaccional antes de consultar el catálogo.
+    PERFORM fn_visitante_actual();
+
+    -- Validar las coordenadas; NUMERIC admite NaN e infinitos.
+    IF p_latitud IS NULL OR p_longitud IS NULL OR p_elevacion IS NULL
+        OR p_latitud NOT BETWEEN -90 AND 90
+        OR p_longitud NOT BETWEEN -180 AND 180
+        OR p_elevacion::text IN ('NaN','Infinity','-Infinity') THEN
+        RAISE EXCEPTION 'Posición de origen inválida' USING ERRCODE = '22023';
+    END IF;
+
+    -- Calcular la distancia al punto, no a la ubicación del hito.
+    -- Evaluar cada radio individual antes de reunir sus recursos e hipervínculos.
+    RETURN (
+        WITH distancias AS (
+            SELECT p.*, fn_distancia_horizontal_m(p_latitud,p_longitud,p.latitud,p.longitud) AS distancia_m
+            FROM punto_geoespacial p
+        ),
+        cercanos AS (
+            SELECT d.* FROM distancias d
+            WHERE d.distancia_m <= d.radio_activacion::double precision
+        )
+        SELECT coalesce(jsonb_agg(
+            to_jsonb(p) || jsonb_build_object(
+                'recurso', to_jsonb(r),
+                'hipervinculos', (
+                    SELECT coalesce(jsonb_agg(h.hipervinculo ORDER BY h.hipervinculo),'[]'::jsonb)
+                    FROM punto_hipervinculo h
+                    WHERE (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito,
+                        h.latitud,h.longitud,h.altitud_respecto_suelo)
+                        = (p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito,
+                        p.latitud,p.longitud,p.altitud_respecto_suelo)
+                )
+            ) ORDER BY p.distancia_m,p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,
+                p.nombre_hito,p.latitud,p.longitud,p.altitud_respecto_suelo
+        ),'[]'::jsonb)
+        FROM cercanos p
+        JOIN proyecta a USING (nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito,
+            latitud,longitud,altitud_respecto_suelo)
+        JOIN recurso_3d r USING (id_recurso)
+    );
+END;
+$$;
