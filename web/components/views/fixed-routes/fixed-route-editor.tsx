@@ -9,6 +9,7 @@ import type { PickerOption } from "@/components/forms/multi-picker";
 import { SequenceEditor } from "@/components/forms/sequence-editor";
 import type { SequenceItem } from "@/components/forms/sequence-editor";
 import { buttonClass } from "@/components/ui/button";
+import { sentenceCase } from "@/lib/catalog-values";
 import { classNames } from "@/lib/class-names";
 import { splitDuration } from "@/lib/duration";
 import { INITIAL_FORM_STATE, fieldError, submittedOr } from "@/lib/form-state";
@@ -78,7 +79,7 @@ export function FixedRouteEditor(props: FixedRouteEditorProps) {
   function renderDifficulty(value: string) {
     return (
       <option key={value} value={value}>
-        {value}
+        {sentenceCase(value)}
       </option>
     );
   }
