@@ -171,3 +171,7 @@ Javier acuerda rol derivado por el gestor sin selección de privilegios, sesión
 ## 05/12/2026: actualización del estado de autenticación
 
 Las cinco funciones de identidad restantes ya se integraron en #46. El #57 incluye getVerifiedSession() que deniega todas las solicitudes mientras no se conecte el proveedor real. #43 registra los acuerdos sin crear sesión ni modificar relaciones. La resolución de identificadores y almacenamiento de revocación siguen pendientes. Esta rama incorpora el árbol combinado del #58 para preservar su integración de datos; no fusionar #43 antes de #58.
+
+## 05/12/2026: servicios y transbordos (HU-04 y HU-05)
+
+Sebastián agregó dos consultas de visitante en `03_reglas/movilidad-servicios-y-transbordos.sql`, con sus permisos en `04_seguridad/movilidad-servicios-y-transbordos.sql`: los comercios de una tipología a 500 m o menos de la ruta, con distancia y tiempo según el modo, y las paradas de la ruta con las incidencias de su tramo y de los conectados. La distancia es haversine con elevación, sin tipos espaciales. La prueba encontró que, con el modo informado, la consulta se saltaba la visibilidad de la ruta; ahora se comprueba siempre. Las decisiones nuevas están en la sección 8 de la spec, pendientes de aprobación en el PR. Siguen VA-1/VA-2 y RP-3.
