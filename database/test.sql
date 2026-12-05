@@ -30,6 +30,7 @@
 \ir tests/territorio-patrimonio-regresiones.sql
 \ir tests/actores-identidades.sql
 \ir tests/actores-comercios.sql
+\ir tests/evaluaciones-consulta.sql
 \ir tests/incidencias-gestion.sql
 \ir tests/reglas-seguridad.sql
 \ir tests/identidad-transaccional.sql
