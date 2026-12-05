@@ -26,6 +26,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 ## T-03. Capa de presentación
 
 - [x] Conectar V02 (Explorar rutas) en `/explorar` con los datos del gestor (`c572541`).
+- [x] Conectar la cabecera y la secuencia de V04 (Detalle de ruta) en `/rutas/estado/municipio/nombre` con `fn_detalle_ruta`.
 - [ ] Construir V02 (Explorar rutas), V17 (Rutas), V07 (Mis rutas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
 
 ## T-04. Integración y regresión

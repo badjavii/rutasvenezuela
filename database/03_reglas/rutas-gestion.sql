@@ -872,6 +872,71 @@ END;
 $$;
 
 -- ------------------------------------------
+-- V04: cabecera y secuencia del detalle de ruta. Junta lo que la ficha muestra antes de
+-- las pestañas: los datos de la ruta, las categorías de sus hitos, la calificación, los
+-- guías adscritos de la ruta fija (HU-28, criterio 4) y los pasos con su distancia desde
+-- el paso anterior (la misma de HU-04, criterio 4). Usa la regla única de visibilidad:
+-- una ruta ajena responde como una ruta que no existe (sección 8 del spec).
+-- ------------------------------------------------------------
+/**
+ * @brief Devuelve la cabecera y la secuencia de una ruta para el detalle de V04.
+ * @param[in] p_estado Estado de la ruta.
+ * @param[in] p_municipio Municipio de la ruta.
+ * @param[in] p_ruta Nombre de la ruta.
+ * @return Resultado de tipo TABLE (tipo_ruta TEXT, duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR, categorias VARCHAR[], calificacion_promedio NUMERIC, evaluaciones INTEGER, guias VARCHAR[], pasos JSONB).
+ * @throws P0002: la ruta no existe o el visitante no la puede consultar.
+ * @security Resuelve la identidad mediante fn_visitante_actual.
+ */
+CREATE FUNCTION fn_detalle_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR)
+RETURNS TABLE (tipo_ruta TEXT, duracion_estimada INTEGER, mejor_horario_inicio TIME,
+               nivel_dificultad VARCHAR, categorias VARCHAR[], calificacion_promedio NUMERIC,
+               evaluaciones INTEGER, guias VARCHAR[], pasos JSONB)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+DECLARE
+    v_visitante visitante.cedula_pasaporte%TYPE;
+BEGIN
+    -- Comprobar la identidad del actor y que pueda consultar la ruta.
+    v_visitante := fn_visitante_actual();
+    PERFORM fn_ruta_visible(p_estado, p_municipio, p_ruta, v_visitante, NULL, NULL);
+    RETURN QUERY
+        SELECT CASE WHEN f.nombre_ruta IS NOT NULL THEN 'fija' ELSE 'dinámica' END,
+               r.duracion_estimada, r.mejor_horario_inicio, r.nivel_dificultad,
+               ARRAY(SELECT DISTINCT k.denominacion
+                     FROM conforma c
+                     JOIN clasifica k ON k.nombre_estado = c.estado_hito AND k.nombre_municipio = c.municipio_hito
+                                     AND k.nombre_parroquia = c.parroquia_hito AND k.nombre_hito = c.nombre_hito
+                     WHERE c.estado_ruta = p_estado AND c.municipio_ruta = p_municipio AND c.nombre_ruta = p_ruta
+                     ORDER BY k.denominacion),
+               (SELECT round(avg(e.calificacion), 1)
+                FROM evalua_ruta o JOIN evaluacion_experiencia e ON e.codigo_resena = o.codigo_resena
+                WHERE o.nombre_estado = p_estado AND o.nombre_municipio = p_municipio AND o.nombre_ruta = p_ruta),
+               (SELECT count(*)::INTEGER FROM evalua_ruta o
+                WHERE o.nombre_estado = p_estado AND o.nombre_municipio = p_municipio AND o.nombre_ruta = p_ruta),
+               ARRAY(SELECT s.rtn FROM sirve s
+                     WHERE s.nombre_estado = p_estado AND s.nombre_municipio = p_municipio AND s.nombre_ruta = p_ruta
+                     ORDER BY s.rtn),
+               (SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                           'orden', x.orden, 'tipo', x.tipo, 'nombre', x.nombre, 'modalidad', x.modalidad,
+                           'latitud', x.latitud::DOUBLE PRECISION, 'longitud', x.longitud::DOUBLE PRECISION,
+                           'distancia_m', x.distancia_m) ORDER BY x.orden), '[]'::jsonb)
+                FROM (SELECT pr.orden, pr.tipo, pr.nombre, pt.modalidad, pr.latitud, pr.longitud,
+                             round(pr.acumulado_m - lag(pr.acumulado_m) OVER (ORDER BY pr.orden)) AS distancia_m
+                      FROM fn_puntos_ruta(p_estado, p_municipio, p_ruta) pr
+                      LEFT JOIN usa u ON pr.tipo = 'parada' AND u.nombre_estado = p_estado
+                                     AND u.nombre_municipio = p_municipio AND u.nombre_ruta = p_ruta
+                                     AND u.orden = pr.orden
+                      LEFT JOIN parada_transporte pt ON pt.codigo_terminal = u.codigo_terminal) x)
+        FROM ruta_turistica r
+        LEFT JOIN ruta_fija f ON f.nombre_estado = r.nombre_estado AND f.nombre_municipio = r.nombre_municipio
+                             AND f.nombre_ruta = r.nombre_ruta
+        WHERE r.nombre_estado = p_estado AND r.nombre_municipio = p_municipio AND r.nombre_ruta = p_ruta;
+END;
+$$;
+
+-- ------------------------------------------
 -- HU-25.1: hitos en orden, transporte y visibilidad (criterios 1 y 3); duración,
 -- horario y dificultad pueden quedar en blanco (criterio 5). La ruta queda a nombre
 -- del visitante de la sesión (RR-22, RR-36). Solo lleva hitos (criterio 1).
