@@ -205,18 +205,20 @@ $$;
 
 -- ------------------------------------------
 -- HU-15.2: las vías de un municipio con su estado (criterio 1), su tipo, sus modos y
--- el terreno (criterio 2), y cuántos tramos tienen.
+-- el terreno (criterio 2), y cuántos tramos tienen. Para V16 devuelve además su estado
+-- y municipio y cuántas paradas tiene; sin estado ni municipio, lista todas las vías.
 -- ------------------------------------------------------------
 /**
  * @brief Ejecuta la operación consultar vias según el contrato de la capacidad.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @return Resultado de tipo TABLE (nombre_via VARCHAR, tipo_via VARCHAR, condicion_terreno VARCHAR, estado_via VARCHAR, modos VARCHAR[], tramos INTEGER).
+ * @param[in] p_nombre_estado Estado de las vías, o NULL para todos.
+ * @param[in] p_nombre_municipio Municipio de las vías, o NULL para todos.
+ * @return Resultado de tipo TABLE (nombre_via VARCHAR, tipo_via VARCHAR, condicion_terreno VARCHAR, estado_via VARCHAR, modos VARCHAR[], tramos INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, paradas INTEGER).
  * @security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_vias(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR)
 RETURNS TABLE (nombre_via VARCHAR, tipo_via VARCHAR, condicion_terreno VARCHAR, estado_via VARCHAR,
-               modos VARCHAR[], tramos INTEGER)
+               modos VARCHAR[], tramos INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR,
+               paradas INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -232,10 +234,15 @@ BEGIN
                      ORDER BY m.modo),
                (SELECT count(*)::INTEGER FROM tramo t
                 WHERE t.nombre_estado = v.nombre_estado AND t.nombre_municipio = v.nombre_municipio
-                  AND t.nombre_via = v.nombre_via)
+                  AND t.nombre_via = v.nombre_via),
+               v.nombre_estado, v.nombre_municipio,
+               (SELECT count(*)::INTEGER FROM esta_en e
+                WHERE e.nombre_estado = v.nombre_estado AND e.nombre_municipio = v.nombre_municipio
+                  AND e.nombre_via = v.nombre_via)
         FROM via v
-        WHERE v.nombre_estado = p_nombre_estado AND v.nombre_municipio = p_nombre_municipio
-        ORDER BY v.nombre_via;
+        WHERE (p_nombre_estado IS NULL OR v.nombre_estado = p_nombre_estado)
+          AND (p_nombre_municipio IS NULL OR v.nombre_municipio = p_nombre_municipio)
+        ORDER BY v.nombre_estado, v.nombre_municipio, v.nombre_via;
 END;
 $$;
 

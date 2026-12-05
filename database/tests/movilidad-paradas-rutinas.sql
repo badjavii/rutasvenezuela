@@ -71,6 +71,10 @@ BEGIN
                              ARRAY[]::VARCHAR[], 10.500000, -66.900000, 900.00,
                              'Test RP', 'Municipio A', 'Avenida Parada', 2,
                              ARRAY['lunes'], ARRAY['05:30']::TIME[], ARRAY['23:00']::TIME[]);
+    -- V16 cuenta las paradas de cada vía.
+    IF (SELECT paradas FROM fn_consultar_vias('Test RP', 'Municipio A') WHERE nombre_via = 'Avenida Parada') <> 2 THEN
+        RAISE EXCEPTION 'V16 no cuenta las paradas de la vía';
+    END IF;
 
     -- HU-16.2, criterio 1: las paradas de una vía con su estado.
     IF (SELECT array_agg(codigo_terminal || '/' || estado_parada || '/' || numero_tramo ORDER BY codigo_terminal)
