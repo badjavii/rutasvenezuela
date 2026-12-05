@@ -209,3 +209,7 @@ Sebastián completó los datos de demostración de sus capacidades. Siguió el p
 En la copia local integrada con V01 y Promociones se probaron las valoraciones por recorrido, el estado vacío y la navegación entre páginas. La rama de HU-06 requiere el catálogo de rutas de Promociones y la sesión de V01 para completar su integración con develop.
 
 05/12/2026, cambios de Sebastián Armas, aprobados por él ese día, para integrarla sin esperar Promociones ni V01: la consulta comprueba la visibilidad con `fn_ruta_visible` (la misma regla de las consultas de V04); la prueba usa la nueva base `tests/fixtures/rutas-valoraciones-base.sql`; la página quedó en `/rutas/[estado]/[municipio]/[nombre]/valoraciones`, como la de seguridad de Javier, y usa `requireViewSession`. La página de promociones vuelve con el trabajo de Promociones. Con la regla única de visibilidad, el autor de una ruta dinámica privada ve las valoraciones de su propia ruta.
+
+## 05/12/2026: V02 Explorar rutas conectada
+
+`/explorar` usa `fn_listar_rutas` con la sesión del visitante. La rutina devuelve ahora el origen, los hitos de la categoría, la calificación promedio y el autor de cada ruta, como pide la vista aprobada; `fn_categorias_explorar` y `fn_territorios_explorar` dan las opciones de filtro al visitante. Sebastián aprobó las dos decisiones el 05/12/2026 (sección 8 de rutas-gestion). La página no se puede ver hasta que `getVerifiedSession` tenga el inicio de sesión.
