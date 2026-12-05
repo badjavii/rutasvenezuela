@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/guias-contrataciones.sql
+ * @author Sebastián Armas
+ * @brief Reglas y operaciones de guias contrataciones.
+ * @note Las restricciones conservan la autoridad del gestor.
+ */
+-- ============================================================
+
 -- 03_reglas/guias-contrataciones.sql · Responsable: Sebastián Armas
 -- Spec: specs/mobility-routes/guias-contrataciones/spec.md
 -- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
@@ -16,6 +25,15 @@ SET search_path TO rutasvzla, public, extensions;
 -- al confirmar, ven el resultado final.
 
 -- RR-37, RR-38, RR-39 y RR-40
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación verificar guia según el contrato de la capacidad.
+ * @param[in] p_rtn Valor de rtn utilizado en la operación.
+ * @param[in] p_codigo_licencia Valor de codigo licencia utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-37, RR-38, RR-39, RR-40
+ */
 CREATE FUNCTION fn_verificar_guia(p_rtn guia.rtn%TYPE, p_codigo_licencia guia.codigo_licencia%TYPE)
 RETURNS void
 LANGUAGE plpgsql
@@ -46,6 +64,11 @@ $$;
 
 -- RR-37, RR-38, RR-39 y RR-40: el guía nuevo o renombrado (NEW) y el guía del que se
 -- quita una cuenta, idioma, especialidad o zona (OLD).
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición guia completo según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_guia_completo() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -53,8 +76,10 @@ SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
     IF TG_TABLE_NAME = 'guia' THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_guia(NEW.rtn, NEW.codigo_licencia);
     ELSE
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_guia(OLD.rtn, OLD.codigo_licencia);
     END IF;
     RETURN NULL;
@@ -87,6 +112,14 @@ CREATE CONSTRAINT TRIGGER tg_trabaja_completo
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
 -- RR-41, RR-42 y RR-43
+-- ------------------------------------------------------------
+/**
+ * @brief Ejecuta la operación verificar contratacion según el contrato de la capacidad.
+ * @param[in] p_nro Valor de nro utilizado en la operación.
+ * @return Sin valor de retorno.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-41, RR-42, RR-43
+ */
 CREATE FUNCTION fn_verificar_contratacion(p_nro contratacion.nro_contratacion%TYPE)
 RETURNS void
 LANGUAGE plpgsql
@@ -113,6 +146,11 @@ $$;
 
 -- RR-41, RR-42 y RR-43: la contratación nueva (NEW) y la contratación de la que se
 -- quita el visitante, el guía o la ruta (OLD).
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición contratacion completa según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ */
 CREATE FUNCTION tf_contratacion_completa() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -120,8 +158,10 @@ SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
     IF TG_TABLE_NAME = 'contratacion' THEN
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_contratacion(NEW.nro_contratacion);
     ELSE
+        -- Comprobar las reglas de integridad.
         PERFORM fn_verificar_contratacion(OLD.nro_contratacion);
     END IF;
     RETURN NULL;
@@ -151,6 +191,13 @@ CREATE CONSTRAINT TRIGGER tg_contrata_ruta_completa
 -- RR-117: la adscripción nueva o cambiada (NEW en sirve) y la zona que se quita o
 -- cambia (OLD en trabaja). Se rechaza si queda una adscripción del guía en ese
 -- municipio sin su zona.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición sirve en zona según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-117
+ */
 CREATE FUNCTION tf_sirve_en_zona() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -204,6 +251,13 @@ CREATE CONSTRAINT TRIGGER tg_trabaja_en_zona
 -- RR-118: al contratar, el guía está adscrito a la ruta fija contratada. Solo se
 -- revisa al escribir el guía o la ruta de la contratación (INSERT); los UPDATE
 -- llegan por ON UPDATE CASCADE al renombrar.
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba la condición contratacion guia adscrito según el contrato de la capacidad.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-118
+ */
 CREATE FUNCTION tf_contratacion_guia_adscrito() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER

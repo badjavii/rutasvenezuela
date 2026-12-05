@@ -124,6 +124,50 @@ Se retiran los auxiliares de identidad adelantados por Javier en PR #32 (fn_cuen
 
 Rutinas de administrador de HU-15, HU-35 y HU-16 con sus privilegios (RED `483c140`, GREEN `d555e4f`). Las pruebas se ejecutan como `app_rv` con `rol_administrador`, y comprueban los privilegios efectivos de cada rutina (`d233306`). Dependen de `fn_administrador_actual()` de Valeria: el GREEN se verificó en local con una versión provisional que no entra al repositorio, y en la CI fallan hasta que se integre actores-identidades. Las rutas que usan una parada se asocian desde rutas-gestion.
 
+## 04/12/2026: administración patrimonial
+
+PR #49 añade 18 operaciones de administración (hitos, categorías, anclajes y recursos 3D) con autorización por identidad administrativa, asociaciones atómicas y privilegios por firma. RED c6181d1; GREEN SQL 7af2f00; ver tasks. No se declaran implementadas HU-01/02, ni todos sus escenarios. Backend y presentación pendientes. No se modifican tablas ajenas ni modelo.
+
+## 04/12/2026: operaciones de visitante e institución
+
+PR #50 añade diez operaciones públicas de ficha, incidencias, evaluaciones, RP-1 y VA-4 sobre las ramas #46 y #49, conservando autoría. Evidencia RED 73881fe, GREEN SQL 3c5955e. Se mantienen abiertas las decisiones de competencia multiterritorial, ausencia de valoraciones (VA-4) y referencia vertical (HU-02, no implementada). RLS selectivo y separación de pools no implementados; las rutinas verifican identidad, pertenencia y competencia explícitamente. No se afirma aceptación integral. Pendientes repositorios, acciones, vistas, datos y pruebas adicionales.
+
+## 02/12/2026: presentación administrativa propia
+
+PR #45 implementa muestras V13 y V18 instituciones, siguiendo globals.css, AppShell, DataTable, Drawer, ConfirmDelete y MultiPicker de Sebastián. Sin autenticación simulada en producción ni acceso SQL. Los casos de muestra se prueban con Vitest; aceptación integrada y verificación visual manual pendientes.
+
+## 04/12/2026: estándar de comentarios aprobado
+
+Javier aprueba guía transversal inspirada en Doxygen/JSDoc, incorporada a SDD, constitución y AGENTS. Comentarios en español, autoría original, HU/RR verificados, seguridad y transacciones. No cambia modelo ni semántica en refactor documental. Nuevas rutinas, repositorios y vistas siguen el estándar.
+
+## 04/12/2026: integración y presentación de patrimonio
+
+#49, #50 (incluye #46), #44 y #45 integrados en develop. #51 incorpora la guía de comentarios y una primera revisión transversal: 92 SQL y 26 TS/TSX del código integrado, diff de comentarios/espacios; no se considera revisado todo el TypeScript histórico ni código de ramas abiertas. #52: 28 repositorios adicionales, GREEN Web 47445646336 y SQL 47445646444, Docs 47445646617, Docker 47445646424. #53: muestras V03, VA-4 de V04, V09, V12, V14, V15 y V19, GREEN Web 47446809665, SQL 47446809828, Docs 47446809672, Docker 47446809774. Se mantienen como muestras sin sesión/persistencia y no se acredita aceptación visual/funcional. Pendientes V05/HU-02, integración HU-22 en V06, sesión real, RLS, paginación y pruebas adicionales. #41/#43/#47 requieren resolver conflictos de integración; #48 bloqueado.
+
+## 04/12/2026: datos iniciales y HU-02
+
+#52, #53 y #41 fusionados a develop. #41 resolvió conflictos de build/test preservando las pruebas existentes; cuatro verificaciones satisfactorias. #54 desarrolla HU-02 por Haversine horizontal provisional y V05 con cámara y malla local; SQL GREEN 47448982714. No se presume elevación del suelo, ni sesión real, ni seguimiento espacial. Mantener esos pendientes explícitos.
+
+## 04/12/2026: cierre de muestra HU-22/V06
+
+#54 fusionado a develop (83a5f67), cuatro verificaciones verdes; V05 revisada localmente por Javier, sin ratificar aún referencia vertical ni seguimiento espacial. #55 implementa consulta protegida de objetivos de evaluación, repositorio, adaptador, servicio y muestra de la pestaña Evaluar de V06. SQL y Web GREEN en b0247d4; RED Web válido, primer RED SQL fue error de sintaxis de prueba. Se mantienen pendientes la autenticación real, RLS selectivo, recarga tras publicación, datos de demostración persistentes y aceptación visual/funcional. No se considera terminada la integración de tres capas.
+
+## 04/12/2026: datos iniciales y conexión de capas propias
+
+#55 fusionado a develop (ff6b016), cuatro verificaciones verdes. #56 completa 5 entes/8 competencias, 5 incidencias y 5 evaluaciones con fixtures de apoyo DEMO-J (visitante, funcionario, ruta y tres recorridos). SQL RED 47469788008 y GREEN 47469880435; cuatro verificaciones verdes; PR en revisión. Contraseñas aleatorias hasheadas no conocidas. #57 desarrolla Server Actions y rutas reales V03/V04/V05/V06/V09/V12/V13/V14/V15/V18/V19, consulta de objetivos de incidencia, detalle competente y alcance RP-1. RED SQL 47470632924 por ausencia de rutina, GREEN 47470691819. La versión de páginas y acciones 101cba5 aprobó SQL 47471135809, Web 47471135771 y Docs 47471135847; últimas pruebas adicionales pendientes de verificación. getVerifiedSession falla cerrado hasta integrar el proveedor de login de Valeria/Sebastián. No se acredita operación autenticada desde navegador, RLS, revocación, pools separados ni paginación SQL. El detalle de ruta padre de Sebastián sigue pendiente. V05 conserva sus límites de referencia vertical y visor. #43 sigue sin integrar; decisiones de sesión comunicadas al equipo no sustituyen el proveedor. No desplegar en Supabase ni inventar sesión.
+
+## 04/12/2026: datos de demostración de movilidad, rutas fijas y guías
+
+Sebastián cargó en `05_datos` vías, tramos, conexiones, paradas, cuatro rutas fijas y cuatro guías sobre el territorio y los hitos de Javier (#41). Los nombres son genéricos y los datos simulados. La prueba `tests/datos-movilidad-rutas.sql` exige la cobertura que pide la defensa (tipos, modos, estados, niveles, equipamiento, dificultades, guías por ruta). Las cuentas de los guías tienen contraseña aleatoria, sin credenciales publicadas. Pendiente: rutas dinámicas, recorridos y contrataciones, que necesitan los visitantes de actores-identidades (Valeria). `tests/rutas-gestion.sql` inserta sus catálogos con `ON CONFLICT DO NOTHING` porque ahora pueden venir de los datos.
+
+## 05/12/2026: integración de datos y acciones
+
+#56 y #57 fusionados con cuatro verificaciones verdes en cada PR. Para integrar #58 se conserva el orden de ambas cargas y se reutiliza la ruta histórica de Caracas de Sebastián en los tres recorridos de apoyo de Javier; se elimina la ruta auxiliar redundante y se conserva la cobertura de cinco evaluaciones, con pasos por todos los hitos para los recorridos completados. Pendiente CI del árbol combinado. No cambia el modelo ni las rutinas de movilidad.
+
 ## 02/12/2026: decisiones de login y sesión
 
 Javier acuerda rol derivado por el gestor sin selección de privilegios, sesión de 30 minutos y logout limitado al dispositivo/sesión actual. Se conserva CUENTA sin nombre de usuario adicional; desambiguación de identificadores naturales y formato de clave de guía pendientes. Revocación real por sesión necesita estado verificable por el servidor. Ver security.md y UI-V01-03. PR #40 integrado, funciones de cuenta y administrador disponibles; las otras cinco y fn_iniciar_sesion pendientes.
+
+## 05/12/2026: actualización del estado de autenticación
+
+Las cinco funciones de identidad restantes ya se integraron en #46. El #57 incluye getVerifiedSession() que deniega todas las solicitudes mientras no se conecte el proveedor real. #43 registra los acuerdos sin crear sesión ni modificar relaciones. La resolución de identificadores y almacenamiento de revocación siguen pendientes. Esta rama incorpora el árbol combinado del #58 para preservar su integración de datos; no fusionar #43 antes de #58.

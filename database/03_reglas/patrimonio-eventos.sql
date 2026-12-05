@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/patrimonio-eventos.sql
+ * @author Javier Otero
+ * @brief Reglas y operaciones de patrimonio eventos.
+ * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 03_reglas/patrimonio-eventos.sql
 -- Responsable: Javier Otero

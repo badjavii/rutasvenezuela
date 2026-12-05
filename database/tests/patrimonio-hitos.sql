@@ -1,7 +1,17 @@
+-- ============================================================
+/**
+ * @file database/tests/patrimonio-hitos.sql
+ * @author Javier Otero
+ * @brief Verifica categoría, ubicación, horarios y asociaciones de hitos.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- Patrimonio: pruebas estructurales RR-1, 2, 74, 76, 78.
 -- Las reglas de participación total, solapamiento y competencia territorial
 -- se añaden en una iteración posterior con triggers y pruebas propias.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
@@ -90,6 +100,7 @@ ROLLBACK;
 
 -- Reglas interrelacionales: los datos se cargan juntos y se valida al confirmar.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 

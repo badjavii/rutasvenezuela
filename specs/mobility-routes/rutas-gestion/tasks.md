@@ -13,7 +13,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Implementar RR-34, RR-35, RR-36, RR-108, RR-109, RR-110 y RR-111 (triggers diferidos; RR-111 pasó de `CHECK` a la verificación diferida en `4d004f4`, para que una cascada al renombrar un municipio no la rompa a medias) y RR-107 en `database/03_reglas/rutas-gestion.sql` (GREEN, `1925caf`).
 - [ ] Escribir las rutinas de registrar, consultar, modificar y eliminar rutas, con la autorización por registro de la sección 8, y sus pruebas.
 - [ ] Otorgar privilegios a `rol_visitante`, `rol_administrador` en `database/04_seguridad/rutas-gestion.sql`.
-- [ ] Cargar datos de prueba en `database/05_datos/rutas-gestion.sql`.
+- [ ] Cargar datos de prueba en `database/05_datos/rutas-gestion.sql`. Rutas fijas listas (cuatro, con hitos y paradas). RED `4a2452b` (faltaban las vías), GREEN `11bac47`: `build.sql` y `test.sql` en PostgreSQL 17 local, con y sin datos (`-v load_demo_data=false`). Faltan las rutas dinámicas: esperan los visitantes de actores-identidades.
 
 ## T-02. Capa de aplicación
 

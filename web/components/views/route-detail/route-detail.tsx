@@ -1,3 +1,8 @@
+/**
+ * @file route-detail.tsx
+ * @brief Encabezado, secuencia y pestañas del detalle de ruta V04.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +40,9 @@ const ROUTE_TABS: { id: RouteTabId; label: string; path: string; icon: IconName 
   { id: "guias", label: "Guías", path: "/guias", icon: "users" },
 ];
 
+/**
+ * Resuelve la URL de una pestaña de detalle de ruta.
+ */
 export function routeTabHref(basePath: string, tab: RouteTabId): string {
   for (const item of ROUTE_TABS) {
     if (item.id === tab) {
@@ -153,6 +161,10 @@ function sketchSteps(steps: RouteStep[]): SketchStep[] {
   return positioned;
 }
 
+/**
+ * Presenta la ficha de ruta y su secuencia, delegando el contenido de cada pestaña.
+ * @param props - Datos y acciones proporcionados por el componente contenedor.
+ */
 export function RouteDetail(props: RouteDetailProps) {
   const { overview, steps } = props;
   const sketch = sketchSteps(steps);

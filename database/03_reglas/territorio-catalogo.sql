@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/03_reglas/territorio-catalogo.sql
+ * @author Javier Otero
+ * @brief Reglas y operaciones de territorio catalogo.
+ * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 03_reglas/territorio-catalogo.sql
 -- Responsable: Javier Otero

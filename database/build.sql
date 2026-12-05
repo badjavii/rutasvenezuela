@@ -1,3 +1,11 @@
+-- ============================================================
+/**
+ * @file database/build.sql
+ * @brief Construye el esquema de forma ordenada, desde tablas hasta permisos.
+ * @warning Reconstruye el esquema; ejecutar solo en un entorno autorizado.
+ */
+-- ============================================================
+
 -- build.sql
 -- Construye la base de RutasVenezuela desde cero:
 --   psql "$DATABASE_URL" -f database/build.sql
@@ -72,14 +80,43 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/rutas-gestion.sql
 \ir 03_reglas/rutas-recorridos.sql
 \ir 03_reglas/territorio-catalogo.sql
+\ir 03_reglas/reportes-conservacion.sql
+\ir 03_reglas/reportes-seguridad-rutas.sql
 
 -- 4. Privilegios explícitos por capacidad.
 \ir 04_seguridad/territorio-catalogo.sql
 \ir 04_seguridad/patrimonio-eventos.sql
+\ir 04_seguridad/patrimonio-hitos.sql
+\ir 04_seguridad/patrimonio-anclajes-3d.sql
 \ir 04_seguridad/instituciones-entes.sql
 \ir 04_seguridad/movilidad-paradas.sql
 \ir 04_seguridad/movilidad-vias-y-tramos.sql
+\ir 04_seguridad/incidencias-gestion.sql
+\ir 04_seguridad/evaluaciones-publicacion.sql
+\ir 04_seguridad/reportes-conservacion.sql
+\ir 04_seguridad/reportes-seguridad-rutas.sql
 
--- 5. Datos persistentes se integran por separado del build.
+-- 5. Datos iniciales de demostración. Las capacidades deben respetar este orden.
+-- Por defecto se cargan; usar -v load_demo_data=false para una base vacía de pruebas.
+\if :{?load_demo_data}
+\else
+\set load_demo_data true
+\endif
+\if :load_demo_data
+\ir 05_datos/territorio-catalogo.sql
+\ir 05_datos/patrimonio-hitos.sql
+\ir 05_datos/patrimonio-anclajes-3d.sql
+\ir 05_datos/patrimonio-eventos.sql
+-- Movilidad y rutas de Sebastián, antes de los recorridos de apoyo.
+\ir 05_datos/movilidad-vias-y-tramos.sql
+\ir 05_datos/movilidad-paradas.sql
+\ir 05_datos/rutas-gestion.sql
+\ir 05_datos/guias-contrataciones.sql
+\ir 05_datos/instituciones-entes.sql
+-- Fixtures de apoyo, antes de operaciones propias dependientes.
+\ir 05_datos/demo-dependencias-javier.sql
+\ir 05_datos/incidencias-gestion.sql
+\ir 05_datos/evaluaciones-publicacion.sql
+\endif
 
 COMMIT;
