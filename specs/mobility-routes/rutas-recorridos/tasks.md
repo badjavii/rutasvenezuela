@@ -1,6 +1,6 @@
 # Tareas: rutas recorridos
 
-El estado de implementación se registra solo aquí. Tablas, claves y reglas: RED en PostgreSQL 18 local para el commit `5929e31` (la relación `recorrido` todavía no existía) y GREEN para `a83eb99`. Ajuste a la sección 8: los renombres que llegan por `ON UPDATE CASCADE` re-verificaban RR-112, RR-114 y RR-115 contra la ruta actual; ahora las reglas se revisan solo al iniciar, registrar un paso o terminar (RED `9cd94c3`, GREEN `56ba4a3`). Quitar cualquiera de los nueve triggers o de los tres `CHECK` hace fallar una prueba. Las claves foráneas hacia `visitante` (Valeria) y `hito` (Javier), y desde `respaldada_por` (Javier), esperan esas tablas; las rutinas y los permisos siguen pendientes.
+El estado de implementación se registra solo aquí. Tablas, claves y reglas: RED en PostgreSQL 18 local para el commit `5929e31` (la relación `recorrido` todavía no existía) y GREEN para `a83eb99`. Ajuste a la sección 8: los renombres que llegan por `ON UPDATE CASCADE` re-verificaban RR-112, RR-114 y RR-115 contra la ruta actual; ahora las reglas se revisan solo al iniciar, registrar un paso o terminar (RED `9cd94c3`, GREEN `56ba4a3`). Quitar cualquiera de los nueve triggers o de los tres `CHECK` hace fallar una prueba. Las claves foráneas hacia `visitante` (Valeria) y `hito` (Javier), y desde `respaldada_por` (Javier), esperan esas tablas; las rutinas y los permisos están desde `5da1331`.
 
 ## T-01. Capa de datos
 
@@ -10,8 +10,8 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Agregar `transita` → `hito` y probarla (RED `df5a7f1`, GREEN `324d86c`). La prueba de renombrar un hito deja de hacer la cascada a mano.
 - [x] Escribir las pruebas SQL de RR-27, RR-28, RR-44, RR-45, RR-112, RR-113, RR-114, RR-115 y confirmar RED (`5929e31`).
 - [x] Implementar RR-44, RR-45, RR-112 y RR-115 (triggers diferidos) y RR-114 en `database/03_reglas/rutas-recorridos.sql` (GREEN, `a83eb99`; solo al escribir el recorrido, `56ba4a3`).
-- [ ] Escribir las rutinas de iniciar, registrar un paso, terminar y listar recorridos, con la hora del gestor y la autorización por registro de la sección 8, y sus pruebas.
-- [ ] Otorgar privilegios a `rol_visitante` en `database/04_seguridad/rutas-recorridos.sql`.
+- [x] Escribir las rutinas de iniciar, registrar un paso, terminar y listar recorridos, con la hora del gestor y la autorización por registro de la sección 8, y sus pruebas: `sp_iniciar_recorrido`, `sp_registrar_paso`, `sp_terminar_recorrido`, `fn_consultar_mis_recorridos` y `fn_consultar_mi_recorrido`, llamadas como `app_rv` con el rol de visitante (RED `c976ad8`, GREEN `5da1331`, `database/tests/rutas-recorridos-rutinas.sql`). RR-115 pasó a `fn_verificar_recorrido_completo` para avisar al terminar; el trigger diferido la sigue llamando.
+- [x] Otorgar privilegios a `rol_visitante` en `database/04_seguridad/rutas-recorridos.sql` (`5da1331`). La prueba exige que solo el visitante ejecute las cinco rutinas.
 - [ ] Cargar datos de prueba en `database/05_datos/rutas-recorridos.sql`.
 
 ## T-02. Capa de aplicación
