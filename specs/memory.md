@@ -174,4 +174,4 @@ Las cinco funciones de identidad restantes ya se integraron en #46. El #57 inclu
 
 ## 05/12/2026: rutinas de recorridos (HU-21)
 
-Sebastián agregó cinco rutinas de visitante en `03_reglas/rutas-recorridos.sql`, con sus permisos en `04_seguridad/rutas-recorridos.sql`: iniciar, registrar un paso, terminar, la lista de sus recorridos y el detalle de uno. La comprobación de RR-115 pasó a `fn_verificar_recorrido_completo`, que llaman el trigger diferido y `sp_terminar_recorrido`. Las decisiones nuevas están en la sección 8 de la spec, pendientes de aprobación en el PR. Sigue guias-contrataciones.
+Sebastián agregó cinco rutinas de visitante en `03_reglas/rutas-recorridos.sql`, con sus permisos en `04_seguridad/rutas-recorridos.sql`: iniciar, registrar un paso, terminar, la lista de sus recorridos y el detalle de uno. La comprobación de RR-115 pasó a `fn_verificar_recorrido_completo`, que llaman el trigger diferido y `sp_terminar_recorrido`. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Sigue guias-contrataciones.
