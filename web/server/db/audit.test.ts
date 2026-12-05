@@ -4,8 +4,10 @@ import type { ActorOperation, DatabaseClient } from "./actor";
 import type { QueryResult } from "pg";
 
 const session={accountId:19,role:"rol_administrador"} as const;
-function capture() {return vi.spyOn(console,"info").mockImplementation(function ignore():void {});}
-afterEach(function reset():void {vi.restoreAllMocks();});
+function ignore():void {}
+function capture() {return vi.spyOn(console,"info").mockImplementation(ignore);}
+function reset():void {vi.restoreAllMocks();}
+afterEach(reset);
 
 async function scopeIsolation():Promise<void> {
   const log=capture();
@@ -18,7 +20,8 @@ async function scopeIsolation():Promise<void> {
     recordAudit("action","saveTerritory",null,"denied");
   }
   await Promise.all([withAuditScope(first),withAuditScope(second)]);
-  const rows=log.mock.calls.map(function parse(call){return JSON.parse(String(call[0]));});
+  function parse(call:unknown[]){return JSON.parse(String(call[0]));}
+  const rows=log.mock.calls.map(parse);
   expect(rows[0].requestId).toBe(rows[2].requestId);
   expect(rows[0].requestId).not.toBe(rows[1].requestId);
   expect(rows[1].accountId).toBeNull();
@@ -32,7 +35,8 @@ async function transactionResult():Promise<void> {
     if(fail) throw new Error("SECRET_PASSWORD and private SQL details");
     return {command:"CALL",rowCount:0,oid:0,fields:[],rows:[]};
   }
-  const client:DatabaseClient={query:query,release:function release():void {}};
+  function release():void {}
+  const client:DatabaseClient={query:query,release:release};
   async function run(operation:ActorOperation<void>):Promise<void> {await operation(client);}
   async function operation(db:DatabaseClient):Promise<void> {
     await db.query("CALL rutasvzla.sp_registrar_ente($1,$2)",["RIF-PRIVATE","SECRET_PASSWORD"]);
@@ -40,15 +44,18 @@ async function transactionResult():Promise<void> {
   await auditTransaction("database",session,run,operation);
   fail=true;
   await expect(auditTransaction("database",session,run,operation)).rejects.toThrow();
-  const logs=log.mock.calls.map(function line(call){return String(call[0]);});
+  function line(call:unknown[]):string {return String(call[0]);}
+  const logs=log.mock.calls.map(line);
   expect(logs.join(" ")).not.toMatch(/SECRET_PASSWORD|RIF-PRIVATE|private SQL|\$1/);
   expect(JSON.parse(logs[0])).toMatchObject({operation:"sp_registrar_ente",outcome:"committed",accountId:19});
   expect(JSON.parse(logs[1])).toMatchObject({operation:"sp_registrar_ente",outcome:"failed",accountId:19});
 }
 
 function auditSinkFailure():void {
-  vi.spyOn(console,"info").mockImplementation(function broken(){throw new Error("sink unavailable");});
-  expect(function write(){recordAudit("action","saveTerritory",session,"succeeded");}).not.toThrow();
+  function broken(){throw new Error("sink unavailable");}
+  function write(){recordAudit("action","saveTerritory",session,"succeeded");}
+  vi.spyOn(console,"info").mockImplementation(broken);
+  expect(write).not.toThrow();
 }
 
 it("correlaciona eventos de una solicitud sin mezclar solicitudes simultáneas",scopeIsolation);

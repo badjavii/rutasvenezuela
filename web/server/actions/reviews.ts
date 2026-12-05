@@ -23,7 +23,8 @@ export async function publishReviewAction(_previous:FormState,data:FormData):Pro
       }
       const result=await publishReview(session,data);
       if (result.status==="ok") revalidatePath("/mis-recorridos/evaluar");
-      recordAudit("action","publishReviewAction",session,result.status==="ok"?"succeeded":"failed");
+      if (result.status==="ok") recordAudit("action","publishReviewAction",session,"succeeded");
+      else recordAudit("action","publishReviewAction",session,"failed");
       return result;
     } catch {
       recordAudit("action","publishReviewAction",session,"failed");

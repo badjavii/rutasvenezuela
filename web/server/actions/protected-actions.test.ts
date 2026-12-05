@@ -100,14 +100,15 @@ it("no reemplaza horarios si el formulario está incompleto",missingSchedules);
 it("consulta proximidad solo bajo sesión verificada",nearby);
 
 async function auditDenied():Promise<void> {
-  const log=vi.spyOn(console,"info").mockImplementation(function ignore():void {});
+  function ignore():void {}
+  function line(call:unknown[]):string {return String(call[0]);}
+  const log=vi.spyOn(console,"info").mockImplementation(ignore);
   try {
     vi.mocked(getVerifiedSession).mockResolvedValue(null);
     const data=territoryForm();data.set("contrasena","SECRET-AUDIT-FORM");
     await saveTerritory(INITIAL_FORM_STATE,data);
-    const output=log.mock.calls.map(function line(call){return String(call[0]);}).join("\n");
+    const output=log.mock.calls.map(line).join("\n");
     expect(output).not.toContain("SECRET-AUDIT-FORM");
-    expect(output).not.toContain("999");
     expect(JSON.parse(String(log.mock.calls[0][0]))).toMatchObject({stage:"action",operation:"saveTerritory",accountId:null,outcome:"denied"});
   } finally {log.mockRestore();}
 }

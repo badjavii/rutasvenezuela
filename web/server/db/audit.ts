@@ -24,7 +24,8 @@ export async function withAuditScope<Result>(operation:()=>Promise<Result>):Prom
 /** Emite únicamente campos explícitos; nunca un objeto de error o de solicitud. */
 export function recordAudit(stage:Stage,operation:string,session:Session|null,outcome:Outcome):void {
   const verified=parseSession(session);
-  const name=/^[a-zA-Z][a-zA-Z0-9_]{0,79}$/.test(operation)?operation:"unknown_operation";
+  let name="unknown_operation";
+  if (/^[a-zA-Z][a-zA-Z0-9_]{0,79}$/.test(operation)) name=operation;
   const event={
     event:"rv_security_audit",
     timestamp:new Date().toISOString(),
@@ -45,7 +46,8 @@ export function recordAudit(stage:Stage,operation:string,session:Session|null,ou
 
 function routineName(statement:string):string|null {
   const match=/^\s*(?:CALL\s+|SELECT\s+(?:\*\s+FROM\s+)?)rutasvzla\.((?:sp|fn)_[a-z0-9_]{1,76})\s*\(/i.exec(statement);
-  return match===null?null:match[1].toLowerCase();
+  if (match===null) return null;
+  return match[1].toLowerCase();
 }
 
 /** Registra rutinas intentadas tras terminar la transacción, incluso al fallar. */
@@ -58,14 +60,13 @@ export async function auditTransaction<Result>(
   async function scoped():Promise<Result> {
     const names=new Set<string>();
     async function observe(client:DatabaseClient):Promise<Result> {
-      const observed:DatabaseClient={
-        async query(statement,values) {
-          const name=routineName(statement);
-          if (name!==null && names.size<32) names.add(name);
-          return client.query(statement,values);
-        },
-        release(destroy) {client.release(destroy);},
-      };
+      async function query(statement:string,values?:unknown[]) {
+        const name=routineName(statement);
+        if (name!==null && names.size<32) names.add(name);
+        return client.query(statement,values);
+      }
+      function release(destroy?:boolean):void {client.release(destroy);}
+      const observed:DatabaseClient={query:query,release:release};
       return operation(observed);
     }
     function emit(outcome:Outcome):void {
