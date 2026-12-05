@@ -49,6 +49,7 @@
 \ir tests/operaciones-visitante-institucion.sql
 \ir tests/rutas-recorridos-rutinas.sql
 \ir tests/reportes-afluencia-rutinas.sql
+\ir tests/promociones-experiencias.sql
 
 -- Prueba de datos persistentes, solo si el build los cargó.
 \if :{?load_demo_data}
