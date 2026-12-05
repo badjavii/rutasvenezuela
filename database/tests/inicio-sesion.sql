@@ -196,7 +196,7 @@ SELECT id_sesion AS huerfana FROM rutasvzla.fn_iniciar_sesion('funcionario', 'X-
 RESET ROLE;
 RESET SESSION AUTHORIZATION;
 SET LOCAL ROLE rv_owner;
-UPDATE rutasvzla.sesion_web SET expira = now() - interval '1 second' WHERE id_sesion = :'vencida';
+UPDATE rutasvzla.sesion_web SET emitida = now() - interval '31 minutes', expira = now() - interval '1 minute' WHERE id_sesion = :'vencida';
 DELETE FROM rutasvzla.cuenta_funcionario WHERE id_cuenta = :funcionario_id;
 RESET ROLE;
 SET LOCAL SESSION AUTHORIZATION app_rv;

@@ -30,6 +30,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 -- 1. Tablas, sin claves foráneas (el orden no importa).
 \ir 01_tablas/actores-comercios.sql
 \ir 01_tablas/actores-identidades.sql
+\ir 01_tablas/inicio-sesion.sql
 \ir 01_tablas/credenciales-gestion.sql
 \ir 01_tablas/evaluaciones-publicacion.sql
 \ir 01_tablas/guias-contrataciones.sql
@@ -48,6 +49,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 -- 2. Claves foráneas, cuando ya existen todas las tablas.
 \ir 02_claves/actores-comercios.sql
 \ir 02_claves/actores-identidades.sql
+\ir 02_claves/inicio-sesion.sql
 \ir 02_claves/credenciales-gestion.sql
 \ir 02_claves/evaluaciones-publicacion.sql
 \ir 02_claves/guias-contrataciones.sql
@@ -66,6 +68,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 -- 3. Reglas: triggers, funciones y procedimientos, cuando ya existen las claves.
 \ir 03_reglas/actores-comercios.sql
 \ir 03_reglas/actores-identidades.sql
+\ir 03_reglas/inicio-sesion.sql
 \ir 03_reglas/credenciales-gestion.sql
 \ir 03_reglas/evaluaciones-publicacion.sql
 \ir 03_reglas/guias-contrataciones.sql
@@ -88,6 +91,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 
 -- 4. Privilegios explícitos por capacidad.
 \ir 04_seguridad/territorio-catalogo.sql
+\ir 04_seguridad/inicio-sesion.sql
 \ir 04_seguridad/patrimonio-eventos.sql
 \ir 04_seguridad/guias-contrataciones.sql
 \ir 04_seguridad/patrimonio-hitos.sql
