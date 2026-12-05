@@ -39,6 +39,12 @@ GRANT EXECUTE ON PROCEDURE sp_eliminar_ruta_fija(VARCHAR, VARCHAR, VARCHAR) TO r
 REVOKE ALL ON FUNCTION fn_listar_rutas(VARCHAR, VARCHAR, VARCHAR) FROM PUBLIC;
 -- Autorizar rol_visitante para invocar las rutinas indicadas.
 GRANT EXECUTE ON FUNCTION fn_listar_rutas(VARCHAR, VARCHAR, VARCHAR) TO rol_visitante;
+REVOKE ALL ON FUNCTION fn_categorias_explorar() FROM PUBLIC;
+-- Autorizar rol_visitante para invocar las rutinas indicadas.
+GRANT EXECUTE ON FUNCTION fn_categorias_explorar() TO rol_visitante;
+REVOKE ALL ON FUNCTION fn_territorios_explorar() FROM PUBLIC;
+-- Autorizar rol_visitante para invocar las rutinas indicadas.
+GRANT EXECUTE ON FUNCTION fn_territorios_explorar() TO rol_visitante;
 REVOKE ALL ON PROCEDURE sp_registrar_ruta_dinamica(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, INTEGER, TIME, VARCHAR, JSONB) FROM PUBLIC;
 -- Autorizar rol_visitante para invocar las rutinas indicadas.
 GRANT EXECUTE ON PROCEDURE sp_registrar_ruta_dinamica(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, INTEGER, TIME, VARCHAR, JSONB) TO rol_visitante;

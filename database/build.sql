@@ -81,6 +81,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/patrimonio-eventos.sql
 \ir 03_reglas/patrimonio-hitos.sql
 \ir 03_reglas/promociones-experiencias.sql
+\ir 03_reglas/evaluaciones-consulta.sql
 \ir 03_reglas/rutas-gestion.sql
 \ir 03_reglas/rutas-recorridos.sql
 \ir 03_reglas/rutas-tiempos-y-desvios.sql
@@ -91,6 +92,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 
 -- 4. Privilegios explícitos por capacidad.
 \ir 04_seguridad/territorio-catalogo.sql
+\ir 04_seguridad/evaluaciones-consulta.sql
 \ir 04_seguridad/inicio-sesion.sql
 \ir 04_seguridad/patrimonio-eventos.sql
 \ir 04_seguridad/guias-contrataciones.sql

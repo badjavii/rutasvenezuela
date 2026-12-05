@@ -15,14 +15,17 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Otorgar privilegios a `rol_visitante`, `rol_administrador` en `database/04_seguridad/rutas-gestion.sql` (`df7655b`). La prueba exige que cada rutina la ejecute solo su rol y que compruebe la cuenta con su función de identidad.
 - [x] Cargar datos de prueba en `database/05_datos/rutas-gestion.sql`: cuatro rutas fijas con hitos y paradas, y dos dinámicas de visitantes de apoyo DEMO-S, una pública y una privada (RED `256857a`, GREEN `c955fb1`; contrato en `database/tests/datos-movilidad-rutas.sql`).
 - [x] Unificar en `fn_ruta_visible` la regla de qué rutas puede consultar o recorrer el visitante o el guía, que usan HU-04, HU-05, VA-1 y VA-2 (RED `ae3c9da`, GREEN `b37a9b8`). Es interna: ningún rol la ejecuta.
+- [x] Dar a V02 el origen, los hitos de la categoría, la calificación y el autor de cada ruta, y las opciones de filtro del visitante (`fn_categorias_explorar`, `fn_territorios_explorar`) (RED `872eb1c`, GREEN `2665b4a`).
 
 ## T-02. Capa de aplicación
 
+- [x] Leer HU-03 desde `web/server/repositories/routes.ts` con la sesión del visitante (RED `1c9f5ff`, GREEN `c572541`).
 - [ ] Escribir las server actions de HU-03, HU-17.1, HU-17.2, HU-17.3, HU-17.4, HU-25.1, HU-25.2, HU-25.3, HU-25.4 con `SET LOCAL ROLE`.
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
 
+- [x] Conectar V02 (Explorar rutas) en `/explorar` con los datos del gestor (`c572541`).
 - [ ] Construir V02 (Explorar rutas), V17 (Rutas), V07 (Mis rutas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
 
 ## T-04. Integración y regresión
