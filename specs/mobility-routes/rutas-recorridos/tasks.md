@@ -17,6 +17,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 ## T-02. Capa de aplicación
 
 - [ ] Escribir las server actions de HU-21 con `SET LOCAL ROLE`.
+  - [x] Iniciar recorrido desde V04 (`web/server/actions/trips.ts`); el resto espera V06.
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación

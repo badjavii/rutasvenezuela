@@ -128,6 +128,11 @@ BEGIN
        OR v_servicio.distancia_m NOT BETWEEN 330 AND 334 OR v_servicio.tiempo_min NOT BETWEEN 3.95 AND 4.01 THEN
         RAISE EXCEPTION 'El servicio desde el inicio no coincide: %', v_servicio;
     END IF;
+    -- V04 muestra además si el punto cercano es hito o parada y el horario del comercio.
+    IF v_servicio.tipo_punto <> 'hito'
+       OR v_servicio.horario <> '[{"dia": "lunes", "apertura": "08:00:00", "cierre": "12:00:00"}]'::jsonb THEN
+        RAISE EXCEPTION 'El servicio no trae el tipo de punto ni el horario: %', v_servicio;
+    END IF;
     -- Criterio 2: el comercio a unos 11 km no aparece.
     IF (SELECT count(*) FROM fn_servicios_en_ruta('Test MST', 'Municipio A', 'Ruta Fija', 'gastronómico', 'a pie')) <> 1 THEN
         RAISE EXCEPTION 'Apareció un comercio a más de 500 m de la ruta';
