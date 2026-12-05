@@ -1,7 +1,8 @@
 /**
  * @file route-detail.ts
  * @author Sebastián Armas
- * @brief Detalle de ruta V04: cabecera, secuencia, servicios (HU-04) e inicio de recorrido (HU-21).
+ * @brief Detalle de ruta V04: cabecera, secuencia, servicios (HU-04), paradas (HU-05),
+ * tiempos reales (VA-1), guías (VA-3) e inicio de recorrido (HU-21).
  * @security Requiere una sesión de visitante validada por la capa de aplicación; la
  * identidad y la visibilidad de la ruta se comprueban en PostgreSQL (fn_ruta_visible).
  */
@@ -11,6 +12,11 @@ import type { DatabaseClient } from "../db/actor";
 import type { Session } from "../db/session";
 import type { RouteOverview, RouteStep } from "@/components/views/route-detail/route-detail";
 import type { ServiceResult } from "@/components/views/route-detail/services-panel";
+import type { RouteStop, StopIncident } from "@/components/views/route-detail/stops-panel";
+import type { TimingLandmark, TimingSummary } from "@/components/views/route-detail/timing-panel";
+import type { AssignedGuide } from "@/components/views/route-detail/guides-panel";
+import type { GuideKey } from "@/lib/guide-key";
+import type { DateRange } from "@/server/routes/date-range";
 import { sentenceCase } from "@/lib/catalog-values";
 import type { RouteKey } from "@/lib/route-links";
 import { WEEK_DAYS, groupSchedule } from "@/lib/schedule";
@@ -230,6 +236,159 @@ export async function startTrip(session: Session, key: RouteKey): Promise<number
   const id = numberOrNull(rows[0]?.p_id_recorrido, "p_id_recorrido");
   if (id === null) {
     throw new Error("Respuesta inesperada del gestor: p_id_recorrido");
+  }
+  return id;
+}
+
+function booleanField(value: unknown, column: string): boolean {
+  if (typeof value !== "boolean") {
+    throw new Error("Respuesta inesperada del gestor: " + column);
+  }
+  return value;
+}
+
+function toIncident(item: Record<string, unknown>): StopIncident {
+  let status: StopIncident["status"] = "preliminar";
+  if (item.estado === "activa") {
+    status = "activa";
+  }
+  return {
+    number: numberOrNull(item.numero, "incidencias.numero") ?? 0,
+    severity: textField(item, "severidad"),
+    status: status,
+    narrative: textField(item, "narrativa"),
+    estimatedResolution: textField(item, "fecha_estimada"),
+    road: textField(item, "via"),
+    segment: numberOrNull(item.tramo, "incidencias.tramo") ?? 0,
+    connected: booleanField(item.conectado, "incidencias.conectado"),
+  };
+}
+
+function toStop(row: Record<string, unknown>): RouteStop {
+  const incidents: StopIncident[] = [];
+  for (const item of objectList(row.incidencias, "incidencias")) {
+    incidents.push(toIncident(item));
+  }
+  return {
+    order: numberOrNull(row.orden, "orden") ?? 0,
+    code: textField(row, "codigo_terminal"),
+    name: textField(row, "nombre_parada"),
+    modality: textField(row, "modalidad"),
+    road: textField(row, "nombre_via"),
+    segment: numberOrNull(row.numero_tramo, "numero_tramo") ?? 0,
+    status: textField(row, "estado_parada"),
+    roadClosed: !booleanField(row.disponible_transbordo, "disponible_transbordo"),
+    connectedSegments: numberOrNull(row.tramos_conectados, "tramos_conectados") ?? 0,
+    incidents: incidents,
+  };
+}
+
+/**
+ * Lista las paradas de la secuencia con su estado y sus incidencias (HU-05).
+ * @param session - Sesión de visitante validada.
+ * @param key - Ruta elegida.
+ * @see fn_paradas_transbordo
+ */
+export async function loadRouteStops(session: Session, key: RouteKey): Promise<RouteStop[]> {
+  const rows = await readFunction(session, "SELECT * FROM rutasvzla.fn_paradas_transbordo($1, $2, $3)", [key.state, key.municipality, key.name]);
+  return rows.map(toStop);
+}
+
+export interface RouteTiming {
+  summary: TimingSummary;
+  landmarks: TimingLandmark[];
+}
+
+const NO_TRIPS: RouteTiming = { summary: { started: 0, completed: 0, abandoned: 0 }, landmarks: [] };
+
+/**
+ * Lee los tiempos reales y los abandonos de la ruta en el rango (VA-1). El gestor da
+ * el tiempo desde el hito anterior; la vista lo muestra como tiempo hasta el siguiente.
+ * @param session - Sesión de visitante validada.
+ * @param key - Ruta elegida.
+ * @param range - Rango leído de la URL; con error no se consulta.
+ * @see fn_tiempos_ruta
+ */
+export async function loadRouteTiming(session: Session, key: RouteKey, range: DateRange): Promise<RouteTiming> {
+  if (range.error !== "") {
+    return NO_TRIPS;
+  }
+  let from: string | null = null;
+  if (range.from !== "") {
+    from = range.from;
+  }
+  let to: string | null = null;
+  if (range.to !== "") {
+    to = range.to;
+  }
+  const rows = await readFunction(session, "SELECT * FROM rutasvzla.fn_tiempos_ruta($1, $2, $3, $4, $5)", [key.state, key.municipality, key.name, from, to]);
+  if (rows.length === 0) {
+    return NO_TRIPS;
+  }
+  const landmarks: TimingLandmark[] = [];
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    let minutesToNext: number | null = null;
+    if (index + 1 < rows.length) {
+      minutesToNext = numberOrNull(rows[index + 1].minutos_desde_anterior, "minutos_desde_anterior");
+    }
+    landmarks.push({
+      order: numberOrNull(row.orden, "orden") ?? 0,
+      name: textField(row, "nombre_hito"),
+      passedRatio: (numberOrNull(row.porcentaje_paso, "porcentaje_paso") ?? 0) / 100,
+      abandonedAfter: numberOrNull(row.abandonos, "abandonos") ?? 0,
+      minutesToNext: minutesToNext,
+    });
+  }
+  const first = rows[0];
+  return {
+    summary: {
+      started: numberOrNull(first.total_recorridos, "total_recorridos") ?? 0,
+      completed: numberOrNull(first.completados, "completados") ?? 0,
+      abandoned: numberOrNull(first.abandonados, "abandonados") ?? 0,
+    },
+    landmarks: landmarks,
+  };
+}
+
+function toGuide(row: Record<string, unknown>): AssignedGuide {
+  return {
+    key: { rtn: textField(row, "rtn"), license: textField(row, "codigo_licencia") },
+    accreditation: textField(row, "acreditacion"),
+    years: numberOrNull(row.anios_trayectoria, "anios_trayectoria") ?? 0,
+    languages: textList(row.idiomas, "idiomas"),
+    specialties: textList(row.especialidades, "especialidades"),
+    hourlyRate: numberOrNull(row.tarifa_horaria, "tarifa_horaria") ?? 0,
+  };
+}
+
+/**
+ * Lista los guías adscritos a una ruta fija, con su tarifa (VA-3).
+ * @param session - Sesión de visitante validada.
+ * @param key - Ruta fija elegida.
+ * @see fn_consultar_guias_ruta
+ */
+export async function loadRouteGuides(session: Session, key: RouteKey): Promise<AssignedGuide[]> {
+  const rows = await readFunction(session, "SELECT * FROM rutasvzla.fn_consultar_guias_ruta($1, $2, $3)", [key.state, key.municipality, key.name]);
+  return rows.map(toGuide);
+}
+
+/**
+ * Contrata un guía adscrito para un día (VA-3).
+ * @param session - Sesión de visitante validada.
+ * @param key - Ruta fija elegida.
+ * @param guide - Guía elegido.
+ * @param date - Día del recorrido, AAAA-MM-DD.
+ * @returns Número de la contratación que genera el gestor.
+ * @see sp_contratar_guia
+ */
+export async function hireGuide(session: Session, key: RouteKey, guide: GuideKey, date: string): Promise<number> {
+  const rows = await readFunction(session, "CALL rutasvzla.sp_contratar_guia($1, $2, $3, $4, $5, $6, NULL)", [
+    guide.rtn, guide.license, key.state, key.municipality, key.name, date,
+  ]);
+  const id = numberOrNull(rows[0]?.p_nro_contratacion, "p_nro_contratacion");
+  if (id === null) {
+    throw new Error("Respuesta inesperada del gestor: p_nro_contratacion");
   }
   return id;
 }
