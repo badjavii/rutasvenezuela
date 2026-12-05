@@ -2,7 +2,7 @@ import { Callout } from "@/components/ui/callout";
 import { Icon } from "@/components/ui/icon";
 import { TRAVEL_MODES } from "@/lib/catalog-values";
 import { classNames } from "@/lib/class-names";
-import { detourVerdict } from "@/lib/detour";
+import { asSentence, detourVerdict } from "@/lib/detour";
 import type { DetourCandidate } from "@/lib/detour";
 import { ModeSelect } from "./mode-select";
 
@@ -38,7 +38,7 @@ export function DetourCard({ detour, modeAction, keep }: { detour: TripDetour; m
   if (incident.status === "preliminar") {
     return (
       <Callout tone="warn" title="Aviso sin verificar.">
-        Reporte preliminar n.º {incident.number} en {incident.road}, tramo {incident.segment}: {incident.narrative} Severidad: {incident.severity}. Un funcionario aún no lo confirma, así que la ruta no cambia y no hay desvío.
+        Reporte preliminar n.º {incident.number} en {incident.road}, tramo {incident.segment}: {asSentence(incident.narrative)} Severidad: {incident.severity}. Un funcionario aún no lo confirma, así que la ruta no cambia y no hay desvío.
       </Callout>
     );
   }
@@ -85,7 +85,7 @@ export function DetourCard({ detour, modeAction, keep }: { detour: TripDetour; m
   return (
     <section aria-label="Desvío" className="overflow-hidden rounded-[12px] border border-crit-line bg-surface">
       <div role="alert" className="border-b border-crit-line bg-crit-soft px-5 py-3 text-[13.5px] text-crit">
-        <b className="font-semibold">{title}</b> {incident.narrative} En {incident.road}, tramo {incident.segment} (n.º {incident.number}, severidad: {incident.severity}). {lead}
+        <b className="font-semibold">{title}</b> {asSentence(incident.narrative)} En {incident.road}, tramo {incident.segment} (n.º {incident.number}, severidad: {incident.severity}). {lead}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-2 px-5 py-3">
         <p className="text-[13px] font-medium text-ink">Tramos conectados al tramo {incident.segment}</p>

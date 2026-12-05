@@ -475,12 +475,15 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Lista los recorridos del visitante de la sesión.
- * @return Resultado de tipo TABLE (id_recorrido INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, fecha_hora_inicio TIMESTAMP, fecha_hora_fin TIMESTAMP, estado_recorrido VARCHAR, pasos INTEGER).
+ * @return Resultado de tipo TABLE (id_recorrido INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, fecha_hora_inicio TIMESTAMP, fecha_hora_fin TIMESTAMP, estado_recorrido VARCHAR, pasos INTEGER, tipo_ruta TEXT, total_hitos INTEGER, segundos_transcurridos INTEGER).
+ * @note tipo_ruta, total_hitos y segundos_transcurridos (solo en curso, con el reloj del
+ *       gestor que fijó la hora de inicio) son datos de la vista V06.
  * @security Resuelve la identidad mediante fn_visitante_actual.
  */
 CREATE FUNCTION fn_consultar_mis_recorridos()
 RETURNS TABLE (id_recorrido INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR,
-               fecha_hora_inicio TIMESTAMP, fecha_hora_fin TIMESTAMP, estado_recorrido VARCHAR, pasos INTEGER)
+               fecha_hora_inicio TIMESTAMP, fecha_hora_fin TIMESTAMP, estado_recorrido VARCHAR, pasos INTEGER,
+               tipo_ruta TEXT, total_hitos INTEGER, segundos_transcurridos INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -493,7 +496,15 @@ BEGIN
     RETURN QUERY
         SELECT x.id_recorrido, s.nombre_estado, s.nombre_municipio, s.nombre_ruta,
                x.fecha_hora_inicio, x.fecha_hora_fin, x.estado_recorrido,
-               (SELECT count(*)::INTEGER FROM transita t WHERE t.id_recorrido = x.id_recorrido)
+               (SELECT count(*)::INTEGER FROM transita t WHERE t.id_recorrido = x.id_recorrido),
+               CASE WHEN EXISTS (SELECT 1 FROM ruta_fija f
+                                 WHERE f.nombre_estado = s.nombre_estado AND f.nombre_municipio = s.nombre_municipio
+                                   AND f.nombre_ruta = s.nombre_ruta) THEN 'fija' ELSE 'dinámica' END,
+               (SELECT count(*)::INTEGER FROM conforma c
+                WHERE c.estado_ruta = s.nombre_estado AND c.municipio_ruta = s.nombre_municipio
+                  AND c.nombre_ruta = s.nombre_ruta),
+               CASE WHEN x.estado_recorrido IS NULL
+                    THEN greatest(0, extract(EPOCH FROM clock_timestamp()::TIMESTAMP - x.fecha_hora_inicio))::INTEGER END
         FROM realiza r
         JOIN recorrido x ON x.id_recorrido = r.id_recorrido
         JOIN sobre s ON s.id_recorrido = r.id_recorrido
