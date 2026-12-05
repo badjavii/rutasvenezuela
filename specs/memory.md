@@ -224,3 +224,38 @@ Por decisión del equipo, Sebastián implementó HU-08 y la sesión web. El tipo
 
 Sebastián aprobó agregar el administrador `DEMO-S-A` en `05_datos/demo-dependencias-sebastian.sql`. Con él, cada tipo de identificador de V01 tiene al menos una cuenta de demostración, y `tests/datos-movilidad-rutas.sql` lo comprueba. `database/demo-acceso.sql` ya no muestra la contraseña que recibe.
 
+## Credenciales · Integración local de la capa de datos
+
+V08 y V10 se verificaron con las revisiones locales de los PR #46 y #47. El comercio y el guía se identifican mediante sus respectivas funciones del #46. Las credenciales con promoción referencian la experiencia del #47. El detalle de pruebas y dependencias está en [las tareas de credenciales](actors-commerce/credenciales-gestion/tasks.md).
+
+## Credenciales digitales y datos de defensa
+
+En la integración local de develop b1f50c9 con el esquema de promociones #47, el build crea las seis tablas de credenciales y sus diez claves foráneas. El conjunto de defensa incluye DEMO-V-CRED-01 para DEMO-S-V1, con visita al Centro histórico de demostración y validación por el guía RTN-DEMO-001. La carga con load_demo_data=false conserva el esquema vacío de datos de demostración.
+
+## 05/12/2026 · Promociones en el detalle de ruta y gestión por el aliado
+
+V04 comparte las pestañas del detalle publicado. V11 usa la sesión verificada del equipo para leer y modificar experiencias. Para la prueba integrada se necesitan las rutinas de promociones y la base de credenciales del #75. El recorrido en Chrome y las pruebas de la rama se registran en las tareas de promociones y experiencias.
+
+## 05/12/2026 · Navegación de V04
+
+Servicios, Promociones y Valoraciones usan el detalle de ruta incorporado por Sebastián en #81. Los enlaces directos conservan la clave de la ruta y la sesión de visitante; las pruebas de navegación están en las tareas de promociones-experiencias.
+
+## 05/12/2026 · V11 y marco compartido de V04 (#85)
+
+V11 conserva la página, el orden y los filtros cuando se edita una experiencia. V04 utiliza el marco integrado por Sebastián en #85. En Chrome se comprobaron los enlaces entre Servicios, Promociones, Valoraciones, Paradas, Tiempos reales y Guías de una misma ruta. Pasaron las 219 pruebas unitarias y la compilación local con Webpack y Tailwind.
+
+## 05/12/2026 · Visitantes en V18
+
+La pestaña Visitantes utiliza la sesión administrativa de V01 y el encabezado compartido de Actores. Las rutinas de HU-09 comprueban la identidad y preservan la actividad de la cuenta. Las pruebas están registradas en las tareas de actores-identidades. La integración depende del PR #75 por las credenciales adquiridas.
+
+## 05/12/2026 · Administración de funcionarios en V18
+
+El alta y el traslado de funcionarios se realizan con la sesión administrativa de V01. La cuenta permanece estable y se conserva la competencia territorial de los cierres existentes. Los resultados de HU-26 están en las tareas de actores-identidades.
+
+## 05/12/2026 · Comercios en V18
+
+La administración de comercios utiliza el mismo encabezado de Actores que Visitantes (#80). HU-30 conserva la cuenta cuando cambia el RIF y coordina las reservas de credenciales (#75) con los cambios de horario. Las comprobaciones de navegador, PostgreSQL y concurrencia se registran en las tareas de actores-comercios.
+
+## 05/12/2026 · Desempeño de experiencias (RP-2)
+
+V20 reutiliza la navegación de socios y la sesión de V01. Cada edición cuenta sus credenciales por estado efectivo y suma los pagos que no fueron cancelados. Los cupos canjeados cuentan beneficiarios. La defensa usa una experiencia del café J-DEMO-S-01 y del guía RTN-DEMO-001 con licencia LIC-CCS-101. La integración depende de los permisos y rutinas de #75 y #78.
