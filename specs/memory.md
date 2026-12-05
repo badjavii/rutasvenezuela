@@ -175,3 +175,7 @@ Las cinco funciones de identidad restantes ya se integraron en #46. El #57 inclu
 ## 05/12/2026: rutinas de rutas (HU-03, HU-17 y HU-25)
 
 Sebastián agregó once rutinas en `03_reglas/rutas-gestion.sql`, con sus permisos en `04_seguridad/rutas-gestion.sql`. Cinco son del administrador (rutas fijas) y seis del visitante: sus rutas dinámicas y el catálogo de HU-03. Hay cuatro auxiliares internas sin `EXECUTE`. La secuencia llega como arreglo JSON y se verifica en la misma llamada, además de al confirmar. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Siguen rutas-recorridos (HU-21) y guias-contrataciones.
+
+## 05/12/2026: rutinas de recorridos (HU-21)
+
+Sebastián agregó cinco rutinas de visitante en `03_reglas/rutas-recorridos.sql`, con sus permisos en `04_seguridad/rutas-recorridos.sql`: iniciar, registrar un paso, terminar, la lista de sus recorridos y el detalle de uno. La comprobación de RR-115 pasó a `fn_verificar_recorrido_completo`, que llaman el trigger diferido y `sp_terminar_recorrido`. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Sigue guias-contrataciones.

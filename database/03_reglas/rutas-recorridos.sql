@@ -236,20 +236,22 @@ CREATE TRIGGER tg_recorrido_pasos_en_rango
 
 -- RR-115: un recorrido completado pasó por todos los hitos de su ruta. Se revisa al
 -- terminarlo como completado, contra la secuencia que la ruta tiene en ese momento.
+-- La comprobación es una función para que sp_terminar_recorrido avise en la misma
+-- llamada; el trigger diferido la repite al confirmar.
 -- ------------------------------------------------------------
 /**
- * @brief Comprueba las condiciones de un recorrido completo.
- * @return Resultado exigido por el trigger.
+ * @brief Comprueba que un recorrido completado pasó por todos los hitos de su ruta.
+ * @param[in] p_id_recorrido Recorrido que se revisa.
+ * @return Sin valor de retorno.
  * @throws 23514: incumplimiento de una condición de integridad.
  * @rr RR-115
  */
-CREATE FUNCTION tf_recorrido_completo() RETURNS trigger
+CREATE FUNCTION fn_verificar_recorrido_completo(p_id_recorrido recorrido.id_recorrido%TYPE) RETURNS void
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
-    v_id recorrido.id_recorrido%TYPE := NEW.id_recorrido;
+    v_id recorrido.id_recorrido%TYPE := p_id_recorrido;
 BEGIN
     IF EXISTS (SELECT 1
                FROM recorrido x
@@ -266,6 +268,24 @@ BEGIN
         RAISE EXCEPTION 'RR-115: el recorrido % está completado y le falta pasar por algún hito de su ruta.', v_id
             USING ERRCODE = 'check_violation';
     END IF;
+END;
+$$;
+
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba las condiciones de un recorrido completo.
+ * @return Resultado exigido por el trigger.
+ * @throws 23514: incumplimiento de una condición de integridad.
+ * @rr RR-115
+ */
+CREATE FUNCTION tf_recorrido_completo() RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    -- Comprobar las reglas de integridad.
+    PERFORM fn_verificar_recorrido_completo(NEW.id_recorrido);
     RETURN NULL;
 END;
 $$;
@@ -274,3 +294,251 @@ CREATE CONSTRAINT TRIGGER tg_recorrido_completo
     AFTER INSERT OR UPDATE OF estado_recorrido ON recorrido
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_completo();
+
+-- ============================================================
+-- Rutinas que llama la aplicación (HU-21). Solo el visitante las ejecuta; cada una
+-- obtiene su cédula con fn_visitante_actual() (contrato de seguridad, sección 4).
+-- Las horas las pone el gestor con clock_timestamp(), no el navegador (sección 8 de
+-- la spec): así dos pasos de la misma transacción tienen horas distintas.
+-- No hay rutinas para modificar ni eliminar un recorrido terminado (criterios 5 y 6).
+-- ============================================================
+
+-- ------------------------------------------
+-- HU-21, criterios 1 y 2: el recorrido nuevo, con el visitante de la sesión, la ruta y
+-- la hora de inicio. La ruta es fija, dinámica pública o dinámica del mismo visitante
+-- (RR-112, que el trigger diferido repite al confirmar). Una ruta privada ajena
+-- responde igual que una que no existe.
+-- ------------------------------------------------------------
+/**
+ * @brief Inicia un recorrido del visitante de la sesión sobre una ruta.
+ * @param[in] p_estado Estado de la ruta.
+ * @param[in] p_municipio Municipio de la ruta.
+ * @param[in] p_ruta Nombre de la ruta.
+ * @param[out] p_id_recorrido Identificador que genera el gestor.
+ * @throws P0002: la ruta no existe o el visitante no puede recorrerla.
+ * @security Resuelve la identidad mediante fn_visitante_actual.
+ * @transaction Participa en la transacción del invocador.
+ * @rr RR-27, RR-28, RR-44, RR-45, RR-112
+ */
+CREATE PROCEDURE sp_iniciar_recorrido(
+    p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR, OUT p_id_recorrido INTEGER)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+DECLARE
+    v_visitante visitante.cedula_pasaporte%TYPE;
+BEGIN
+    -- Comprobar la identidad del actor.
+    v_visitante := fn_visitante_actual();
+    -- La ruta queda bloqueada en modo compartido: no se elimina mientras empieza el recorrido.
+    PERFORM 1
+    FROM ruta_turistica r
+    LEFT JOIN ruta_fija f ON f.nombre_estado = r.nombre_estado AND f.nombre_municipio = r.nombre_municipio
+                         AND f.nombre_ruta = r.nombre_ruta
+    LEFT JOIN ruta_dinamica d ON d.nombre_estado = r.nombre_estado AND d.nombre_municipio = r.nombre_municipio
+                             AND d.nombre_ruta = r.nombre_ruta
+    LEFT JOIN crea c ON c.nombre_estado = r.nombre_estado AND c.nombre_municipio = r.nombre_municipio
+                    AND c.nombre_ruta = r.nombre_ruta
+    WHERE r.nombre_estado = p_estado AND r.nombre_municipio = p_municipio AND r.nombre_ruta = p_ruta
+      AND (f.nombre_ruta IS NOT NULL OR d.visibilidad = 'pública' OR c.cedula_pasaporte = v_visitante)
+    FOR SHARE OF r;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No hay una ruta llamada % en %, % que puedas recorrer.', p_ruta, p_municipio, p_estado
+            USING ERRCODE = 'no_data_found';
+    END IF;
+    INSERT INTO recorrido (fecha_hora_inicio) VALUES (clock_timestamp()::TIMESTAMP)
+        RETURNING id_recorrido INTO p_id_recorrido;
+    INSERT INTO realiza (id_recorrido, cedula_pasaporte) VALUES (p_id_recorrido, v_visitante);
+    INSERT INTO sobre (id_recorrido, nombre_estado, nombre_municipio, nombre_ruta)
+    VALUES (p_id_recorrido, p_estado, p_municipio, p_ruta);
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-21, criterio 3: el paso por un hito, con la hora del gestor. Solo el visitante
+-- del recorrido lo registra, y solo mientras está en curso: después del fin, RR-114
+-- no admite pasos. Que el hito esté en la ruta lo exige RR-114 al insertar.
+-- ------------------------------------------------------------
+/**
+ * @brief Registra el paso del visitante por un hito de la ruta del recorrido.
+ * @param[in] p_id_recorrido Recorrido en curso del visitante.
+ * @param[in] p_estado Estado del hito.
+ * @param[in] p_municipio Municipio del hito.
+ * @param[in] p_parroquia Parroquia del hito.
+ * @param[in] p_hito Nombre del hito.
+ * @throws P0002: el visitante no tiene ese recorrido.
+ * @throws 55000: el recorrido ya terminó.
+ * @throws 23505: ya pasó por ese hito en este recorrido.
+ * @throws 23514: el hito no es parte de la ruta (RR-114).
+ * @security Resuelve la identidad mediante fn_visitante_actual.
+ * @transaction Participa en la transacción del invocador.
+ * @rr RR-114
+ */
+CREATE PROCEDURE sp_registrar_paso(
+    p_id_recorrido INTEGER, p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+DECLARE
+    v_visitante visitante.cedula_pasaporte%TYPE;
+    v_fin recorrido.fecha_hora_fin%TYPE;
+    v_clave TEXT;
+BEGIN
+    -- Comprobar la identidad del actor.
+    v_visitante := fn_visitante_actual();
+    -- Bloquear el recorrido propio: terminarlo a la vez espera a este paso.
+    SELECT x.fecha_hora_fin INTO v_fin
+    FROM recorrido x
+    JOIN realiza r ON r.id_recorrido = x.id_recorrido
+    WHERE x.id_recorrido = p_id_recorrido AND r.cedula_pasaporte = v_visitante
+    FOR UPDATE OF x;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No tienes un recorrido con el número %.', p_id_recorrido
+            USING ERRCODE = 'no_data_found';
+    END IF;
+    IF v_fin IS NOT NULL THEN
+        RAISE EXCEPTION 'El recorrido % ya terminó: no admite pasos (RR-114).', p_id_recorrido
+            USING ERRCODE = 'object_not_in_prerequisite_state';
+    END IF;
+    INSERT INTO transita (id_recorrido, nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito,
+                          fecha_hora_paso)
+    VALUES (p_id_recorrido, p_estado, p_municipio, p_parroquia, p_hito, clock_timestamp()::TIMESTAMP);
+EXCEPTION WHEN unique_violation THEN
+    GET STACKED DIAGNOSTICS v_clave = CONSTRAINT_NAME;
+    RAISE EXCEPTION 'Ya registraste el paso por % en el recorrido %.', p_hito, p_id_recorrido
+        USING ERRCODE = SQLSTATE, CONSTRAINT = v_clave;
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-21, criterio 4: la hora de fin, posterior a la de inicio, y el estado: completado
+-- o abandonado (RR-113). Completado exige haber pasado por todos sus hitos (RR-115).
+-- Un recorrido terminado no se vuelve a terminar (criterio 5: no se modifica).
+-- ------------------------------------------------------------
+/**
+ * @brief Termina un recorrido en curso del visitante de la sesión.
+ * @param[in] p_id_recorrido Recorrido en curso del visitante.
+ * @param[in] p_estado_recorrido completado o abandonado.
+ * @throws P0002: el visitante no tiene ese recorrido.
+ * @throws 55000: el recorrido ya terminó.
+ * @throws 23514: estado inválido (RR-113) o faltan hitos para completarlo (RR-115).
+ * @security Resuelve la identidad mediante fn_visitante_actual.
+ * @transaction Participa en la transacción del invocador.
+ * @rr RR-113, RR-115
+ */
+CREATE PROCEDURE sp_terminar_recorrido(p_id_recorrido INTEGER, p_estado_recorrido VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+DECLARE
+    v_visitante visitante.cedula_pasaporte%TYPE;
+    v_fin recorrido.fecha_hora_fin%TYPE;
+    v_clave TEXT;
+BEGIN
+    -- Comprobar la identidad del actor.
+    v_visitante := fn_visitante_actual();
+    SELECT x.fecha_hora_fin INTO v_fin
+    FROM recorrido x
+    JOIN realiza r ON r.id_recorrido = x.id_recorrido
+    WHERE x.id_recorrido = p_id_recorrido AND r.cedula_pasaporte = v_visitante
+    FOR UPDATE OF x;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No tienes un recorrido con el número %.', p_id_recorrido
+            USING ERRCODE = 'no_data_found';
+    END IF;
+    IF v_fin IS NOT NULL THEN
+        RAISE EXCEPTION 'El recorrido % ya terminó y no se modifica.', p_id_recorrido
+            USING ERRCODE = 'object_not_in_prerequisite_state';
+    END IF;
+    BEGIN
+        UPDATE recorrido
+        SET fecha_hora_fin = clock_timestamp()::TIMESTAMP, estado_recorrido = p_estado_recorrido
+        WHERE id_recorrido = p_id_recorrido;
+    EXCEPTION WHEN check_violation THEN
+        GET STACKED DIAGNOSTICS v_clave = CONSTRAINT_NAME;
+        IF v_clave IN ('ck_recorrido_estado', 'ck_recorrido_terminado') THEN
+            RAISE EXCEPTION 'Un recorrido termina completado o abandonado (RR-113).'
+                USING ERRCODE = SQLSTATE, CONSTRAINT = v_clave;
+        END IF;
+        RAISE;
+    END;
+    PERFORM fn_verificar_recorrido_completo(p_id_recorrido);
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-21, criterio 7: los recorridos del visitante de la sesión, con su ruta, fechas,
+-- estado y cuántos hitos pasó; los más recientes primero.
+-- ------------------------------------------------------------
+/**
+ * @brief Lista los recorridos del visitante de la sesión.
+ * @return Resultado de tipo TABLE (id_recorrido INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, fecha_hora_inicio TIMESTAMP, fecha_hora_fin TIMESTAMP, estado_recorrido VARCHAR, pasos INTEGER).
+ * @security Resuelve la identidad mediante fn_visitante_actual.
+ */
+CREATE FUNCTION fn_consultar_mis_recorridos()
+RETURNS TABLE (id_recorrido INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR,
+               fecha_hora_inicio TIMESTAMP, fecha_hora_fin TIMESTAMP, estado_recorrido VARCHAR, pasos INTEGER)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+DECLARE
+    v_visitante visitante.cedula_pasaporte%TYPE;
+BEGIN
+    -- Comprobar la identidad del actor.
+    v_visitante := fn_visitante_actual();
+    RETURN QUERY
+        SELECT x.id_recorrido, s.nombre_estado, s.nombre_municipio, s.nombre_ruta,
+               x.fecha_hora_inicio, x.fecha_hora_fin, x.estado_recorrido,
+               (SELECT count(*)::INTEGER FROM transita t WHERE t.id_recorrido = x.id_recorrido)
+        FROM realiza r
+        JOIN recorrido x ON x.id_recorrido = r.id_recorrido
+        JOIN sobre s ON s.id_recorrido = r.id_recorrido
+        WHERE r.cedula_pasaporte = v_visitante
+        ORDER BY x.fecha_hora_inicio DESC, x.id_recorrido DESC;
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-21, criterio 3: los hitos de la ruta del recorrido, en orden, con la hora en que
+-- el visitante pasó por cada uno (NULL si todavía no pasó). Solo el recorrido propio.
+-- ------------------------------------------------------------
+/**
+ * @brief Muestra los hitos de un recorrido propio y cuándo pasó por cada uno.
+ * @param[in] p_id_recorrido Recorrido del visitante.
+ * @return Resultado de tipo TABLE (orden INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR, nombre_hito VARCHAR, fecha_hora_paso TIMESTAMP).
+ * @throws P0002: el visitante no tiene ese recorrido.
+ * @security Resuelve la identidad mediante fn_visitante_actual.
+ */
+CREATE FUNCTION fn_consultar_mi_recorrido(p_id_recorrido INTEGER)
+RETURNS TABLE (orden INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR,
+               nombre_hito VARCHAR, fecha_hora_paso TIMESTAMP)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+DECLARE
+    v_visitante visitante.cedula_pasaporte%TYPE;
+BEGIN
+    -- Comprobar la identidad del actor.
+    v_visitante := fn_visitante_actual();
+    PERFORM 1 FROM realiza r WHERE r.id_recorrido = p_id_recorrido AND r.cedula_pasaporte = v_visitante;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No tienes un recorrido con el número %.', p_id_recorrido
+            USING ERRCODE = 'no_data_found';
+    END IF;
+    RETURN QUERY
+        SELECT c.orden, c.estado_hito, c.municipio_hito, c.parroquia_hito, c.nombre_hito, t.fecha_hora_paso
+        FROM sobre s
+        JOIN conforma c ON c.estado_ruta = s.nombre_estado AND c.municipio_ruta = s.nombre_municipio
+                       AND c.nombre_ruta = s.nombre_ruta
+        LEFT JOIN transita t ON t.id_recorrido = s.id_recorrido
+                            AND t.nombre_estado = c.estado_hito AND t.nombre_municipio = c.municipio_hito
+                            AND t.nombre_parroquia = c.parroquia_hito AND t.nombre_hito = c.nombre_hito
+        WHERE s.id_recorrido = p_id_recorrido
+        ORDER BY c.orden;
+END;
+$$;
