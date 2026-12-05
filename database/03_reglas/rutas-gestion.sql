@@ -618,6 +618,40 @@ END;
 $$;
 
 -- ------------------------------------------
+-- V17: los hitos y las paradas que el administrador puede poner en la secuencia de una
+-- ruta fija (HU-17.1, criterio 1, y HU-17.3, criterio 1). La parada lleva el estado y
+-- el municipio del tramo donde está (esta_en) y su modalidad.
+-- ------------------------------------------------------------
+/**
+ * @brief Lista los hitos y las paradas disponibles para la secuencia de una ruta fija.
+ * @return Resultado de tipo TABLE (tipo TEXT, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR, nombre VARCHAR, codigo_terminal VARCHAR, modalidad VARCHAR).
+ * @throws 42501: la cuenta no es de un administrador.
+ * @security Resuelve la identidad mediante fn_administrador_actual.
+ */
+CREATE FUNCTION fn_elementos_ruta_fija()
+RETURNS TABLE (tipo TEXT, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR,
+               nombre VARCHAR, codigo_terminal VARCHAR, modalidad VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    -- Comprobar la identidad del actor.
+    PERFORM fn_administrador_actual();
+    RETURN QUERY
+        SELECT 'hito'::TEXT, h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito,
+               NULL::VARCHAR, NULL::VARCHAR
+        FROM hito h
+        UNION ALL
+        SELECT 'parada'::TEXT, e.nombre_estado, e.nombre_municipio, NULL::VARCHAR, p.nombre_parada,
+               p.codigo_terminal, p.modalidad
+        FROM parada_transporte p
+        LEFT JOIN esta_en e ON e.codigo_terminal = p.codigo_terminal
+        ORDER BY 1, 2, 3, 5;
+END;
+$$;
+
+-- ------------------------------------------
 -- HU-17.2, criterio 2: secuencia, duración, horario, dificultad y guías de una ruta.
 -- ------------------------------------------------------------
 /**

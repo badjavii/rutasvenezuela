@@ -26,6 +26,8 @@ GRANT EXECUTE ON PROCEDURE sp_registrar_ruta_fija(VARCHAR, VARCHAR, VARCHAR, INT
 REVOKE ALL ON FUNCTION fn_consultar_rutas_fijas() FROM PUBLIC;
 -- Autorizar rol_administrador para invocar las rutinas indicadas.
 GRANT EXECUTE ON FUNCTION fn_consultar_rutas_fijas() TO rol_administrador;
+REVOKE ALL ON FUNCTION fn_elementos_ruta_fija() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION fn_elementos_ruta_fija() TO rol_administrador;
 REVOKE ALL ON FUNCTION fn_consultar_ruta_fija(VARCHAR, VARCHAR, VARCHAR) FROM PUBLIC;
 -- Autorizar rol_administrador para invocar las rutinas indicadas.
 GRANT EXECUTE ON FUNCTION fn_consultar_ruta_fija(VARCHAR, VARCHAR, VARCHAR) TO rol_administrador;
