@@ -20,6 +20,7 @@
 \ir tests/movilidad-vias-y-tramos.sql
 \ir tests/movilidad-paradas.sql
 \ir tests/rutas-gestion.sql
+\ir tests/promociones-experiencias-rutinas.sql
 \ir tests/rutas-recorridos.sql
 \ir tests/guias-contrataciones.sql
 \ir tests/renombrar-municipio.sql
