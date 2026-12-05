@@ -29,6 +29,14 @@ El estado de implementación se registra solo aquí. La verificación de V04 y V
 
 Las seis relaciones de experiencias y sus claves foráneas están implementadas. Las pruebas cubren el promotor, el guía y la ruta obligatorios, los destinos incluidos, la visibilidad de la ruta y los límites de fechas, precios, descuentos y cupo. Se ejecutaron la construcción y la suite SQL de PostgreSQL sobre `develop` (846a967). Las rutinas de consulta y gestión y sus pantallas se integrarán por separado.
 
+## Rutinas de consulta y gestión · verificación local
+
+V04 consulta por la clave completa de una ruta y usa la fecha de Venezuela para ambos extremos de la vigencia. V11 permite al comercio promotor y al guía responsable registrar, consultar, modificar y retirar sus experiencias. Se conserva toda reserva al editar la clave y se impide reducir el cupo o la vigencia por debajo de lo ya reservado.
+
+Base local de develop 846a967. Se integraron las revisiones del #46 y el #47 y la rama de datos de credenciales 6c642e0 en una rama de ensayo. La prueba inicial falló al faltar la función de consulta. Después pasaron dos construcciones consecutivas, las pruebas de HU-18 y HU-32, la suite SQL y la regresión de concurrencia. Se probaron el día de activación y el de vencimiento desde sesiones con husos diferentes al de Venezuela.
+
+El 5 de diciembre se integraron las rutinas con la base del PR #75, que incluye el esquema del #47. Pasó la suite SQL tras dos construcciones consecutivas con datos de demostración y una sin ellos. Las pruebas de vigencia de V04 modifican únicamente la experiencia del escenario. En V11 se verificaron la edición por el guía o comercio responsable y la conservación de una reserva al editar una experiencia.
+
 ## Pantallas y acciones · verificación local
 
 V04 muestra los datos de las promociones vigentes de la ruta elegida o el estado vacío. Se probó en Chrome el acceso como visitante, la restricción por rol y una ruta con espacios, acentos y el signo de porcentaje. En V11 se probó el registro por el comercio, la edición por el guía, la confirmación de retirada y los mensajes por una credencial ya adquirida.
