@@ -9,3 +9,5 @@ Contrato: evento estructurado JSON con fecha UTC, id de correlación generado en
 La salida JSON se escribe en stdout (docker compose logs web); no se agrega tabla ni se instala pgAudit. La cuenta lógica es un identificador interno que también requiere control de acceso y retención. No es un registro inmutable ni durable: pérdida de stdout o proceso puede perder eventos; se requiere colector con acceso limitado, retención y alertas antes de producción. Los fallos de escritura del log no cambian el resultado de una transacción ya confirmada. No audita cambios SQL directos ni accesos externos a Next.js. Pendiente configurar retención, auditoría nativa y aceptación con login real. Pruebas unitarias, CI pendiente.
 
 Commits de pruebas `2b9beb77` e implementación `36b881a7`; RED independiente no observado. Se incorpora la corrección de estilo del #61 y se adaptan pruebas y auditoría a las convenciones de TypeScript. Verificar CI del commit combinado.
+
+La rama original del #62 se conserva por trazabilidad; `security` no es una capa admitida en el workflow. Se sustituye por `javier(feat/application)-sensitive-operation-audit`, preservando todos los commits.
