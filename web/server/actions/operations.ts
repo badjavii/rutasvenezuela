@@ -27,7 +27,7 @@ const INSTITUTION_PATH=["/admin/actores/instituciones"];
 const CATALOG_PATH=["/admin/hitos","/admin/realidad-aumentada"];
 const INCIDENT_PATH=["/incidencias","/reportes/conservacion-e-incidencias"];
 const INSTITUTION_FIELDS=["rif","denominacion","nivel","enlace","decreto"];
-const CATALOG_FIELDS=["tab","previous","nombre","territorio","descripcion","estado","libre","dia","apertura","cierre","latitud","longitud","elevacion","altura","tramo","hito","fecha","altitud","azimut","inclinacion","rotacion","radio","escala","recurso","enlaces","id","formato","version","tamano","ruta"];
+const CATALOG_FIELDS=["tab","previous","nombre","territorio","descripcion","estado","libre","horarios","latitud","longitud","elevacion","altura","tramo","hito","fecha","altitud","azimut","inclinacion","rotacion","radio","escala","recurso","enlaces","id","formato","version","tamano","ruta"];
 const SAVED="Registro guardado.";
 const DELETED="Registro eliminado.";
 
@@ -123,16 +123,23 @@ function segment(value:string,name:string):SegmentKey {
 function numberField(data:FormData,name:string,integer=false):number {
   return numeric(field(data,name,50),name,integer);
 }
+function trimSchedulePart(value:string):string {return value.trim();}
 function landmarkDraft(data:FormData):LandmarkDraft {
   const key=parts(field(data,"territorio"),[100,100,100],"territorio");
   const access=field(data,"libre",3);
   if (access!=="Sí" && access!=="No") throw fieldInputError("libre","Selecciona el tipo de acceso.");
   const schedules:LandmarkSchedule[]=[];
-  // El formulario admite un intervalo de muestra; el gestor valida el conjunto.
-  const day=field(data,"dia",30,false);
-  const opens=field(data,"apertura",10,false);
-  const closes=field(data,"cierre",10,false);
-  if (day!=="" || opens!=="" || closes!=="") schedules.push({day:day,opens:opens,closes:closes});
+  // Recibir el conjunto completo, incluso vacío; no perder horarios al editar.
+  const rawSchedules=data.get("horarios");
+  if(typeof rawSchedules!=="string" || rawSchedules.length>10000) throw fieldInputError("horarios","Envía todos los horarios del hito.");
+  for(const line of rawSchedules.split("\n")) {
+    if(line.trim()==="") continue;
+    const pieces=line.split("|").map(trimSchedulePart);
+    if(pieces.length!==3 || !/^[\p{L}]+$/u.test(pieces[0]) || !/^\d{2}:\d{2}(?::\d{2})?$/.test(pieces[1]) || !/^\d{2}:\d{2}(?::\d{2})?$/.test(pieces[2])) {
+      throw fieldInputError("horarios","Usa día | HH:MM | HH:MM, un intervalo por línea.");
+    }
+    schedules.push({day:pieces[0],opens:pieces[1],closes:pieces[2]});
+  }
   const height=field(data,"altura",50,false);
   let parsedHeight:number|null=null;
   if (height!=="") parsedHeight=numeric(height,"altura");
@@ -144,7 +151,7 @@ function landmarkDraft(data:FormData):LandmarkDraft {
     elevation:numberField(data,"elevacion"),categories:fields(data,"categorias"),schedules:schedules,segment:linkedSegment};
 }
 function resourceDraft(data:FormData):ResourceDraft {
-  return {id:numberField(data,"id",true),format:field(data,"formato",30),version:field(data,"version",30),sizeMb:numberField(data,"tamano"),storagePath:field(data,"ruta",2000),description:field(data,"descripcion")};
+  return {id:numberField(data,"id",true),format:field(data,"formato",100),version:field(data,"version",100),sizeMb:numberField(data,"tamano"),storagePath:field(data,"ruta",2000),description:field(data,"descripcion")};
 }
 function anchorDraft(data:FormData):AnchorDraft {
   const links:string[]=[];
