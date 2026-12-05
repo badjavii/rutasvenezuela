@@ -222,3 +222,14 @@ Por decisión del equipo, Sebastián implementó HU-08 y la sesión web. El tipo
 
 Sebastián aprobó agregar el administrador `DEMO-S-A` en `05_datos/demo-dependencias-sebastian.sql`. Con él, cada tipo de identificador de V01 tiene al menos una cuenta de demostración, y `tests/datos-movilidad-rutas.sql` lo comprueba. `database/demo-acceso.sql` ya no muestra la contraseña que recibe.
 
+## Credenciales · Integración local de la capa de datos
+
+V08 y V10 se verificaron con las revisiones locales de los PR #46 y #47. El comercio y el guía se identifican mediante sus respectivas funciones del #46. Las credenciales con promoción referencian la experiencia del #47. El detalle de pruebas y dependencias está en [las tareas de credenciales](actors-commerce/credenciales-gestion/tasks.md).
+
+## Credenciales digitales y datos de defensa
+
+En la integración local de develop b1f50c9 con el esquema de promociones #47, el build crea las seis tablas de credenciales y sus diez claves foráneas. El conjunto de defensa incluye DEMO-V-CRED-01 para DEMO-S-V1, con visita al Centro histórico de demostración y validación por el guía RTN-DEMO-001. La carga con load_demo_data=false conserva el esquema vacío de datos de demostración.
+
+## 05/12/2026 · Visitantes en V18
+
+La pestaña Visitantes utiliza la sesión administrativa de V01 y el encabezado compartido de Actores. Las rutinas de HU-09 comprueban la identidad y preservan la actividad de la cuenta. Las pruebas están registradas en las tareas de actores-identidades. La integración depende del PR #75 por las credenciales adquiridas.

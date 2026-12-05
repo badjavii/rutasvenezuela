@@ -68,6 +68,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 -- 3. Reglas: triggers, funciones y procedimientos, cuando ya existen las claves.
 \ir 03_reglas/actores-comercios.sql
 \ir 03_reglas/actores-identidades.sql
+\ir 03_reglas/visitantes-administracion.sql
 \ir 03_reglas/inicio-sesion.sql
 \ir 03_reglas/credenciales-gestion.sql
 \ir 03_reglas/evaluaciones-publicacion.sql
@@ -91,9 +92,11 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/reportes-afluencia.sql
 
 -- 4. Privilegios explícitos por capacidad.
+\ir 04_seguridad/credenciales-gestion.sql
 \ir 04_seguridad/territorio-catalogo.sql
 \ir 04_seguridad/evaluaciones-consulta.sql
 \ir 04_seguridad/inicio-sesion.sql
+\ir 04_seguridad/visitantes-administracion.sql
 \ir 04_seguridad/patrimonio-eventos.sql
 \ir 04_seguridad/guias-contrataciones.sql
 \ir 04_seguridad/patrimonio-hitos.sql
@@ -135,6 +138,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 05_datos/incidencias-gestion.sql
 \ir 05_datos/movilidad-servicios-y-transbordos.sql
 \ir 05_datos/evaluaciones-publicacion.sql
+\ir 05_datos/credenciales-gestion.sql
 \endif
 
 COMMIT;

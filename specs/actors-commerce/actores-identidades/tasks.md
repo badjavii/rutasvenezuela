@@ -43,3 +43,9 @@ La rama reúne 12 de las 24 relaciones solicitadas: ocho de identidades y cuatro
 ### Resolución de identidad de los cinco actores
 
 Se verificaron las cinco funciones internas de visitante, guía, comercio, ente y funcionario en PostgreSQL sobre la base integrada 846a967. Se prueban las claves naturales, los dos campos del guía y el rechazo de un actor incompatible con la cuenta de la transacción. El PR trata la resolución de identidad correspondiente al #34. La autenticación se integra por separado.
+
+### V18 · Administración de visitantes
+
+HU-09.1–09.4. Un administrador con sesión verificada puede registrar, consultar, editar y eliminar visitantes desde Actores. La consulta admite búsquedas por documento, nombre y país, orden por columnas y paginación. Al cambiar el documento se conserva la cuenta y, si hay actividad, el gestor rechaza el borrado. El bloque utiliza las tablas de credenciales del PR #75.
+
+En PostgreSQL se verificaron el cambio de contraseña, las claves posteriores al cambio de documento, los permisos y el rechazo del borrado por actividad. En Chrome se comprobaron el alta, el duplicado, el cambio de documento con acceso posterior, el rechazo de un visitante en V18 y la pérdida de sesión al eliminar su cuenta. Con doce perfiles del mismo filtro se verificaron la segunda página y el orden descendente. Pasaron las 198 pruebas unitarias de la rama y la compilación de producción.
