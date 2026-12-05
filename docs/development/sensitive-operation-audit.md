@@ -1,0 +1,3 @@
+# Auditoría de operaciones sensibles
+
+Contrato: evento estructurado JSON con fecha UTC, id de correlación generado en el servidor, cuenta lógica y rol verificados (o null), operación interna, frontera y resultado. No incluir SQL crudo, parámetros, filas, formularios, contraseñas, hashes, cookies, tokens, coordenadas ni mensajes de error. Registrar transacciones confirmadas o fallidas fuera del rollback y rechazos previos al gestor de las acciones propias. Sin tabla nueva en el modelo académico. La salida estándar es un mecanismo de aplicación; no equivale a pgAudit ni a almacenamiento duradero. Probar correlación concurrente, resultados y ausencia de secretos. Autenticación real y auditoría nativa/retención quedan pendientes.
