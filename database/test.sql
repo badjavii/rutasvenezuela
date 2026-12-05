@@ -52,3 +52,5 @@
 \ir tests/datos-movilidad-rutas.sql
 \endif
 \ir tests/recursos-3d-cercanos.sql
+
+\ir tests/rls-selectivo.sql
