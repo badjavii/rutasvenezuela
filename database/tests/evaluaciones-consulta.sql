@@ -2,7 +2,7 @@
 BEGIN;
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path = rutasvzla, pg_temp;
-\ir fixtures/experiencias-prueba.sql
+\ir fixtures/rutas-valoraciones-base.sql
 \ir fixtures/valoraciones-ruta-prueba.sql
 INSERT INTO municipio VALUES ('Test EXP','Otro');
 SELECT pg_temp.crear_hitos('Test EXP','Otro','P','H1','H2');

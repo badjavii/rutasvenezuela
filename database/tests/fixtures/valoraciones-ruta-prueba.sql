@@ -1,4 +1,4 @@
--- Dos recorridos de V-1 por Ruta (experiencias-prueba.sql), cada uno con su reseña.
+-- Dos recorridos de V-1 por Ruta (rutas-valoraciones-base.sql), cada uno con su reseña.
 DO $$ DECLARE viaje integer; inicio date; n integer;
 BEGIN
     FOR n IN 1..2 LOOP

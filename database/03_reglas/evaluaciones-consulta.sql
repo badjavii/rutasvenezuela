@@ -1,14 +1,12 @@
--- HU-06. V04 comparte el catálogo de rutas fijas y dinámicas públicas con Promociones.
+-- HU-06. Usa la misma visibilidad de rutas que las consultas de V04 (fn_ruta_visible).
 CREATE FUNCTION rutasvzla.fn_valoraciones_ruta(p_estado varchar,p_municipio varchar,p_ruta varchar)
 RETURNS TABLE (codigo_resena varchar,autor text,calificacion integer,indice_seguridad integer,
     fecha_emision date,opinion_textual text,recorrido_verificado boolean)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- El catálogo comprueba la identidad del visitante, incluso cuando no hay reseñas.
-    IF NOT EXISTS (SELECT FROM fn_rutas_para_promociones() r
-        WHERE (r.nombre_estado,r.nombre_municipio,r.nombre_ruta)=(p_estado,p_municipio,p_ruta)) THEN
-        RAISE EXCEPTION 'La ruta no está disponible' USING ERRCODE='P0002';
-    END IF;
+    -- Comprueba la identidad del visitante y que la ruta sea suya, fija o pública, incluso
+    -- cuando no hay reseñas. Si no la puede ver, fn_ruta_visible responde no_data_found.
+    PERFORM fn_ruta_visible(p_estado,p_municipio,p_ruta,fn_visitante_actual(),NULL,NULL);
     RETURN QUERY
         SELECT e.codigo_resena,concat_ws(' ',v.nombres,v.apellidos),e.calificacion,e.indice_seguridad,
             e.fecha_emision,e.opinion_textual,e.recorrido_verificado
