@@ -14,7 +14,7 @@ El estado de implementación se registra solo aquí. Pruebas estructurales: RED 
 - [x] Implementar RR-29 y RR-30 en `database/03_reglas/movilidad-vias-y-tramos.sql` con triggers de restricción diferidos (GREEN, `e95b135`).
 - [x] Implementar las rutinas en `database/03_reglas/movilidad-vias-y-tramos.sql` hasta GREEN (`d555e4f`, verificado en PostgreSQL 17 local con una `fn_administrador_actual()` provisional que no entra al repositorio; en la CI falla hasta que Valeria integre actores-identidades). De 11 mutantes de las rutinas y sus privilegios sobrevivieron 2 (un GRANT de más y una rutina sin comprobar la cuenta); los mata la prueba de privilegios efectivos (`d233306`).
 - [x] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/movilidad-vias-y-tramos.sql` (`d555e4f`).
-- [ ] Cargar datos de prueba en `database/05_datos/movilidad-vias-y-tramos.sql`.
+- [x] Cargar datos de prueba en `database/05_datos/movilidad-vias-y-tramos.sql`: 13 vías de seis tipos, 26 tramos y 19 conexiones. RED `4a2452b` (faltaban las vías), GREEN `11bac47`: `build.sql` y `test.sql` en PostgreSQL 17 local, con y sin datos (`-v load_demo_data=false`).
 
 ## T-02. Capa de aplicación
 

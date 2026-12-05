@@ -151,3 +151,7 @@ Javier aprueba guía transversal inspirada en Doxygen/JSDoc, incorporada a SDD, 
 ## 04/12/2026: cierre de muestra HU-22/V06
 
 #54 fusionado a develop (83a5f67), cuatro verificaciones verdes; V05 revisada localmente por Javier, sin ratificar aún referencia vertical ni seguimiento espacial. #55 implementa consulta protegida de objetivos de evaluación, repositorio, adaptador, servicio y muestra de la pestaña Evaluar de V06. SQL y Web GREEN en b0247d4; RED Web válido, primer RED SQL fue error de sintaxis de prueba. Se mantienen pendientes la autenticación real, RLS selectivo, recarga tras publicación, datos de demostración persistentes y aceptación visual/funcional. No se considera terminada la integración de tres capas.
+
+## 04/12/2026: datos de demostración de movilidad, rutas fijas y guías
+
+Sebastián cargó en `05_datos` vías, tramos, conexiones, paradas, cuatro rutas fijas y cuatro guías sobre el territorio y los hitos de Javier (#41). Los nombres son genéricos y los datos simulados. La prueba `tests/datos-movilidad-rutas.sql` exige la cobertura que pide la defensa (tipos, modos, estados, niveles, equipamiento, dificultades, guías por ruta). Las cuentas de los guías tienen contraseña aleatoria, sin credenciales publicadas. Pendiente: rutas dinámicas, recorridos y contrataciones, que necesitan los visitantes de actores-identidades (Valeria). `tests/rutas-gestion.sql` inserta sus catálogos con `ON CONFLICT DO NOTHING` porque ahora pueden venir de los datos.
