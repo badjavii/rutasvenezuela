@@ -325,19 +325,22 @@ END;
 $$;
 
 -- ------------------------------------------
--- HU-16.2, criterio 1: las paradas de una vía con su estado y su tramo.
+-- HU-16.2, criterio 1: las paradas de una vía con su estado y su tramo. Con la vía en
+-- NULL lista todas las paradas; para V16 devuelve además la vía, la tarifa, la
+-- frecuencia y el aforo (sección 8 de la spec).
 -- ------------------------------------------------------------
 /**
  * @brief Ejecuta la operación consultar paradas según el contrato de la capacidad.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @return Resultado de tipo TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR, estado_parada VARCHAR, numero_tramo INTEGER).
+ * @param[in] p_nombre_estado Estado de la vía, o NULL para todas.
+ * @param[in] p_nombre_municipio Municipio de la vía, o NULL para todas.
+ * @param[in] p_nombre_via Nombre de la vía, o NULL para todas.
+ * @return Resultado de tipo TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR, estado_parada VARCHAR, numero_tramo INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_via VARCHAR, tarifa_basica NUMERIC, frecuencia_paso INTEGER, aforo_maximo INTEGER).
  * @security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_paradas(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR)
 RETURNS TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR, estado_parada VARCHAR,
-               numero_tramo INTEGER)
+               numero_tramo INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_via VARCHAR,
+               tarifa_basica NUMERIC, frecuencia_paso INTEGER, aforo_maximo INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -346,12 +349,15 @@ BEGIN
     -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
     RETURN QUERY
-        SELECT p.codigo_terminal, p.nombre_parada, p.modalidad, p.estado_parada, e.numero_tramo
+        SELECT p.codigo_terminal, p.nombre_parada, p.modalidad, p.estado_parada, e.numero_tramo,
+               e.nombre_estado, e.nombre_municipio, e.nombre_via, p.tarifa_basica::NUMERIC,
+               p.frecuencia_paso, p.aforo_maximo
         FROM parada_transporte p
         JOIN esta_en e ON e.codigo_terminal = p.codigo_terminal
-        WHERE e.nombre_estado = p_nombre_estado AND e.nombre_municipio = p_nombre_municipio
-          AND e.nombre_via = p_nombre_via
-        ORDER BY e.numero_tramo, p.nombre_parada;
+        WHERE (p_nombre_estado IS NULL OR e.nombre_estado = p_nombre_estado)
+          AND (p_nombre_municipio IS NULL OR e.nombre_municipio = p_nombre_municipio)
+          AND (p_nombre_via IS NULL OR e.nombre_via = p_nombre_via)
+        ORDER BY e.nombre_estado, e.nombre_municipio, e.nombre_via, e.numero_tramo, p.nombre_parada;
 END;
 $$;
 

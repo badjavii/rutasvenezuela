@@ -23,7 +23,7 @@ El estado de implementación se registra solo aquí. Pruebas estructurales: RED 
 
 ## T-03. Capa de presentación
 
-- [ ] Construir V16 (Vías y paradas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv). Hechas las pestañas Vías y Tramos y conexiones (`/admin/vias` y `/admin/vias/tramos`); falta Paradas.
+- [x] Construir V16 (Vías y paradas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv). Pestañas Vías y Tramos y conexiones (`/admin/vias` y `/admin/vias/tramos`); Paradas en `movilidad-paradas`.
 
 ## T-04. Integración y regresión
 

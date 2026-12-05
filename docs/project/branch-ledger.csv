@@ -72,4 +72,5 @@ sebastian(feat/integration)-my-trips,Sebastián Armas,feat,integration,Mis recor
 sebastian(feat/integration)-trip-detour,Sebastián Armas,feat,integration,Desvío por incidencia VA-2 en Mis recorridos,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/87,merged,2026-12-05
 sebastian(feat/integration)-route-flow-report,Sebastián Armas,feat,integration,Reporte RP-3 de afluencia por ruta en V21,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/88,merged,2026-12-05
 sebastian(feat/integration)-fixed-routes-admin,Sebastián Armas,feat,integration,Rutas fijas V17 del administrador,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/89,merged,2026-12-05
-sebastian(feat/integration)-roads-segments-admin,Sebastián Armas,feat,integration,Vías y tramos V16 del administrador,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/90,in_review,2026-12-05
+sebastian(feat/integration)-roads-segments-admin,Sebastián Armas,feat,integration,Vías y tramos V16 del administrador,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/90,merged,2026-12-05
+sebastian(feat/integration)-stops-admin,Sebastián Armas,feat,integration,Paradas V16 del administrador,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/91,in_review,2026-12-05
