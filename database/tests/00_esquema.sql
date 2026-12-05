@@ -34,13 +34,13 @@ BEGIN
     ASSERT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_rv' AND rolcanlogin AND NOT rolinherit),
         'app_rv debe ser LOGIN NOINHERIT';
 
-    -- app_rv es miembro de los seis roles de actor y de rol_autenticacion. Se cuentan
+    -- app_rv es miembro solo de los cinco roles funcionales no administrativos. Se cuentan
     -- roles distintos: desde PostgreSQL 16 cada administrador que otorga deja su fila.
     ASSERT (SELECT count(DISTINCT r.rolname) FROM pg_auth_members m
             JOIN pg_roles r ON r.oid = m.roleid
             JOIN pg_roles u ON u.oid = m.member
-            WHERE u.rolname = 'app_rv' AND r.rolname LIKE 'rol\_%') = 7,
-        'app_rv no es miembro de los seis roles de actor y de rol_autenticacion';
+            WHERE u.rolname = 'app_rv' AND r.rolname LIKE 'rol\_%') = 5,
+        'app_rv no tiene los cinco roles funcionales';
 
     -- Cada membresía de app_rv solo permite SET ROLE: no hereda privilegios ni
     -- puede dar el rol a otros (INHERIT FALSE, SET TRUE, ADMIN FALSE).

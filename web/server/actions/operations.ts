@@ -62,7 +62,7 @@ export async function saveTerritory(_previous:FormState,data:FormData):Promise<F
     }
     return SAVED;
   }
-  return protectedAction(ADMIN,data,["nombre","parent"],[],TERRITORY_PATH,operation);
+  return protectedAction(ADMIN,data,["nombre","parent"],[],TERRITORY_PATH,operation,"saveTerritory");
 }
 
 /** @brief Elimina una división; el gestor verifica todas sus referencias. */
@@ -75,7 +75,7 @@ export async function deleteTerritory(_previous:FormState,data:FormData):Promise
     else await territory.deleteParish(session,key[0],key[1],key[2]);
     return DELETED;
   }
-  return protectedAction(ADMIN,data,[],[],TERRITORY_PATH,operation);
+  return protectedAction(ADMIN,data,[],[],TERRITORY_PATH,operation,"deleteTerritory");
 }
 
 /** @brief Registra o modifica institución, cuenta y competencias en una sola rutina. */
@@ -101,7 +101,7 @@ export async function saveInstitution(_previous:FormState,data:FormData):Promise
     return SAVED;
   }
   // La contraseña nunca se devuelve en FormState.
-  return protectedAction(ADMIN,data,INSTITUTION_FIELDS,["municipio"],INSTITUTION_PATH,operation);
+  return protectedAction(ADMIN,data,INSTITUTION_FIELDS,["municipio"],INSTITUTION_PATH,operation,"saveInstitution");
 }
 
 /** @brief Elimina una institución mediante su RIF. */
@@ -109,7 +109,7 @@ export async function deleteInstitution(_previous:FormState,data:FormData):Promi
   async function operation(session:Session):Promise<string> {
     await institutions.deleteInstitution(session,field(data,"rif",30));return DELETED;
   }
-  return protectedAction(ADMIN,data,[],[],INSTITUTION_PATH,operation);
+  return protectedAction(ADMIN,data,[],[],INSTITUTION_PATH,operation,"deleteInstitution");
 }
 
 function hito(value:string,name:string):HitoKey {
@@ -206,7 +206,7 @@ export async function saveCatalog(_previous:FormState,data:FormData):Promise<For
     } else throw fieldInputError("tab","Catálogo inválido.");
     return SAVED;
   }
-  return protectedAction(ADMIN,data,CATALOG_FIELDS,["categorias"],CATALOG_PATH,operation);
+  return protectedAction(ADMIN,data,CATALOG_FIELDS,["categorias"],CATALOG_PATH,operation,"saveCatalog");
 }
 
 /** @brief Elimina por clave original; no elimina asociaciones manualmente en TypeScript. */
@@ -225,7 +225,7 @@ export async function deleteCatalog(_previous:FormState,data:FormData):Promise<F
     } else throw fieldInputError("tab","Catálogo inválido.");
     return DELETED;
   }
-  return protectedAction(ADMIN,data,[],[],CATALOG_PATH,operation);
+  return protectedAction(ADMIN,data,[],[],CATALOG_PATH,operation,"deleteCatalog");
 }
 
 /** @brief HU-19: registra una incidencia con la identidad de la sesión verificada. */
@@ -240,7 +240,7 @@ export async function reportIncidentAction(_previous:FormState,data:FormData):Pr
       severity:field(data,"severity",30),narrative:field(data,"narrative"),landmark:landmark,segments:segments});
     return "Reporte registrado. Número: "+id;
   }
-  return protectedAction(REPORTERS,data,["landmark","detected","estimated","severity","narrative"],["segments"],INCIDENT_PATH,operation);
+  return protectedAction(REPORTERS,data,["landmark","detected","estimated","severity","narrative"],["segments"],INCIDENT_PATH,operation,"reportIncidentAction");
 }
 
 /** @brief HU-20/36/37: verifica, prorroga o cierra mediante el procedimiento correspondiente. */
@@ -259,5 +259,5 @@ export async function manageIncidentAction(_previous:FormState,data:FormData):Pr
     else throw fieldInputError("operation","Operación inválida.");
     return "Incidencia actualizada.";
   }
-  return protectedAction(OFFICER,data,["date","reason","decision","severity"],[],INCIDENT_PATH,operation);
+  return protectedAction(OFFICER,data,["date","reason","decision","severity"],[],INCIDENT_PATH,operation,"manageIncidentAction");
 }

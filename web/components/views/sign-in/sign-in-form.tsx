@@ -5,7 +5,7 @@
  * @brief Formulario de V01: tipo de identificador, identificador y contraseña (HU-08).
  * @note El tipo solo dice dónde buscar el identificador; el rol lo decide el gestor.
  */
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ChangeEvent } from "react";
 import { Callout } from "@/components/ui/callout";
 import { buttonClass } from "@/components/ui/button";
 import { IDENTIFIER_TYPES, INITIAL_SIGN_IN, identifierType } from "@/lib/sign-in";
@@ -19,7 +19,12 @@ type SignInAction = (state: SignInState, data: FormData) => Promise<SignInState>
 export function SignInForm({ action }: { action: SignInAction }) {
   const [state, formAction, pending] = useActionState(action, INITIAL_SIGN_IN);
   const [type, setType] = useState(state.type);
+  const [license, setLicense] = useState("");
   const chosen = identifierType(type) ?? IDENTIFIER_TYPES[0];
+
+  function changeLicense(event: ChangeEvent<HTMLInputElement>): void {
+    setLicense(event.target.value);
+  }
 
   function renderType(option: IdentifierType) {
     let className = "flex cursor-pointer items-start gap-2 rounded-[9px] border px-2.5 py-2 text-[12.5px] leading-snug";
@@ -30,6 +35,7 @@ export function SignInForm({ action }: { action: SignInAction }) {
     }
     function choose(): void {
       setType(option.value);
+      if (option.value !== "guia") setLicense("");
     }
     return (
       <label key={option.value} className={className}>
@@ -61,6 +67,12 @@ export function SignInForm({ action }: { action: SignInAction }) {
         {chosen.label}
         <input name="identificador" required maxLength={30} autoComplete="username" defaultValue={state.identifier} className={INPUT + " tabular-nums"} />
       </label>
+      {chosen.value === "guia" && (
+        <label className={LABEL}>
+          Código de licencia
+          <input name="licencia" required maxLength={30} value={license} onChange={changeLicense} className={INPUT + " tabular-nums"} />
+        </label>
+      )}
       <label className={LABEL}>
         Contraseña
         <input name="contrasena" type="password" required maxLength={200} autoComplete="current-password" className={INPUT} />

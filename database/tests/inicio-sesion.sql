@@ -3,7 +3,7 @@
  * @file database/tests/inicio-sesion.sql
  * @author Sebastián Armas
  * @brief Pruebas de HU-08 (iniciar sesión) y de las sesiones revocables por dispositivo.
- * @note Se ejecutan como app_rv con SET LOCAL ROLE rol_autenticacion, como la aplicación.
+ * @note Se ejecutan como app_rv_auth con SET LOCAL ROLE rol_autenticacion, como la aplicación.
  */
 -- ============================================================
 
@@ -38,7 +38,7 @@ SELECT pg_temp.cuenta('clave-licencia-2') AS guia2_id \gset
 INSERT INTO guia VALUES ('RTN-SES', 'LIC-1', 'Guía de prueba', 3, 10), ('RTN-SES', 'LIC-2', 'Guía de prueba', 3, 10);
 INSERT INTO cuenta_guia VALUES ('RTN-SES', 'LIC-1', :guia1_id), ('RTN-SES', 'LIC-2', :guia2_id);
 
--- Otro RTN con dos licencias y la misma contraseña: no hay forma de saber cuál es.
+-- Otro RTN con dos licencias y la misma contraseña: la licencia determina la cuenta.
 SELECT pg_temp.cuenta('clave-repetida') AS guia3_id \gset
 SELECT pg_temp.cuenta('clave-repetida') AS guia4_id \gset
 INSERT INTO guia VALUES ('RTN-DOBLE', 'LIC-A', 'Guía de prueba', 3, 10), ('RTN-DOBLE', 'LIC-B', 'Guía de prueba', 3, 10);
@@ -50,10 +50,10 @@ INSERT INTO cuenta_administrador VALUES ('A-SES', :admin_id);
 
 -- ------------------------------------------
 -- Rechazo genérico: el mismo código y el mismo mensaje, sin decir qué falló.
-CREATE PROCEDURE pg_temp.rechaza(p_tipo text, p_identificador text, p_clave text, p_caso text)
+CREATE PROCEDURE pg_temp.rechaza(p_tipo text, p_identificador text, p_clave text, p_caso text, p_licencia varchar DEFAULT NULL)
 LANGUAGE plpgsql AS $$
 BEGIN
-    PERFORM * FROM rutasvzla.fn_iniciar_sesion(p_tipo, p_identificador, p_clave);
+    PERFORM * FROM rutasvzla.fn_iniciar_sesion(p_tipo, p_identificador, p_clave, p_licencia);
     RAISE EXCEPTION 'Se aceptó la entrada: %', p_caso;
 EXCEPTION WHEN invalid_password THEN
     IF SQLERRM <> 'El identificador o la contraseña no coinciden.' THEN
@@ -63,7 +63,7 @@ END;
 $$;
 
 CREATE PROCEDURE pg_temp.test_iniciar_sesion(p_visitante integer, p_funcionario integer, p_guia1 integer,
-                                             p_guia2 integer, p_admin integer)
+                                             p_guia2 integer, p_admin integer, p_guia3 integer, p_guia4 integer)
 LANGUAGE plpgsql AS $$
 DECLARE
     v_fila RECORD;
@@ -86,8 +86,7 @@ BEGIN
         RAISE EXCEPTION 'HU-08: la misma cédula no abrió la cuenta de funcionario';
     END IF;
 
-    -- El guía entra con su RTN; la contraseña distingue la licencia.
-    SELECT * INTO STRICT v_fila FROM rutasvzla.fn_iniciar_sesion('guia', 'RTN-SES', 'clave-licencia-2');
+    SELECT * INTO STRICT v_fila FROM rutasvzla.fn_iniciar_sesion('guia', 'RTN-SES', 'clave-licencia-2', 'LIC-2');
     IF v_fila.id_cuenta <> p_guia2 OR v_fila.rol <> 'rol_guia' THEN
         RAISE EXCEPTION 'HU-08: el guía no entró con la cuenta de su licencia';
     END IF;
@@ -97,7 +96,14 @@ BEGIN
     CALL pg_temp.rechaza('visitante', 'NO-EXISTE', 'clave-visitante', 'identificador inexistente');
     CALL pg_temp.rechaza('funcionario', 'X-SES', 'clave-visitante', 'contraseña de otra cuenta de la persona');
     CALL pg_temp.rechaza('administrador', 'X-SES', 'clave-visitante', 'tipo que no es de la cuenta');
-    CALL pg_temp.rechaza('guia', 'RTN-DOBLE', 'clave-repetida', 'dos cuentas coinciden');
+    CALL pg_temp.rechaza('guia', 'RTN-SES', 'clave-licencia-2', 'licencia omitida');
+    CALL pg_temp.rechaza('guia', 'RTN-SES', 'clave-licencia-2', 'licencia vacía', '');
+    CALL pg_temp.rechaza('guia', 'RTN-SES', 'clave-licencia-2', 'contraseña de otra licencia', 'LIC-1');
+    CALL pg_temp.rechaza('guia', 'RTN-DOBLE', 'clave-repetida', 'licencia ajena al RTN', 'LIC-2');
+    SELECT * INTO STRICT v_fila FROM rutasvzla.fn_iniciar_sesion('guia', 'RTN-DOBLE', 'clave-repetida', 'LIC-A');
+    ASSERT v_fila.id_cuenta = p_guia3 AND v_fila.rol = 'rol_guia';
+    SELECT * INTO STRICT v_fila FROM rutasvzla.fn_iniciar_sesion('guia', 'RTN-DOBLE', 'clave-repetida', 'LIC-B');
+    ASSERT v_fila.id_cuenta = p_guia4 AND v_fila.rol = 'rol_guia';
     CALL pg_temp.rechaza('superusuario', 'X-SES', 'clave-visitante', 'tipo desconocido');
     CALL pg_temp.rechaza('visitante', NULL, 'clave-visitante', 'identificador vacío');
 END;
@@ -138,8 +144,8 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON PROCEDURE pg_temp.rechaza(text, text, text, text),
-                           pg_temp.test_iniciar_sesion(integer, integer, integer, integer, integer),
+GRANT EXECUTE ON PROCEDURE pg_temp.rechaza(text, text, text, text, varchar),
+                           pg_temp.test_iniciar_sesion(integer, integer, integer, integer, integer, integer, integer),
                            pg_temp.test_sesiones(integer) TO rol_autenticacion;
 
 -- ------------------------------------------
@@ -150,7 +156,7 @@ DECLARE
     v_rutina text;
     v_rol text;
 BEGIN
-    FOREACH v_rutina IN ARRAY ARRAY['rutasvzla.fn_iniciar_sesion(varchar, varchar, text)',
+    FOREACH v_rutina IN ARRAY ARRAY['rutasvzla.fn_iniciar_sesion(varchar, varchar, text, varchar)',
                                     'rutasvzla.fn_validar_sesion(uuid)',
                                     'rutasvzla.sp_cerrar_sesion(uuid)'] LOOP
         FOREACH v_rol IN ARRAY ARRAY['rol_visitante', 'rol_guia', 'rol_comercio', 'rol_ente',
@@ -166,7 +172,7 @@ BEGIN
         END IF;
     END LOOP;
     -- Nunca se devuelve el hash de la contraseña.
-    IF EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid = 'rutasvzla.fn_iniciar_sesion(varchar, varchar, text)'::regprocedure
+    IF EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid = 'rutasvzla.fn_iniciar_sesion(varchar, varchar, text, varchar)'::regprocedure
                AND 'contrasena' = ANY (p.proargnames)) THEN
         RAISE EXCEPTION 'fn_iniciar_sesion devuelve la contraseña';
     END IF;
@@ -176,9 +182,9 @@ $$;
 -- ------------------------------------------
 -- Ejecutar los casos como la aplicación.
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
-CALL pg_temp.test_iniciar_sesion(:visitante_id, :funcionario_id, :guia1_id, :guia2_id, :admin_id);
+CALL pg_temp.test_iniciar_sesion(:visitante_id, :funcionario_id, :guia1_id, :guia2_id, :admin_id, :guia3_id, :guia4_id);
 CALL pg_temp.test_sesiones(:visitante_id);
 
 -- rol_autenticacion no ejecuta rutinas de actor.
@@ -199,7 +205,7 @@ SET LOCAL ROLE rv_owner;
 UPDATE rutasvzla.sesion_web SET emitida = now() - interval '31 minutes', expira = now() - interval '1 minute' WHERE id_sesion = :'vencida';
 DELETE FROM rutasvzla.cuenta_funcionario WHERE id_cuenta = :funcionario_id;
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
 SELECT set_config('rv.vencida', :'vencida', true), set_config('rv.huerfana', :'huerfana', true) \gset
 DO $$

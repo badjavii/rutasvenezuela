@@ -49,7 +49,7 @@ function form(values: Record<string, string>): FormData {
 async function success(): Promise<void> {
   vi.mocked(openSession).mockResolvedValue({ sessionId: SID, accountId: 7, role: "rol_visitante", expiresAt: new Date(Date.now() + 1800000) });
   await expect(signIn(INITIAL_SIGN_IN, form({ tipo: "visitante", identificador: " V-1 ", contrasena: "clave" }))).rejects.toThrow("REDIRECT /explorar");
-  expect(vi.mocked(openSession).mock.calls[0].slice(1)).toEqual(["visitante", "V-1", "clave"]);
+  expect(vi.mocked(openSession).mock.calls[0].slice(1)).toEqual(["visitante", "V-1", "clave", null]);
   const [name, token, options] = jar.set.mock.calls[0];
   expect(name).toBe("rv_sesion");
   expect(readSessionToken(token, SECRET, Math.floor(Date.now() / 1000))).toMatchObject({ sid: SID, accountId: 7, role: "rol_visitante" });
@@ -57,13 +57,33 @@ async function success(): Promise<void> {
 }
 it("abre la sesión, guarda la cookie firmada y lleva al inicio del rol", success);
 
+async function opensGuideSession(): Promise<void> {
+  vi.mocked(openSession).mockResolvedValue({ sessionId: SID, accountId: 18, role: "rol_guia", expiresAt: new Date(Date.now() + 1800000) });
+  const credentials = form({ tipo: "guia", identificador: "RTN-9", licencia: "LIC-2", contrasena: "clave" });
+  await expect(signIn(INITIAL_SIGN_IN, credentials)).rejects.toThrow("REDIRECT /credenciales/validar");
+  expect(vi.mocked(openSession).mock.calls[0].slice(1)).toEqual(["guia", "RTN-9", "clave", "LIC-2"]);
+  const [name, token] = jar.set.mock.calls[0];
+  expect(name).toBe("rv_sesion");
+  expect(readSessionToken(token, SECRET, Math.floor(Date.now() / 1000))).toMatchObject({ sid: SID, accountId: 18, role: "rol_guia" });
+}
+it("abre la sesión de la licencia confirmada por el gestor y lleva al guía a validar credenciales", opensGuideSession);
+
 async function rejected(): Promise<void> {
   vi.mocked(openSession).mockResolvedValue(null);
-  const state = await signIn(INITIAL_SIGN_IN, form({ tipo: "guia", identificador: "RTN-9", contrasena: "mala" }));
-  expect(state).toEqual({ error: "El identificador o la contraseña no coinciden. Revisa ambos e inténtalo de nuevo.", type: "guia", identifier: "RTN-9" });
+  const state = await signIn(INITIAL_SIGN_IN, form({ tipo: "guia", identificador: "RTN-9", licencia: " LIC-2 ", contrasena: "mala" }));
+  expect(vi.mocked(openSession).mock.calls[0].slice(1)).toEqual(["guia", "RTN-9", "mala", "LIC-2"]);
+  expect(state).toEqual({ error: "Los datos de acceso no coinciden. Revísalos e inténtalo de nuevo.", type: "guia", identifier: "RTN-9" });
   expect(jar.set).not.toHaveBeenCalled();
 }
 it("rechaza sin decir qué falló y sin devolver la contraseña", rejected);
+
+async function missingLicense(): Promise<void> {
+  const state = await signIn(INITIAL_SIGN_IN, form({ tipo: "guia", identificador: "RTN-9", contrasena: "clave" }));
+  expect(state.error).toBeTruthy();
+  expect(openSession).not.toHaveBeenCalled();
+  expect(jar.set).not.toHaveBeenCalled();
+}
+it("exige la licencia para abrir una sesión de guía", missingLicense);
 
 async function invalidType(): Promise<void> {
   const state = await signIn(INITIAL_SIGN_IN, form({ tipo: "rol_administrador", identificador: "A-1", contrasena: "x" }));

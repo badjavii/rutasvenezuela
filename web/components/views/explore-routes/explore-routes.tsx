@@ -62,15 +62,14 @@ function difficultyLabel(difficulty: string | null): string {
   return "Dificultad " + difficulty.toLowerCase();
 }
 
-function ResultRow({ result, category }: { result: ExploreResult; category: string }) {
+function ResultRow({ result, category, promotionsHref }: { result: ExploreResult; category: string; promotionsHref: string }) {
   let kind = <Badge tone="neutral">Ruta fija</Badge>;
   if (result.kind === "dinámica") {
     kind = <Badge tone="line">Dinámica pública</Badge>;
   }
   return (
-    <Link
-      href={routeHref(result.key)}
-      className="grid items-center gap-4 rounded-[14px] border border-line bg-surface p-3.5 hover:border-[#cfcbc2] sm:grid-cols-[132px_minmax(0,1fr)_auto] sm:gap-[22px]"
+    <div
+      className="relative grid items-center gap-4 rounded-[14px] border border-line bg-surface p-3.5 hover:border-[#cfcbc2] sm:grid-cols-[132px_minmax(0,1fr)_auto] sm:gap-[22px]"
     >
       <span className="hidden sm:block">
         <RouteThumb name={result.key.name} />
@@ -108,12 +107,13 @@ function ResultRow({ result, category }: { result: ExploreResult; category: stri
           {formatRating(result.rating)}
           {result.rating !== null && <span className="text-[12.5px] font-normal text-muted">{formatNumber(result.evaluations)} evaluaciones</span>}
         </span>
-        <span className={buttonClass("ghost")}>
+        <Link href={promotionsHref} className="relative z-10 text-sm font-medium text-accent hover:underline" aria-label={"Promociones de " + result.key.name}>Promociones</Link>
+        <Link href={routeHref(result.key)} className={buttonClass("ghost") + " after:absolute after:inset-0"} aria-label={"Ver ruta " + result.key.name}>
           Ver ruta
           <Icon name="arrow-right" size={14} />
-        </span>
+        </Link>
       </div>
-    </Link>
+    </div>
   );
 }
 
@@ -127,7 +127,10 @@ export function ExploreRoutes({ basePath, catalog, filters, results }: ExploreRo
   }
 
   function renderResult(result: ExploreResult) {
-    return <ResultRow key={result.key.state + "|" + result.key.municipality + "|" + result.key.name} result={result} category={filters.category} />;
+    const path = routeHref(result.key);
+    let promotionsHref = path + "/promociones";
+    if (basePath === "/muestra/v02") promotionsHref = "/muestra/v04/promociones";
+    return <ResultRow key={path} result={result} category={filters.category} promotionsHref={promotionsHref} />;
   }
 
   return (

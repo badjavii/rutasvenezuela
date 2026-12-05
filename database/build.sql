@@ -68,12 +68,15 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 -- 3. Reglas: triggers, funciones y procedimientos, cuando ya existen las claves.
 \ir 03_reglas/actores-comercios.sql
 \ir 03_reglas/actores-identidades.sql
+\ir 03_reglas/visitantes-administracion.sql
+\ir 03_reglas/comercios-administracion.sql
 \ir 03_reglas/inicio-sesion.sql
 \ir 03_reglas/credenciales-gestion.sql
 \ir 03_reglas/evaluaciones-publicacion.sql
 \ir 03_reglas/guias-contrataciones.sql
 \ir 03_reglas/incidencias-gestion.sql
 \ir 03_reglas/instituciones-entes.sql
+\ir 03_reglas/funcionarios-administracion.sql
 \ir 03_reglas/movilidad-paradas.sql
 \ir 03_reglas/movilidad-vias-y-tramos.sql
 \ir 03_reglas/movilidad-servicios-y-transbordos.sql
@@ -81,6 +84,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/patrimonio-eventos.sql
 \ir 03_reglas/patrimonio-hitos.sql
 \ir 03_reglas/promociones-experiencias.sql
+\ir 03_reglas/reportes-promociones.sql
 \ir 03_reglas/evaluaciones-consulta.sql
 \ir 03_reglas/rutas-gestion.sql
 \ir 03_reglas/rutas-recorridos.sql
@@ -91,15 +95,21 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/reportes-afluencia.sql
 
 -- 4. Privilegios explícitos por capacidad.
+\ir 04_seguridad/credenciales-gestion.sql
 \ir 04_seguridad/territorio-catalogo.sql
 \ir 04_seguridad/evaluaciones-consulta.sql
 \ir 04_seguridad/inicio-sesion.sql
+\ir 04_seguridad/visitantes-administracion.sql
+\ir 04_seguridad/comercios-administracion.sql
 \ir 04_seguridad/patrimonio-eventos.sql
 \ir 04_seguridad/guias-contrataciones.sql
 \ir 04_seguridad/patrimonio-hitos.sql
 \ir 04_seguridad/patrimonio-anclajes-3d.sql
 \ir 04_seguridad/instituciones-entes.sql
+\ir 04_seguridad/funcionarios-administracion.sql
 \ir 04_seguridad/movilidad-paradas.sql
+\ir 04_seguridad/promociones-experiencias.sql
+\ir 04_seguridad/reportes-promociones.sql
 \ir 04_seguridad/movilidad-vias-y-tramos.sql
 \ir 04_seguridad/rutas-gestion.sql
 \ir 04_seguridad/movilidad-servicios-y-transbordos.sql
@@ -110,6 +120,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/rutas-recorridos.sql
 \ir 04_seguridad/rutas-tiempos-y-desvios.sql
 \ir 04_seguridad/reportes-afluencia.sql
+\ir 04_seguridad/rls-selectivo.sql
 
 -- 5. Datos iniciales de demostración. Las capacidades deben respetar este orden.
 -- Por defecto se cargan; usar -v load_demo_data=false para una base vacía de pruebas.
@@ -130,11 +141,14 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 05_datos/guias-contrataciones.sql
 \ir 05_datos/rutas-recorridos.sql
 \ir 05_datos/instituciones-entes.sql
+\ir 05_datos/actores-v18.sql
 -- Fixtures de apoyo, antes de operaciones propias dependientes.
 \ir 05_datos/demo-dependencias-javier.sql
 \ir 05_datos/incidencias-gestion.sql
 \ir 05_datos/movilidad-servicios-y-transbordos.sql
 \ir 05_datos/evaluaciones-publicacion.sql
+\ir 05_datos/credenciales-gestion.sql
+\ir 05_datos/reportes-promociones.sql
 \endif
 
 COMMIT;

@@ -41,7 +41,8 @@ async function opens(): Promise<void> {
   expect(db.statements).toEqual([
     "BEGIN",
     "SET LOCAL ROLE rol_autenticacion",
-    "SELECT id_sesion, id_cuenta, rol, expira FROM rutasvzla.fn_iniciar_sesion($1, $2, $3)",
+    "SELECT set_config('app.id_cuenta', '', true)",
+    "SELECT id_sesion, id_cuenta, rol, expira FROM rutasvzla.fn_iniciar_sesion($1, $2, $3, $4)",
     "COMMIT",
   ]);
   expect(db.released).toEqual([false]);
@@ -65,7 +66,7 @@ it("no oculta errores que no son de credenciales", otherErrors);
 async function checks(): Promise<void> {
   const valid = fake([{ id_cuenta: 7, rol: "rol_guia", expira: new Date(1800000) }], null);
   expect(await checkSession(valid.source, "0b6f5d2e-8f43-4c1a-9e57-3c1f1d2a7b10")).toEqual({ accountId: 7, role: "rol_guia" });
-  expect(valid.statements[2]).toBe("SELECT id_cuenta, rol, expira FROM rutasvzla.fn_validar_sesion($1)");
+  expect(valid.statements[3]).toBe("SELECT id_cuenta, rol, expira FROM rutasvzla.fn_validar_sesion($1)");
   const revoked = fake([], null);
   expect(await checkSession(revoked.source, "0b6f5d2e-8f43-4c1a-9e57-3c1f1d2a7b10")).toBeNull();
   const strange = fake([{ id_cuenta: 7, rol: "rol_autenticacion", expira: new Date(1800000) }], null);
@@ -76,6 +77,6 @@ it("valida la sesión en el gestor y rechaza roles fuera de la lista", checks);
 async function closes(): Promise<void> {
   const db = fake([], null);
   await closeSession(db.source, "0b6f5d2e-8f43-4c1a-9e57-3c1f1d2a7b10");
-  expect(db.statements).toEqual(["BEGIN", "SET LOCAL ROLE rol_autenticacion", "CALL rutasvzla.sp_cerrar_sesion($1)", "COMMIT"]);
+  expect(db.statements).toEqual(["BEGIN", "SET LOCAL ROLE rol_autenticacion", "SELECT set_config('app.id_cuenta', '', true)", "CALL rutasvzla.sp_cerrar_sesion($1)", "COMMIT"]);
 }
 it("cierra solo la sesión indicada", closes);
