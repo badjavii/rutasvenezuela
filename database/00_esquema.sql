@@ -24,7 +24,7 @@ DECLARE
 BEGIN
     FOREACH nombre IN ARRAY ARRAY['rv_owner', 'rol_visitante', 'rol_guia', 'rol_comercio',
                                   'rol_ente', 'rol_funcionario', 'rol_administrador',
-                                  'rol_autenticacion', 'app_rv']
+                                  'rol_autenticacion', 'app_rv', 'rv_reader']
     LOOP
         IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = nombre) THEN
             EXECUTE format('CREATE ROLE %I', nombre);
@@ -37,6 +37,9 @@ $$;
 -- rol_autenticacion solo puede ejecutar la rutina de inicio de sesión: la usa
 -- app_rv antes de que exista una sesión, sin recibir privilegios de un actor.
 ALTER ROLE rv_owner NOLOGIN;
+ALTER ROLE rv_reader NOLOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS;
+GRANT rv_reader TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+ALTER DEFAULT PRIVILEGES FOR ROLE rv_reader REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 ALTER ROLE rol_visitante NOLOGIN;
 ALTER ROLE rol_guia NOLOGIN;
 ALTER ROLE rol_comercio NOLOGIN;

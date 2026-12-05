@@ -120,6 +120,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/rutas-recorridos.sql
 \ir 04_seguridad/rutas-tiempos-y-desvios.sql
 \ir 04_seguridad/reportes-afluencia.sql
+\ir 04_seguridad/rls-selectivo.sql
 
 -- 5. Datos iniciales de demostración. Las capacidades deben respetar este orden.
 -- Por defecto se cargan; usar -v load_demo_data=false para una base vacía de pruebas.
