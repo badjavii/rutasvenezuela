@@ -128,6 +128,11 @@ BEGIN
        OR v_servicio.distancia_m NOT BETWEEN 330 AND 334 OR v_servicio.tiempo_min NOT BETWEEN 3.95 AND 4.01 THEN
         RAISE EXCEPTION 'El servicio desde el inicio no coincide: %', v_servicio;
     END IF;
+    -- V04 muestra además si el punto cercano es hito o parada y el horario del comercio.
+    IF v_servicio.tipo_punto <> 'hito'
+       OR v_servicio.horario <> '[{"dia": "lunes", "apertura": "08:00:00", "cierre": "12:00:00"}]'::jsonb THEN
+        RAISE EXCEPTION 'El servicio no trae el tipo de punto ni el horario: %', v_servicio;
+    END IF;
     -- Criterio 2: el comercio a unos 11 km no aparece.
     IF (SELECT count(*) FROM fn_servicios_en_ruta('Test MST', 'Municipio A', 'Ruta Fija', 'gastronómico', 'a pie')) <> 1 THEN
         RAISE EXCEPTION 'Apareció un comercio a más de 500 m de la ruta';
@@ -185,6 +190,17 @@ BEGIN
     IF v_parada.estado_parada <> 'activa' OR v_parada.incidencias_activas <> 1
        OR v_parada.incidencias_preliminares <> 1 OR NOT v_parada.disponible_transbordo THEN
         RAISE EXCEPTION 'La parada uno no muestra sus incidencias: %', v_parada;
+    END IF;
+    -- V04 muestra cada incidencia con su vía y su tramo, y si es del tramo de la parada o
+    -- de uno conectado, y cuántos tramos conectados tiene la parada.
+    IF v_parada.tramos_conectados <> 1
+       OR (SELECT array_agg(concat_ws('|', i->>'estado', i->>'severidad', i->>'narrativa', i->>'fecha_estimada',
+                                      i->>'via', i->>'tramo', i->>'conectado')
+                            ORDER BY (i->>'numero')::INTEGER)
+           FROM jsonb_array_elements(v_parada.incidencias) i)
+          <> ARRAY['preliminar|bajo|Bache sin verificar|2026-12-20|Calle S|1|false',
+                   'activa|medio|Árbol caído|2026-12-20|Calle S|2|true'] THEN
+        RAISE EXCEPTION 'La parada uno no detalla sus incidencias: %', v_parada;
     END IF;
     -- Criterio 3: en una vía con cierre total, no se ofrece para transbordo.
     SELECT * INTO v_parada FROM fn_paradas_transbordo('Test MST', 'Municipio A', 'Ruta Fija') WHERE codigo_terminal = 'P2-MST';

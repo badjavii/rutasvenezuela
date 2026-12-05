@@ -189,6 +189,10 @@ BEGIN
     IF v_fila.minutos_desde_anterior <> 30 OR v_fila.total_recorridos <> 5 OR v_fila.abandonos <> 1 THEN
         RAISE EXCEPTION 'VA-1 no da el tiempo de H1 a H2: %', v_fila;
     END IF;
+    -- V04 resume cuántos de los recorridos terminados se completaron y cuántos se abandonaron.
+    IF v_fila.completados <> 2 OR v_fila.abandonados <> 3 THEN
+        RAISE EXCEPTION 'VA-1 no resume completados y abandonados: %', v_fila;
+    END IF;
     SELECT * INTO v_fila FROM fn_tiempos_ruta('Test RTD', 'Municipio A', 'Ruta Fija') WHERE nombre_hito = 'H3';
     IF v_fila.minutos_desde_anterior <> 27.5 THEN
         RAISE EXCEPTION 'VA-1 no da el tiempo de H2 a H3: %', v_fila;
@@ -241,6 +245,30 @@ BEGIN
         WHERE nombre_via = 'Calle R' AND numero_tramo = 1) <> 1 THEN
         RAISE EXCEPTION 'VA-2 no cuenta la incidencia preliminar';
     END IF;
+    -- V06 muestra el modo usado, las incidencias del tramo afectado y cada tramo
+    -- conectado con lo que lo descarta: vía cerrada, modo no permitido o incidencia activa.
+    IF EXISTS (SELECT 1 FROM fn_desvios_ruta('Test RTD', 'Municipio A', 'Ruta Fija', 'a pie') WHERE modo <> 'a pie') THEN
+        RAISE EXCEPTION 'VA-2 no devuelve el modo usado';
+    END IF;
+    IF (SELECT array_agg(e->>'estado' || ':' || (e->>'severidad') || ':' || (e->>'narrativa') ORDER BY e->>'numero')
+        FROM fn_desvios_ruta('Test RTD', 'Municipio A', 'Ruta Fija', 'a pie') d, jsonb_array_elements(d.incidencias) e
+        WHERE d.nombre_via = 'Calle R' AND d.numero_tramo = 1) <> ARRAY['preliminar:medio:Incidencia de prueba'] THEN
+        RAISE EXCEPTION 'VA-2 no describe la incidencia preliminar del tramo';
+    END IF;
+    IF (SELECT jsonb_array_length(conectados) FROM fn_desvios_ruta('Test RTD', 'Municipio A', 'Ruta Fija', 'a pie')
+        WHERE nombre_via = 'Calle R' AND numero_tramo = 1) <> 0 THEN
+        RAISE EXCEPTION 'VA-2 propone tramos para una incidencia preliminar';
+    END IF;
+    IF (SELECT array_agg(DISTINCT c->>'via' || ':' || (c->>'via_cerrada') || ':' || (c->>'permite_modo') || ':' ||
+                         COALESCE(c->'incidencia'->>'narrativa', '-'))
+        FROM fn_desvios_ruta('Test RTD', 'Municipio A', 'Ruta Fija', 'a pie') d, jsonb_array_elements(d.conectados) c
+        WHERE d.nombre_via = 'Calle R' AND d.numero_tramo = 2)
+       <> ARRAY['Calle Alterna:false:true:-', 'Calle Auto:false:false:-', 'Calle Aviso:false:true:-',
+                'Calle Bloqueada:false:true:Incidencia de prueba', 'Calle Cerrada:true:true:-'] THEN
+        RAISE EXCEPTION 'VA-2 no explica los tramos conectados: %',
+            (SELECT conectados FROM fn_desvios_ruta('Test RTD', 'Municipio A', 'Ruta Fija', 'a pie')
+             WHERE nombre_via = 'Calle R' AND numero_tramo = 2 LIMIT 1);
+    END IF;
     -- Criterio 2: el modo cuenta, y conecta se lee en los dos sentidos.
     IF (SELECT array_agg(via_desvio::TEXT) FROM fn_desvios_ruta('Test RTD', 'Municipio A', 'Ruta Fija', 'vehículo adaptado')
         WHERE aviso = 'desvío') <> ARRAY['Calle Auto'] THEN
@@ -273,6 +301,9 @@ BEGIN
         FROM fn_desvios_ruta('Test RTD', 'Municipio A', 'Ruta Bici', 'a pie'))
        <> ARRAY['Calle R 1:informativo:-', 'Calle R 2:desvío:Calle Alterna'] THEN
         RAISE EXCEPTION 'VA-2 no usa la preferencia de la ruta dinámica';
+    END IF;
+    IF EXISTS (SELECT 1 FROM fn_desvios_ruta('Test RTD', 'Municipio A', 'Ruta Bici', 'a pie') WHERE modo <> 'bicicleta') THEN
+        RAISE EXCEPTION 'VA-2 no devuelve la preferencia de la ruta dinámica como modo';
     END IF;
     BEGIN
         PERFORM * FROM fn_desvios_ruta('Test RTD', 'Municipio A', 'Ruta Privada', 'a pie');
