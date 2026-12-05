@@ -11,7 +11,7 @@ INSERT INTO adquiere VALUES ('C-30','V-1');
 INSERT INTO reserva_comercio VALUES ('C-30','J-EXP');
 INSERT INTO valida VALUES ('C-30',:comercio_id);
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true);
 SELECT gen_random_uuid()::text AS clave \gset
@@ -40,12 +40,16 @@ BEGIN
 END $$;
 CALL sp_guardar_comercio(:nuevo,'J-30A','Café Norte','alquiler de equipos',28,'Permiso B','Banco B',0,0,0,
     '[{"day":"lunes","opens":"09:00","closes":"12:00"},{"day":"lunes","opens":"12:00","closes":"15:00"}]',NULL);
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
 SELECT EXISTS (SELECT FROM fn_iniciar_sesion('comercio','J-30A',:'clave') WHERE id_cuenta=:nuevo) AS acceso \gset
 \if :acceso
 \else
     DO $$ BEGIN RAISE EXCEPTION 'El RIF actualizado no abre la misma cuenta'; END $$;
 \endif
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 CALL sp_eliminar_comercio(:nuevo);
 CALL sp_guardar_comercio(NULL,'J-VALIDA','Aliado de prueba','sanitario',10,'P','B',0,0,0,
@@ -63,7 +67,7 @@ INSERT INTO adquiere VALUES ('C-30-H','V-1');
 INSERT INTO reserva_hito VALUES ('C-30-H','Test EXP','M','P','H1');
 INSERT INTO valida VALUES ('C-30-H',:validador);
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 DO $$ DECLARE id integer; fallo text; BEGIN
     SELECT id_cuenta INTO STRICT id FROM fn_comercios_admin(NULL) WHERE rif_juridico='J-VALIDA';
@@ -104,6 +108,8 @@ RESET ROLE;
 SET LOCAL SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_comercio;
 DO $$ BEGIN ASSERT NOT has_function_privilege(current_user,'fn_comercios_admin(integer)','EXECUTE'); END $$;
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'comercio_id', true);
 DO $$ BEGIN

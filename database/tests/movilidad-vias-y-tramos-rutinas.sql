@@ -13,7 +13,7 @@
 -- ==========================================
 -- Spec: specs/mobility-routes/movilidad-vias-y-tramos/spec.md
 -- Rutinas de HU-15.1 a HU-15.4 (vías) y HU-35.1 a HU-35.4 (tramos), llamadas como las
--- llama la aplicación: app_rv con SET LOCAL ROLE rol_administrador y app.id_cuenta.
+-- llama la aplicación: app_rv_admin con SET LOCAL ROLE rol_administrador y app.id_cuenta.
 -- La identidad la resuelve fn_administrador_actual() (actores-identidades, Valeria).
 -- Los bloqueos por paradas se prueban en movilidad-paradas-rutinas.sql; aquí, el
 -- mensaje de los bloqueos por hitos. Todo se revierte al final.
@@ -389,7 +389,7 @@ END
 $$;
 
 -- ------------------------------------------
--- Ejecutar los casos como la aplicación: app_rv con el rol y la cuenta del administrador.
+-- Ejecutar los casos como la aplicación: app_rv_admin con el rol y la cuenta del administrador.
 -- rv_owner no da EXECUTE a PUBLIC por defecto (00_esquema.sql): los casos se conceden
 -- al rol que los ejecuta.
 GRANT EXECUTE ON PROCEDURE pg_temp.test_registrar_via() TO rol_administrador;
@@ -398,7 +398,7 @@ GRANT EXECUTE ON PROCEDURE pg_temp.test_tramos() TO rol_administrador;
 GRANT EXECUTE ON PROCEDURE pg_temp.test_eliminar() TO rol_administrador;
 RESET ROLE;
 -- Preparar el contexto de permisos de prueba: app_rv.
-SET SESSION AUTHORIZATION app_rv;
+SET SESSION AUTHORIZATION app_rv_admin;
 -- Preparar el contexto de permisos de prueba: rol_administrador.
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
@@ -435,6 +435,8 @@ $$;
 
 -- Otro rol de actor no tiene EXECUTE sobre las rutinas.
 -- Preparar el contexto de permisos de prueba: rol_visitante.
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_visitante;
 DO $$
 BEGIN

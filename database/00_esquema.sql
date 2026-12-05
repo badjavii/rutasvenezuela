@@ -24,7 +24,7 @@ DECLARE
 BEGIN
     FOREACH nombre IN ARRAY ARRAY['rv_owner', 'rol_visitante', 'rol_guia', 'rol_comercio',
                                   'rol_ente', 'rol_funcionario', 'rol_administrador',
-                                  'rol_autenticacion', 'app_rv', 'rv_reader']
+                                  'rol_autenticacion', 'app_rv', 'app_rv_auth', 'app_rv_admin', 'rv_reader']
     LOOP
         IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = nombre) THEN
             EXECUTE format('CREATE ROLE %I', nombre);
@@ -35,7 +35,7 @@ $$;
 
 -- rv_owner, los roles de actor y rol_autenticacion no inician sesión.
 -- rol_autenticacion solo puede ejecutar la rutina de inicio de sesión: la usa
--- app_rv antes de que exista una sesión, sin recibir privilegios de un actor.
+-- app_rv_auth antes de que exista una sesión, sin recibir privilegios de un actor.
 ALTER ROLE rv_owner NOLOGIN;
 ALTER ROLE rv_reader NOLOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS;
 GRANT rv_reader TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
@@ -48,17 +48,38 @@ ALTER ROLE rol_funcionario NOLOGIN;
 ALTER ROLE rol_administrador NOLOGIN;
 ALTER ROLE rol_autenticacion NOLOGIN;
 
--- app_rv es el usuario con el que se conecta Next.js. NOINHERIT: no recibe los
--- privilegios de sus roles hasta que la aplicación hace SET LOCAL ROLE.
--- La contraseña no va en el repositorio (ver database/README.md).
-ALTER ROLE app_rv LOGIN NOINHERIT;
+-- Cuentas técnicas separadas; las contraseñas se aprovisionan fuera de Git.
+ALTER ROLE app_rv LOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS NOREPLICATION;
+ALTER ROLE app_rv_auth LOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS NOREPLICATION;
+ALTER ROLE app_rv_admin LOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS NOREPLICATION;
 ALTER ROLE app_rv SET TimeZone = 'America/Caracas';
--- Cada membresía solo sirve para SET ROLE: INHERIT FALSE (no hereda privilegios)
--- y SET TRUE. Se escribe explícito para que repetir el build corrija una
--- membresía que hubiera quedado distinta.
-GRANT rol_visitante, rol_guia, rol_comercio, rol_ente, rol_funcionario, rol_administrador,
-      rol_autenticacion
-    TO app_rv WITH INHERIT FALSE, SET TRUE;
+ALTER ROLE app_rv_auth SET TimeZone = 'America/Caracas';
+ALTER ROLE app_rv_admin SET TimeZone = 'America/Caracas';
+
+-- Retirar membresías que no correspondan al contrato de cada cuenta dedicada.
+DO $$
+DECLARE
+    v_membresia record;
+BEGIN
+    FOR v_membresia IN
+        SELECT DISTINCT u.rolname AS login, r.rolname AS rol
+        FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid
+        JOIN pg_roles u ON u.oid=m.member
+        WHERE u.rolname IN ('app_rv','app_rv_auth','app_rv_admin')
+          AND NOT (
+              (u.rolname='app_rv' AND r.rolname IN ('rol_visitante','rol_guia','rol_comercio','rol_ente','rol_funcionario'))
+              OR (u.rolname='app_rv_auth' AND r.rolname='rol_autenticacion')
+              OR (u.rolname='app_rv_admin' AND r.rolname='rol_administrador')
+          )
+    LOOP
+        EXECUTE format('REVOKE %I FROM %I',v_membresia.rol,v_membresia.login);
+    END LOOP;
+END
+$$;
+GRANT rol_visitante, rol_guia, rol_comercio, rol_ente, rol_funcionario
+    TO app_rv WITH INHERIT FALSE, SET TRUE, ADMIN FALSE;
+GRANT rol_autenticacion TO app_rv_auth WITH INHERIT FALSE, SET TRUE, ADMIN FALSE;
+GRANT rol_administrador TO app_rv_admin WITH INHERIT FALSE, SET TRUE, ADMIN FALSE;
 
 -- Quien ejecuta el build necesita poder actuar como rv_owner para crear sus objetos,
 -- y como cada rol de actor para que las pruebas SQL hagan SET LOCAL ROLE.

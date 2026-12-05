@@ -3,7 +3,7 @@
  * @file database/tests/inicio-sesion.sql
  * @author Sebastián Armas
  * @brief Pruebas de HU-08 (iniciar sesión) y de las sesiones revocables por dispositivo.
- * @note Se ejecutan como app_rv con SET LOCAL ROLE rol_autenticacion, como la aplicación.
+ * @note Se ejecutan como app_rv_auth con SET LOCAL ROLE rol_autenticacion, como la aplicación.
  */
 -- ============================================================
 
@@ -182,7 +182,7 @@ $$;
 -- ------------------------------------------
 -- Ejecutar los casos como la aplicación.
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
 CALL pg_temp.test_iniciar_sesion(:visitante_id, :funcionario_id, :guia1_id, :guia2_id, :admin_id, :guia3_id, :guia4_id);
 CALL pg_temp.test_sesiones(:visitante_id);
@@ -205,7 +205,7 @@ SET LOCAL ROLE rv_owner;
 UPDATE rutasvzla.sesion_web SET emitida = now() - interval '31 minutes', expira = now() - interval '1 minute' WHERE id_sesion = :'vencida';
 DELETE FROM rutasvzla.cuenta_funcionario WHERE id_cuenta = :funcionario_id;
 RESET ROLE;
-SET LOCAL SESSION AUTHORIZATION app_rv;
+SET LOCAL SESSION AUTHORIZATION app_rv_auth;
 SET LOCAL ROLE rol_autenticacion;
 SELECT set_config('rv.vencida', :'vencida', true), set_config('rv.huerfana', :'huerfana', true) \gset
 DO $$

@@ -324,11 +324,13 @@ GRANT EXECUTE ON PROCEDURE pg_temp.test_registrar_y_adscribir(), pg_temp.test_mo
     TO rol_administrador;
 GRANT EXECUTE ON PROCEDURE pg_temp.test_contratar() TO rol_visitante;
 RESET ROLE;
-SET SESSION AUTHORIZATION app_rv;
+SET SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
 CALL pg_temp.test_registrar_y_adscribir();
 
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_visitante;
 SELECT set_config('app.id_cuenta', :'visit_id', true) \gset
 CALL pg_temp.test_contratar();
@@ -337,11 +339,15 @@ CALL pg_temp.test_contratar();
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
 CALL pg_temp.test_modificar_y_eliminar();
 
 -- Con el rol de visitante, la cuenta de un administrador no es un visitante.
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_visitante;
 DO $$
 BEGIN

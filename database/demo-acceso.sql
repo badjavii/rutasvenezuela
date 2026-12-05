@@ -10,7 +10,7 @@
 
 -- Uso, después de construir la base con los datos de demostración:
 --   psql "$DATABASE_URL" -v demo_clave="<contraseña de al menos 12 caracteres>" -f database/demo-acceso.sql
--- Cada cuenta entra en /entrar con su tipo de identificador. El guía entra con su RTN
+-- Cada cuenta entra en /entrar con su tipo de identificador. El guía entra con su RTN y su código de licencia
 -- y código de licencia (por ejemplo, RTN-DEMO-001 y LIC-CCS-101).
 
 \set ON_ERROR_STOP on
