@@ -35,10 +35,10 @@ RESET ROLE;
 SET SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_funcionario;
 SELECT set_config('app.id_cuenta', :'fa', true);
-CALL sp_reportar_incidencia(localtimestamp, current_date+3,'crítico','RLS A','{"nombre_estado":"TEST RLS","nombre_municipio":"A","nombre_parroquia":"P","nombre_hito":"H1"}','[]',NULL) \gset
+CALL sp_reportar_incidencia((statement_timestamp() AT TIME ZONE 'America/Caracas')::timestamp, (statement_timestamp() AT TIME ZONE 'America/Caracas')::date+3,'crítico','RLS A','{"nombre_estado":"TEST RLS","nombre_municipio":"A","nombre_parroquia":"P","nombre_hito":"H1"}','[]',NULL) \gset
 SELECT set_config('test.rls_a', :'p_reporte', true);
 SELECT set_config('app.id_cuenta', :'fb', true);
-CALL sp_reportar_incidencia(localtimestamp, current_date+3,'crítico','RLS B','{"nombre_estado":"TEST RLS","nombre_municipio":"B","nombre_parroquia":"P","nombre_hito":"H3"}','[]',NULL) \gset
+CALL sp_reportar_incidencia((statement_timestamp() AT TIME ZONE 'America/Caracas')::timestamp, (statement_timestamp() AT TIME ZONE 'America/Caracas')::date+3,'crítico','RLS B','{"nombre_estado":"TEST RLS","nombre_municipio":"B","nombre_parroquia":"P","nombre_hito":"H3"}','[]',NULL) \gset
 SELECT set_config('test.rls_b', :'p_reporte', true);
 DO $$
 BEGIN
