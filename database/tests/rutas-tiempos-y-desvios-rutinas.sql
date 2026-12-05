@@ -189,6 +189,10 @@ BEGIN
     IF v_fila.minutos_desde_anterior <> 30 OR v_fila.total_recorridos <> 5 OR v_fila.abandonos <> 1 THEN
         RAISE EXCEPTION 'VA-1 no da el tiempo de H1 a H2: %', v_fila;
     END IF;
+    -- V04 resume cuántos de los recorridos terminados se completaron y cuántos se abandonaron.
+    IF v_fila.completados <> 2 OR v_fila.abandonados <> 3 THEN
+        RAISE EXCEPTION 'VA-1 no resume completados y abandonados: %', v_fila;
+    END IF;
     SELECT * INTO v_fila FROM fn_tiempos_ruta('Test RTD', 'Municipio A', 'Ruta Fija') WHERE nombre_hito = 'H3';
     IF v_fila.minutos_desde_anterior <> 27.5 THEN
         RAISE EXCEPTION 'VA-1 no da el tiempo de H2 a H3: %', v_fila;
