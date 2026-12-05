@@ -26,10 +26,12 @@ psql "$DATABASE_URL" -f database/test.sql
 
 `DATABASE_URL` es la cadena de conexión del administrador de la base (`postgres`). Va en el entorno o en un `.env` que no se sube al repositorio. Usar una instancia local desechable o un proyecto de Supabase dedicado a pruebas sin datos que deban conservarse. No ejecutar la reconstrucción en el entorno compartido o de producción.
 
-La contraseña de `app_rv` no está en los scripts. Se fija una vez por servidor, a mano:
+Las contraseñas independientes de `app_rv`, `app_rv_auth` y `app_rv_admin` no están en los scripts. Aprovisionarlas por un canal privado; no usar la misma contraseña ni guardar secretos en Git. Ejemplo interactivo en psql:
 
 ```sql
-ALTER ROLE app_rv PASSWORD '…';
+\password app_rv
+\password app_rv_auth
+\password app_rv_admin
 ```
 
 La revisión de GitHub «Base de datos» corre `build.sql` dos veces (para comprobar que se puede repetir) y `test.sql` en un PostgreSQL limpio en cada PR.

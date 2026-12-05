@@ -13,7 +13,7 @@
 -- ==========================================
 -- Spec: specs/mobility-routes/movilidad-paradas/spec.md
 -- Rutinas de HU-16.1 a HU-16.4 (paradas), llamadas como las llama la aplicación:
--- app_rv con SET LOCAL ROLE rol_administrador y app.id_cuenta. La identidad la
+-- app_rv_admin con SET LOCAL ROLE rol_administrador y app.id_cuenta. La identidad la
 -- resuelve fn_administrador_actual() (actores-identidades, Valeria). También prueba
 -- el mensaje con que se rechaza eliminar la vía o el tramo de una parada (HU-15.4 y
 -- HU-35.4, criterio 2). Todo se revierte al final.
@@ -390,7 +390,7 @@ END
 $$;
 
 -- ------------------------------------------
--- Ejecutar los casos como la aplicación: app_rv con el rol y la cuenta del administrador.
+-- Ejecutar los casos como la aplicación: app_rv_admin con el rol y la cuenta del administrador.
 -- rv_owner no da EXECUTE a PUBLIC por defecto (00_esquema.sql): los casos se conceden
 -- al rol que los ejecuta.
 GRANT EXECUTE ON PROCEDURE pg_temp.test_registrar_parada() TO rol_administrador;
@@ -400,8 +400,8 @@ GRANT EXECUTE ON PROCEDURE pg_temp.test_eliminar_parada() TO rol_administrador;
 GRANT EXECUTE ON PROCEDURE pg_temp.test_parada_en_ruta() TO rol_administrador;
 RESET ROLE;
 -- Preparar el contexto de permisos de prueba: app_rv.
-SET SESSION AUTHORIZATION app_rv;
 -- Preparar el contexto de permisos de prueba: rol_administrador.
+SET SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
 
@@ -420,14 +420,16 @@ INSERT INTO ruta_fija VALUES ('Test RP', 'Municipio A', 'Ruta RP');
 INSERT INTO usa VALUES ('RP-10', 'Test RP', 'Municipio A', 'Ruta RP', 1);
 RESET ROLE;
 -- Preparar el contexto de permisos de prueba: app_rv.
-SET SESSION AUTHORIZATION app_rv;
 -- Preparar el contexto de permisos de prueba: rol_administrador.
+SET SESSION AUTHORIZATION app_rv_admin;
 SET LOCAL ROLE rol_administrador;
 CALL pg_temp.test_parada_en_ruta();
 
 -- ------------------------------------------
 -- Caso: solo el administrador ejecuta las rutinas.
 -- Preparar el contexto de permisos de prueba: rol_visitante.
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_visitante;
 DO $$
 BEGIN

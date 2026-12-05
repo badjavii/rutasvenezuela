@@ -68,7 +68,7 @@ async function undoesEverythingWhenTheOperationFails(): Promise<void> {
 }
 
 async function deniesDirectTableAccessToTheActor(): Promise<void> {
-  const session: Session = { accountId: 42, role: "rol_administrador" };
+  const session: Session = { accountId: 42, role: "rol_visitante" };
 
   async function readTableDirectly(client: DatabaseClient): Promise<void> {
     await client.query("SELECT count(*) FROM rutasvzla.estado");
