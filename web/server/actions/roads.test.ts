@@ -82,7 +82,7 @@ async function registered(): Promise<void> {
     key: URDANETA, type: "avenida", terrain: "Asfalto", status: "habilitada", modes: ["a pie", "transporte público"],
   });
   expect(revalidatePath).toHaveBeenCalledWith("/admin/vias");
-  expect(redirect).toHaveBeenCalledWith("/admin/vias?editar=" + encodeURIComponent(encodeRoadKey(URDANETA)));
+  expect(redirect).toHaveBeenCalledWith("/admin/vias?" + new URLSearchParams({ editar: encodeRoadKey(URDANETA) }).toString());
 }
 it("registra la vía y abre su edición", registered);
 
