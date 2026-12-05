@@ -75,6 +75,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/guias-contrataciones.sql
 \ir 03_reglas/incidencias-gestion.sql
 \ir 03_reglas/instituciones-entes.sql
+\ir 03_reglas/funcionarios-administracion.sql
 \ir 03_reglas/movilidad-paradas.sql
 \ir 03_reglas/movilidad-vias-y-tramos.sql
 \ir 03_reglas/movilidad-servicios-y-transbordos.sql
@@ -102,6 +103,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/patrimonio-hitos.sql
 \ir 04_seguridad/patrimonio-anclajes-3d.sql
 \ir 04_seguridad/instituciones-entes.sql
+\ir 04_seguridad/funcionarios-administracion.sql
 \ir 04_seguridad/movilidad-paradas.sql
 \ir 04_seguridad/promociones-experiencias.sql
 \ir 04_seguridad/movilidad-vias-y-tramos.sql
