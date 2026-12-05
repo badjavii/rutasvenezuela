@@ -18,14 +18,14 @@ El estado de implementación se registra solo aquí. Pruebas estructurales: RED 
 
 ## T-02. Capa de aplicación
 
-- [ ] Escribir las server actions de HU-15.1, HU-15.2, HU-15.3, HU-15.4, HU-35.1, HU-35.2, HU-35.3, HU-35.4 con `SET LOCAL ROLE`.
-- [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
+- [x] Escribir las server actions de HU-15.1, HU-15.2, HU-15.3, HU-15.4, HU-35.1, HU-35.2, HU-35.3, HU-35.4 con `SET LOCAL ROLE` (`web/server/repositories/roads.ts` y `web/server/actions/roads.ts`; RED y GREEN en vitest). `fn_consultar_vias` amplía sus columnas: RED `2f66e02`, GREEN `7ec0f42`.
+- [x] Probar que un rol sin privilegio recibe el rechazo: las acciones rechazan otra sesión antes de llamar al gestor, y las pruebas SQL de privilegios cubren las rutinas.
 
 ## T-03. Capa de presentación
 
-- [ ] Construir V16 (Vías y paradas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+- [ ] Construir V16 (Vías y paradas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv). Hechas las pestañas Vías y Tramos y conexiones (`/admin/vias` y `/admin/vias/tramos`); falta Paradas.
 
 ## T-04. Integración y regresión
 
-- [ ] Ejecutar los casos de aceptación de HU-15.1, HU-15.2, HU-15.3, HU-15.4, HU-35.1, HU-35.2, HU-35.3, HU-35.4.
+- [x] Ejecutar los casos de aceptación de HU-15.1, HU-15.2, HU-15.3, HU-15.4, HU-35.1, HU-35.2, HU-35.3, HU-35.4: prueba de punta a punta con `DEMO-S-A` contra el servidor de producción local y la base de demostración (registrar, repetida, sin modos, renombrar, agregar tramo, conectar, conexión consigo mismo, eliminar tramo, último tramo, tramo con parada, vía con paradas sin eliminar, eliminar vía, edición inexistente y visitante sin permiso).
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
