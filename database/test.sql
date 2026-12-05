@@ -31,6 +31,8 @@
 \ir tests/actores-identidades.sql
 \ir tests/actores-comercios.sql
 \ir tests/evaluaciones-consulta.sql
+\ir tests/credenciales-gestion.sql
+\ir tests/canje-credencial.sql
 \ir tests/incidencias-gestion.sql
 \ir tests/reglas-seguridad.sql
 \ir tests/identidad-transaccional.sql
@@ -59,5 +61,6 @@
 \if :load_demo_data
 \ir tests/datos-demostracion.sql
 \ir tests/datos-movilidad-rutas.sql
+\ir tests/datos-credenciales.sql
 \endif
 \ir tests/recursos-3d-cercanos.sql
