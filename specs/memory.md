@@ -203,3 +203,8 @@ Sebastián agregó `fn_reporte_afluencia` en `03_reglas/reportes-afluencia.sql`,
 ## 05/12/2026: datos de demostración de recorridos y servicios
 
 Sebastián completó los datos de demostración de sus capacidades. Siguió el precedente de `demo-dependencias-javier.sql`: `05_datos/demo-dependencias-sebastian.sql` crea tres visitantes y tres comercios de apoyo con claves DEMO-S y contraseñas aleatorias. No reemplazan la entrega de actores-identidades ni de actores-comercios (Valeria). Con ellos hay dos rutas dinámicas, diez recorridos, tres contrataciones y dos incidencias en tramos de paradas, y las consultas de HU-04, HU-05, VA-1, VA-2 y RP-3 devuelven resultados en la demostración.
+
+## 05/12/2026: inicio de sesión (HU-08, V01)
+
+Por decisión del equipo, Sebastián implementó HU-08 y la sesión web. El tipo de identificador de V01 indica la relación CUENTA en la que se busca. El rol sale de la cuenta, y cualquier fallo da el mismo error. Cada inicio de sesión crea una fila en `sesion_web`, una tabla técnica que no es del modelo académico: dura 30 minutos y se cierra por dispositivo. La cookie va firmada con HMAC usando `RV_SESSION_SECRET`, la variable que ya genera `scripts/defense.py`. Verificado de punta a punta contra el servidor: rechazo genérico, entrada, vista de otro rol, cookie alterada, cierre de A con B todavía abierta, y token copiado de A rechazado. `database/demo-acceso.sql` fija, al ejecutarse, la contraseña de las cuentas DEMO. No hay administrador de demostración. Las decisiones están en la sección 8 de actores-identidades, pendientes de aprobación. Al integrar #60 y #61, el flujo de `server/db/authentication.ts` pasa al pool de `app_rv_auth`.
+
