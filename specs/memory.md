@@ -171,3 +171,7 @@ Javier acuerda rol derivado por el gestor sin selección de privilegios, sesión
 ## 05/12/2026: actualización del estado de autenticación
 
 Las cinco funciones de identidad restantes ya se integraron en #46. El #57 incluye getVerifiedSession() que deniega todas las solicitudes mientras no se conecte el proveedor real. #43 registra los acuerdos sin crear sesión ni modificar relaciones. La resolución de identificadores y almacenamiento de revocación siguen pendientes. Esta rama incorpora el árbol combinado del #58 para preservar su integración de datos; no fusionar #43 antes de #58.
+
+## 05/12/2026: rutinas de rutas (HU-03, HU-17 y HU-25)
+
+Sebastián agregó once rutinas en `03_reglas/rutas-gestion.sql`, con sus permisos en `04_seguridad/rutas-gestion.sql`. Cinco son del administrador (rutas fijas) y seis del visitante: sus rutas dinámicas y el catálogo de HU-03. Hay cuatro auxiliares internas sin `EXECUTE`. La secuencia llega como arreglo JSON y se verifica en la misma llamada, además de al confirmar. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Siguen rutas-recorridos (HU-21) y guias-contrataciones.
