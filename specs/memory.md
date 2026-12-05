@@ -174,4 +174,4 @@ Las cinco funciones de identidad restantes ya se integraron en #46. El #57 inclu
 
 ## 05/12/2026: tiempos reales y desvíos (VA-1 y VA-2)
 
-Sebastián agregó dos consultas en `03_reglas/rutas-tiempos-y-desvios.sql`, con sus permisos en `04_seguridad/rutas-tiempos-y-desvios.sql`. La de tiempos reales es del visitante: porcentaje de paso, hito de abandono y tiempo promedio entre hitos, con rango de fechas. La de desvíos es del visitante o del guía adscrito: tramos conectados sin incidencias activas, con el modo y sin cierre total. Las decisiones nuevas están en la sección 8 de la spec, pendientes de aprobación en el PR. Sigue RP-3.
+Sebastián agregó dos consultas en `03_reglas/rutas-tiempos-y-desvios.sql`, con sus permisos en `04_seguridad/rutas-tiempos-y-desvios.sql`. La de tiempos reales es del visitante: porcentaje de paso, hito de abandono y tiempo promedio entre hitos, con rango de fechas. La de desvíos es del visitante o del guía adscrito: tramos conectados sin incidencias activas, con el modo y sin cierre total. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Sigue RP-3.
