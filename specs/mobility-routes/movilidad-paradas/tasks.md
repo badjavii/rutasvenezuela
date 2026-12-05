@@ -16,14 +16,14 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 
 ## T-02. Capa de aplicación
 
-- [ ] Escribir las server actions de HU-16.1, HU-16.2, HU-16.3, HU-16.4 con `SET LOCAL ROLE`.
-- [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
+- [x] Escribir las server actions de HU-16.1, HU-16.2, HU-16.3, HU-16.4 con `SET LOCAL ROLE` (`web/server/repositories/stops.ts` y `web/server/actions/stops.ts`; RED y GREEN en vitest). `fn_consultar_paradas` amplía sus columnas: RED `64c7193`, GREEN `fd94717`.
+- [x] Probar que un rol sin privilegio recibe el rechazo: las acciones rechazan otra sesión antes de llamar al gestor, y las pruebas SQL de privilegios cubren las rutinas.
 
 ## T-03. Capa de presentación
 
-- [ ] Construir V16 (Vías y paradas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+- [x] Construir V16 (Vías y paradas) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv): pestaña Paradas en `/admin/vias/paradas`.
 
 ## T-04. Integración y regresión
 
-- [ ] Ejecutar los casos de aceptación de HU-16.1, HU-16.2, HU-16.3, HU-16.4.
+- [x] Ejecutar los casos de aceptación de HU-16.1, HU-16.2, HU-16.3, HU-16.4: prueba de punta a punta con `DEMO-S-A` (registrar con horario, equipamiento e hito cercano; código repetido; vía cerrada; franjas cruzadas; tarifa y latitud inválidas; editar cambiando código, tramo, horario y quitando el hito; parada usada por una ruta; eliminar; edición inexistente y visitante sin permiso).
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
