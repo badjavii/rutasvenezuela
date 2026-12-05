@@ -151,3 +151,7 @@ Javier aprueba guía transversal inspirada en Doxygen/JSDoc, incorporada a SDD, 
 ## 04/12/2026: cierre de muestra HU-22/V06
 
 #54 fusionado a develop (83a5f67), cuatro verificaciones verdes; V05 revisada localmente por Javier, sin ratificar aún referencia vertical ni seguimiento espacial. #55 implementa consulta protegida de objetivos de evaluación, repositorio, adaptador, servicio y muestra de la pestaña Evaluar de V06. SQL y Web GREEN en b0247d4; RED Web válido, primer RED SQL fue error de sintaxis de prueba. Se mantienen pendientes la autenticación real, RLS selectivo, recarga tras publicación, datos de demostración persistentes y aceptación visual/funcional. No se considera terminada la integración de tres capas.
+
+## 04/12/2026: rutinas de rutas (HU-03, HU-17 y HU-25)
+
+Sebastián agregó once rutinas en `03_reglas/rutas-gestion.sql`, con sus permisos en `04_seguridad/rutas-gestion.sql`. Cinco son del administrador (rutas fijas) y seis del visitante: sus rutas dinámicas y el catálogo de HU-03. Hay cuatro auxiliares internas sin `EXECUTE`. La secuencia llega como arreglo JSON y se verifica en la misma llamada, además de al confirmar. Las decisiones nuevas están en la sección 8 de la spec, pendientes de aprobación en el PR. Siguen rutas-recorridos (HU-21) y guias-contrataciones.
