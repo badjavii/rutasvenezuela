@@ -1031,3 +1031,56 @@ EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
         USING ERRCODE = SQLSTATE, CONSTRAINT = v_clave;
 END;
 $$;
+
+-- ------------------------------------------
+-- Visibilidad de una ruta para quien la consulta o la recorre (HU-25.1, criterio 3, y
+-- adscripción del guía en `sirve`).
+-- ------------------------------------------------------------
+/**
+ * @brief Comprueba que quien consulta puede ver la ruta y devuelve su preferencia.
+ * @note Regla única de visibilidad para las consultas de HU-04, HU-05, VA-1 y VA-2.
+ * @param[in] p_estado Estado de la ruta.
+ * @param[in] p_municipio Municipio de la ruta.
+ * @param[in] p_ruta Nombre de la ruta.
+ * @param[in] p_visitante Cédula o pasaporte del visitante de la sesión, o NULL.
+ * @param[in] p_rtn RTN del guía de la sesión, o NULL.
+ * @param[in] p_licencia Código de licencia del guía de la sesión, o NULL.
+ * @return Preferencia de transporte de la ruta dinámica, o NULL si es fija.
+ * @throws P0002: la ruta no existe o quien consulta no la puede recorrer; las dos
+ *         responden igual, para no revelar rutas ajenas.
+ * @security Interna: sin EXECUTE para los roles. El visitante recorre una ruta fija,
+ *           una dinámica pública o una dinámica suya (HU-25.1, criterio 3); el guía,
+ *           las rutas a las que está adscrito (`sirve`).
+ */
+CREATE FUNCTION fn_ruta_visible(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR,
+                                p_visitante VARCHAR, p_rtn VARCHAR, p_licencia VARCHAR)
+RETURNS VARCHAR
+LANGUAGE plpgsql STABLE
+SET search_path = rutasvzla, pg_temp
+AS $$
+DECLARE
+    v_preferencia ruta_dinamica.preferencia_transporte%TYPE;
+BEGIN
+    SELECT d.preferencia_transporte INTO v_preferencia
+    FROM ruta_turistica r
+    LEFT JOIN ruta_fija f ON f.nombre_estado = r.nombre_estado AND f.nombre_municipio = r.nombre_municipio
+                         AND f.nombre_ruta = r.nombre_ruta
+    LEFT JOIN ruta_dinamica d ON d.nombre_estado = r.nombre_estado AND d.nombre_municipio = r.nombre_municipio
+                             AND d.nombre_ruta = r.nombre_ruta
+    LEFT JOIN crea c ON c.nombre_estado = r.nombre_estado AND c.nombre_municipio = r.nombre_municipio
+                    AND c.nombre_ruta = r.nombre_ruta
+    WHERE r.nombre_estado = p_estado AND r.nombre_municipio = p_municipio AND r.nombre_ruta = p_ruta
+      AND ((p_visitante IS NOT NULL
+            AND (f.nombre_ruta IS NOT NULL OR d.visibilidad = 'pública' OR c.cedula_pasaporte = p_visitante))
+           OR (p_rtn IS NOT NULL
+               AND EXISTS (SELECT 1 FROM sirve s
+                           WHERE s.rtn = p_rtn AND s.codigo_licencia = p_licencia
+                             AND s.nombre_estado = r.nombre_estado AND s.nombre_municipio = r.nombre_municipio
+                             AND s.nombre_ruta = r.nombre_ruta)));
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No hay una ruta llamada % en %, % que puedas consultar.', p_ruta, p_municipio, p_estado
+            USING ERRCODE = 'no_data_found';
+    END IF;
+    RETURN v_preferencia;
+END;
+$$;
