@@ -69,3 +69,4 @@ valeria(feat/database)-tourism-experience-schema,Valeria Loreto,feat,database,"M
 sebastian(feat/integration)-route-detail-overview,Sebastián Armas,feat,integration,"Detalle de ruta V04: cabecera, secuencia, servicios e inicio de recorrido",develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/81,merged,2026-12-05
 sebastian(feat/integration)-route-detail-tabs,Sebastián Armas,feat,integration,"Detalle de ruta V04: pestañas Paradas, Tiempos reales y Guías",develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/85,merged,2026-12-05
 sebastian(feat/integration)-my-trips,Sebastián Armas,feat,integration,Mis recorridos V06: en curso e historial,develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/86,in_review,2026-12-05
+sebastian(feat/integration)-trip-detour,Sebastián Armas,feat,integration,Desvío por incidencia VA-2 en Mis recorridos,develop,develop,2026-12-05,,in_progress,2026-12-05
