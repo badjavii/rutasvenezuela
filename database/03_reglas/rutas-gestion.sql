@@ -767,12 +767,17 @@ $$;
  * @param[in] p_denominacion Denominación de la categoría de hito.
  * @param[in] p_estado Estado elegido.
  * @param[in] p_municipio Municipio elegido, o NULL para todo el estado.
- * @return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, tipo_ruta TEXT, duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR).
+ * @return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, tipo_ruta TEXT, duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR, origen VARCHAR, hitos_categoria INTEGER, total_hitos INTEGER, calificacion_promedio NUMERIC, evaluaciones INTEGER, creador TEXT).
+ * @note Para V02: el origen es el primer hito de la secuencia; la calificación es el
+ *       promedio de las evaluaciones de la ruta, con un decimal, o NULL si no tiene; el
+ *       creador es el visitante de una ruta dinámica, o NULL en una fija.
  * @security Resuelve la identidad mediante fn_visitante_actual.
  */
 CREATE FUNCTION fn_listar_rutas(p_denominacion VARCHAR, p_estado VARCHAR, p_municipio VARCHAR DEFAULT NULL)
 RETURNS TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, tipo_ruta TEXT,
-               duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR)
+               duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR,
+               origen VARCHAR, hitos_categoria INTEGER, total_hitos INTEGER,
+               calificacion_promedio NUMERIC, evaluaciones INTEGER, creador TEXT)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -781,24 +786,88 @@ BEGIN
     -- Comprobar la identidad del actor.
     PERFORM fn_visitante_actual();
     RETURN QUERY
+        WITH hitos AS (
+            -- Cada hito de cada ruta, con su orden y si es de la categoría elegida.
+            SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta, c.nombre_hito, c.orden,
+                   EXISTS (SELECT 1 FROM clasifica k
+                           WHERE k.nombre_estado = c.estado_hito AND k.nombre_municipio = c.municipio_hito
+                             AND k.nombre_parroquia = c.parroquia_hito AND k.nombre_hito = c.nombre_hito
+                             AND k.denominacion = p_denominacion) AS de_categoria
+            FROM conforma c
+            WHERE c.estado_ruta = p_estado AND (p_municipio IS NULL OR c.municipio_ruta = p_municipio)
+        ), resumen AS (
+            SELECT h.estado_ruta, h.municipio_ruta, h.nombre_ruta,
+                   (array_agg(h.nombre_hito ORDER BY h.orden))[1] AS origen,
+                   count(*) FILTER (WHERE h.de_categoria)::INTEGER AS hitos_categoria,
+                   count(*)::INTEGER AS total_hitos
+            FROM hitos h
+            GROUP BY h.estado_ruta, h.municipio_ruta, h.nombre_ruta
+            HAVING bool_or(h.de_categoria)
+        )
         SELECT r.nombre_estado, r.nombre_municipio, r.nombre_ruta,
                CASE WHEN f.nombre_ruta IS NOT NULL THEN 'fija' ELSE 'dinámica' END,
-               r.duracion_estimada, r.mejor_horario_inicio, r.nivel_dificultad
+               r.duracion_estimada, r.mejor_horario_inicio, r.nivel_dificultad,
+               s.origen, s.hitos_categoria, s.total_hitos,
+               (SELECT round(avg(e.calificacion), 1)
+                FROM evalua_ruta o JOIN evaluacion_experiencia e ON e.codigo_resena = o.codigo_resena
+                WHERE o.nombre_estado = r.nombre_estado AND o.nombre_municipio = r.nombre_municipio
+                  AND o.nombre_ruta = r.nombre_ruta),
+               (SELECT count(*)::INTEGER FROM evalua_ruta o
+                WHERE o.nombre_estado = r.nombre_estado AND o.nombre_municipio = r.nombre_municipio
+                  AND o.nombre_ruta = r.nombre_ruta),
+               CASE WHEN v.cedula_pasaporte IS NOT NULL THEN v.nombres || ' ' || v.apellidos END
         FROM ruta_turistica r
+        JOIN resumen s ON s.estado_ruta = r.nombre_estado AND s.municipio_ruta = r.nombre_municipio
+                      AND s.nombre_ruta = r.nombre_ruta
         LEFT JOIN ruta_fija f ON f.nombre_estado = r.nombre_estado AND f.nombre_municipio = r.nombre_municipio
                              AND f.nombre_ruta = r.nombre_ruta
         LEFT JOIN ruta_dinamica d ON d.nombre_estado = r.nombre_estado AND d.nombre_municipio = r.nombre_municipio
                                  AND d.nombre_ruta = r.nombre_ruta
-        WHERE r.nombre_estado = p_estado
-          AND (p_municipio IS NULL OR r.nombre_municipio = p_municipio)
-          AND (f.nombre_ruta IS NOT NULL OR d.visibilidad = 'pública')
-          AND EXISTS (SELECT 1
-                      FROM conforma c
-                      JOIN clasifica k ON k.nombre_estado = c.estado_hito AND k.nombre_municipio = c.municipio_hito
-                                      AND k.nombre_parroquia = c.parroquia_hito AND k.nombre_hito = c.nombre_hito
-                      WHERE c.estado_ruta = r.nombre_estado AND c.municipio_ruta = r.nombre_municipio
-                        AND c.nombre_ruta = r.nombre_ruta AND k.denominacion = p_denominacion)
+        LEFT JOIN crea c ON c.nombre_estado = r.nombre_estado AND c.nombre_municipio = r.nombre_municipio
+                        AND c.nombre_ruta = r.nombre_ruta
+        LEFT JOIN visitante v ON v.cedula_pasaporte = c.cedula_pasaporte
+        WHERE f.nombre_ruta IS NOT NULL OR d.visibilidad = 'pública'
         ORDER BY r.nombre_ruta, r.nombre_municipio;
+END;
+$$;
+
+-- ------------------------------------------
+-- HU-03, criterio 1: el visitante elige una categoría y un municipio o un estado. Las
+-- consultas del catálogo son del administrador; estas dan al visitante solo los
+-- nombres que necesita para filtrar.
+-- ------------------------------------------------------------
+/**
+ * @brief Lista las categorías de hito para filtrar rutas.
+ * @return Resultado de tipo TABLE (denominacion VARCHAR).
+ * @security Resuelve la identidad mediante fn_visitante_actual.
+ */
+CREATE FUNCTION fn_categorias_explorar()
+RETURNS TABLE (denominacion VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    PERFORM fn_visitante_actual();
+    RETURN QUERY SELECT k.denominacion FROM categoria k ORDER BY k.denominacion;
+END;
+$$;
+
+/**
+ * @brief Lista los estados y sus municipios para filtrar rutas.
+ * @return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR).
+ * @security Resuelve la identidad mediante fn_visitante_actual.
+ */
+CREATE FUNCTION fn_territorios_explorar()
+RETURNS TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+BEGIN
+    PERFORM fn_visitante_actual();
+    RETURN QUERY SELECT m.nombre_estado, m.nombre_municipio FROM municipio m
+                 ORDER BY m.nombre_estado, m.nombre_municipio;
 END;
 $$;
 

@@ -63,8 +63,12 @@ INSERT INTO guia_idioma VALUES ('RTN-RGR', 'LIC-RGR', 'español');
 INSERT INTO guia_especialidad VALUES ('RTN-RGR', 'LIC-RGR', 'historia');
 INSERT INTO trabaja VALUES ('RTN-RGR', 'LIC-RGR', 'Test RGR', 'Municipio A');
 INSERT INTO sirve VALUES ('RTN-RGR', 'LIC-RGR', 'Test RGR', 'Municipio A', 'Ruta Historial');
--- Dos recorridos completados de Ruta Historial, cada uno con su evaluación, para el
+-- Ruta Valorada: dos recorridos completados, cada uno con su evaluación, para el
 -- promedio que muestra V02 (HU-03).
+INSERT INTO ruta_turistica VALUES ('Test RGR', 'Municipio A', 'Ruta Valorada', 45, '10:00', 'baja');
+INSERT INTO ruta_fija VALUES ('Test RGR', 'Municipio A', 'Ruta Valorada');
+INSERT INTO conforma VALUES ('Test RGR', 'Municipio A', 'Ruta Valorada', 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 3', 1),
+                            ('Test RGR', 'Municipio A', 'Ruta Valorada', 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 2', 2);
 DO $$
 DECLARE
     v_id recorrido.id_recorrido%TYPE;
@@ -75,12 +79,12 @@ BEGIN
             VALUES (('2026-11-0' || v_n || ' 08:00')::TIMESTAMP, ('2026-11-0' || v_n || ' 10:00')::TIMESTAMP, 'completado')
             RETURNING id_recorrido INTO v_id;
         INSERT INTO realiza VALUES (v_id, 'V-RUT');
-        INSERT INTO sobre VALUES (v_id, 'Test RGR', 'Municipio A', 'Ruta Historial');
-        INSERT INTO transita VALUES (v_id, 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 1', ('2026-11-0' || v_n || ' 08:30')::TIMESTAMP),
+        INSERT INTO sobre VALUES (v_id, 'Test RGR', 'Municipio A', 'Ruta Valorada');
+        INSERT INTO transita VALUES (v_id, 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 3', ('2026-11-0' || v_n || ' 08:30')::TIMESTAMP),
                                     (v_id, 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 2', ('2026-11-0' || v_n || ' 09:30')::TIMESTAMP);
         INSERT INTO evaluacion_experiencia VALUES ('E-RGR-' || v_n, 3 + v_n, 4, 'Bien señalizada.', '2026-11-05', true);
         INSERT INTO respaldada_por VALUES ('E-RGR-' || v_n, v_id);
-        INSERT INTO evalua_ruta VALUES ('E-RGR-' || v_n, 'Test RGR', 'Municipio A', 'Ruta Historial');
+        INSERT INTO evalua_ruta VALUES ('E-RGR-' || v_n, 'Test RGR', 'Municipio A', 'Ruta Valorada');
     END LOOP;
 END
 $$;
@@ -407,7 +411,8 @@ BEGIN
     -- fijas y dinámicas públicas, no privadas (Ruta Ajena es privada).
     IF (SELECT array_agg(nombre_ruta || ':' || tipo_ruta ORDER BY nombre_ruta)
         FROM fn_listar_rutas('Categoría de prueba', 'Test RGR', 'Municipio A'))
-       <> ARRAY['Mi Pública:dinámica', 'Mi Ruta:dinámica', 'Ruta Historial:fija', 'Ruta Uno Bis:fija']::TEXT[] THEN
+       <> ARRAY['Mi Pública:dinámica', 'Mi Ruta:dinámica', 'Ruta Historial:fija', 'Ruta Uno Bis:fija',
+                'Ruta Valorada:fija']::TEXT[] THEN
         RAISE EXCEPTION 'HU-03 no lista las rutas esperadas: %',
             (SELECT array_agg(nombre_ruta) FROM fn_listar_rutas('Categoría de prueba', 'Test RGR', 'Municipio A'));
     END IF;
@@ -433,7 +438,7 @@ BEGIN
     IF (SELECT array_agg(concat_ws('|', nombre_ruta, origen, hitos_categoria, total_hitos,
                                    calificacion_promedio, evaluaciones, creador) ORDER BY nombre_ruta)
         FROM fn_listar_rutas('Categoría RGR', 'Test RGR', NULL))
-       <> ARRAY['Mi Pública|Hito 2|1|2|0|Nombre Apellido', 'Ruta Uno|Hito 4|1|1|0']::TEXT[] THEN
+       <> ARRAY['Mi Pública|Hito 2|1|2|0|Nombre Apellido', 'Ruta Uno|Hito 4|1|2|0']::TEXT[] THEN
         RAISE EXCEPTION 'HU-03 no da origen, hitos de la categoría ni autor: %',
             (SELECT array_agg(concat_ws('|', nombre_ruta, origen, hitos_categoria, total_hitos,
                                         calificacion_promedio, evaluaciones, creador))
@@ -441,7 +446,7 @@ BEGIN
     END IF;
     IF (SELECT concat_ws('|', origen, hitos_categoria, total_hitos, calificacion_promedio, evaluaciones)
         FROM fn_listar_rutas('Categoría de prueba', 'Test RGR', 'Municipio A')
-        WHERE nombre_ruta = 'Ruta Historial') <> 'Hito 1|2|2|4.5|2' THEN
+        WHERE nombre_ruta = 'Ruta Valorada') <> 'Hito 3|2|2|4.5|2' THEN
         RAISE EXCEPTION 'HU-03 no promedia las evaluaciones de la ruta';
     END IF;
     -- Criterio 1: el visitante elige entre las categorías y los territorios registrados.
