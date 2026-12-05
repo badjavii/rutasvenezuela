@@ -18,6 +18,7 @@ El estado de implementación se registra solo aquí. Las dos consultas de la cap
 ## T-03. Capa de presentación
 
 - [ ] Construir V04 (Detalle de ruta), V06 (Recorrido en curso, historial y evaluar) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+  - [x] Pestaña Tiempos reales (VA-1) de V04 conectada con `fn_tiempos_ruta` en `/rutas/estado/municipio/nombre/tiempos`.
 
 ## T-04. Integración y regresión
 

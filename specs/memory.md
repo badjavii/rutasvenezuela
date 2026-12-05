@@ -229,3 +229,7 @@ V04 comparte las pestañas del detalle publicado. V11 usa la sesión verificada 
 ## 05/12/2026 · Navegación de V04
 
 Servicios, Promociones y Valoraciones usan el detalle de ruta incorporado por Sebastián en #81. Los enlaces directos conservan la clave de la ruta y la sesión de visitante; las pruebas de navegación están en las tareas de promociones-experiencias.
+
+## 05/12/2026 · V11 y marco compartido de V04 (#85)
+
+V11 conserva la página, el orden y los filtros cuando se edita una experiencia. V04 utiliza el marco integrado por Sebastián en #85. En Chrome se comprobaron los enlaces entre Servicios, Promociones, Valoraciones, Paradas, Tiempos reales y Guías de una misma ruta. Pasaron las 219 pruebas unitarias y la compilación local con Webpack y Tailwind.

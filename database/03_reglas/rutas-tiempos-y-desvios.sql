@@ -32,7 +32,9 @@ SET search_path TO rutasvzla, public, extensions;
  * @param[in] p_ruta Nombre de la ruta.
  * @param[in] p_desde Primer día del rango, o NULL sin límite.
  * @param[in] p_hasta Último día del rango, o NULL sin límite.
- * @return Resultado de tipo TABLE (orden INTEGER, estado_hito VARCHAR, municipio_hito VARCHAR, parroquia_hito VARCHAR, nombre_hito VARCHAR, total_recorridos INTEGER, porcentaje_paso NUMERIC, minutos_desde_anterior NUMERIC, abandonos INTEGER, hito_abandono BOOLEAN).
+ * @return Resultado de tipo TABLE (orden INTEGER, estado_hito VARCHAR, municipio_hito VARCHAR, parroquia_hito VARCHAR, nombre_hito VARCHAR, total_recorridos INTEGER, porcentaje_paso NUMERIC, minutos_desde_anterior NUMERIC, abandonos INTEGER, hito_abandono BOOLEAN, completados INTEGER, abandonados INTEGER).
+ * @note completados y abandonados resumen los recorridos terminados del rango para la
+ *       pestaña Tiempos reales de V04; se repiten en cada fila.
  * @throws P0002: la ruta no existe o no se puede consultar.
  * @throws 22023: el rango de fechas está invertido.
  * @security Resuelve la identidad mediante fn_visitante_actual.
@@ -41,7 +43,8 @@ CREATE FUNCTION fn_tiempos_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VA
                                 p_desde DATE DEFAULT NULL, p_hasta DATE DEFAULT NULL)
 RETURNS TABLE (orden INTEGER, estado_hito VARCHAR, municipio_hito VARCHAR, parroquia_hito VARCHAR,
                nombre_hito VARCHAR, total_recorridos INTEGER, porcentaje_paso NUMERIC,
-               minutos_desde_anterior NUMERIC, abandonos INTEGER, hito_abandono BOOLEAN)
+               minutos_desde_anterior NUMERIC, abandonos INTEGER, hito_abandono BOOLEAN,
+               completados INTEGER, abandonados INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -66,7 +69,10 @@ BEGIN
               AND (p_desde IS NULL OR r.fecha_hora_inicio::DATE >= p_desde)
               AND (p_hasta IS NULL OR r.fecha_hora_inicio::DATE <= p_hasta)
         ), total AS (
-            SELECT count(*)::INTEGER AS n FROM recorridos
+            SELECT count(*)::INTEGER AS n,
+                   count(*) FILTER (WHERE rc.estado_recorrido = 'completado')::INTEGER AS completos,
+                   count(*) FILTER (WHERE rc.estado_recorrido = 'abandonado')::INTEGER AS abandonos_total
+            FROM recorridos rc
         ), hitos AS (
             SELECT c.orden AS o, c.estado_hito AS he, c.municipio_hito AS hm, c.parroquia_hito AS hp,
                    c.nombre_hito AS hn,
@@ -101,7 +107,8 @@ BEGIN
             FROM hitos h
         )
         SELECT m.o, m.he, m.hm, m.hp, m.hn, t.n, round(100.0 * m.pasaron / t.n, 2), round(m.minutos, 2),
-               m.abandonados::INTEGER, m.abandonados > 0 AND m.abandonados = max(m.abandonados) OVER ()
+               m.abandonados::INTEGER, m.abandonados > 0 AND m.abandonados = max(m.abandonados) OVER (),
+               t.completos, t.abandonos_total
         FROM medidas m
         CROSS JOIN total t
         WHERE t.n > 0
