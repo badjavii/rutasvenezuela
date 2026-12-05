@@ -2,7 +2,7 @@
 /**
  * @file database/05_datos/demo-dependencias-sebastian.sql
  * @author Sebastián Armas
- * @brief Visitantes y comercios mínimos de apoyo para demostrar rutas, recorridos y servicios.
+ * @brief Visitantes, comercios y un administrador mínimos de apoyo para la demostración.
  * @note NO son la entrega de actores-identidades ni de actores-comercios (Valeria): no
  *       se modifican sus tablas, funciones ni privilegios. Claves DEMO-S reservadas,
  *       como DEMO-J en demo-dependencias-javier.sql.
@@ -16,6 +16,8 @@
 --   guias-contrataciones.sql).
 -- - HU-04: un comercio de cada tipología a menos de 500 m de un hito de las rutas
 --   fijas de Caracas y del este.
+-- - V13 a V18: un administrador, para entrar a las vistas de administración con
+--   database/demo-acceso.sql. Aprobado por Sebastián Armas el 05/12/2026.
 
 SET search_path TO rutasvzla, public, extensions;
 
@@ -64,5 +66,18 @@ BEGIN
         INSERT INTO ubicado VALUES (v_fila.rif, v_fila.latitud, v_fila.longitud, v_fila.elevacion);
         INSERT INTO disponible VALUES (v_fila.rif, 'lunes', '08:00', '18:00'), (v_fila.rif, 'sábado', '09:00', '14:00');
     END LOOP;
+END
+$$;
+
+-- Administrador de demostración (cédula DEMO-S-A). Correo de un dominio reservado.
+DO $$
+DECLARE
+    v_cuenta cuenta.id_cuenta%TYPE;
+BEGIN
+    INSERT INTO cuenta (contrasena)
+        VALUES (extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf', 10)))
+        RETURNING id_cuenta INTO v_cuenta;
+    INSERT INTO administrador VALUES ('DEMO-S-A', 'administracion.demo@example.org');
+    INSERT INTO cuenta_administrador VALUES ('DEMO-S-A', v_cuenta);
 END
 $$;
