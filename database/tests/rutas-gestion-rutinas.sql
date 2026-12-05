@@ -63,6 +63,27 @@ INSERT INTO guia_idioma VALUES ('RTN-RGR', 'LIC-RGR', 'español');
 INSERT INTO guia_especialidad VALUES ('RTN-RGR', 'LIC-RGR', 'historia');
 INSERT INTO trabaja VALUES ('RTN-RGR', 'LIC-RGR', 'Test RGR', 'Municipio A');
 INSERT INTO sirve VALUES ('RTN-RGR', 'LIC-RGR', 'Test RGR', 'Municipio A', 'Ruta Historial');
+-- Dos recorridos completados de Ruta Historial, cada uno con su evaluación, para el
+-- promedio que muestra V02 (HU-03).
+DO $$
+DECLARE
+    v_id recorrido.id_recorrido%TYPE;
+    v_n INTEGER;
+BEGIN
+    FOR v_n IN 1 .. 2 LOOP
+        INSERT INTO recorrido (fecha_hora_inicio, fecha_hora_fin, estado_recorrido)
+            VALUES (('2026-11-0' || v_n || ' 08:00')::TIMESTAMP, ('2026-11-0' || v_n || ' 10:00')::TIMESTAMP, 'completado')
+            RETURNING id_recorrido INTO v_id;
+        INSERT INTO realiza VALUES (v_id, 'V-RUT');
+        INSERT INTO sobre VALUES (v_id, 'Test RGR', 'Municipio A', 'Ruta Historial');
+        INSERT INTO transita VALUES (v_id, 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 1', ('2026-11-0' || v_n || ' 08:30')::TIMESTAMP),
+                                    (v_id, 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 2', ('2026-11-0' || v_n || ' 09:30')::TIMESTAMP);
+        INSERT INTO evaluacion_experiencia VALUES ('E-RGR-' || v_n, 3 + v_n, 4, 'Bien señalizada.', '2026-11-05', true);
+        INSERT INTO respaldada_por VALUES ('E-RGR-' || v_n, v_id);
+        INSERT INTO evalua_ruta VALUES ('E-RGR-' || v_n, 'Test RGR', 'Municipio A', 'Ruta Historial');
+    END LOOP;
+END
+$$;
 
 -- Ruta dinámica de V-RUT con un recorrido suyo (HU-25.4, criterio 3).
 INSERT INTO ruta_turistica VALUES ('Test RGR', 'Municipio A', 'Mi Usada', NULL, NULL, NULL);
@@ -407,6 +428,28 @@ BEGIN
     IF EXISTS (SELECT 1 FROM fn_listar_rutas('Categoría sin rutas', 'Test RGR', NULL)) THEN
         RAISE EXCEPTION 'HU-03 listó rutas de una categoría que ninguna ruta tiene';
     END IF;
+    -- V02 muestra de cada ruta su origen (el primer hito), cuántos de sus hitos son de la
+    -- categoría, su calificación promedio y, si es dinámica, quién la creó.
+    IF (SELECT array_agg(concat_ws('|', nombre_ruta, origen, hitos_categoria, total_hitos,
+                                   calificacion_promedio, evaluaciones, creador) ORDER BY nombre_ruta)
+        FROM fn_listar_rutas('Categoría RGR', 'Test RGR', NULL))
+       <> ARRAY['Mi Pública|Hito 2|1|2|0|Nombre Apellido', 'Ruta Uno|Hito 4|1|1|0']::TEXT[] THEN
+        RAISE EXCEPTION 'HU-03 no da origen, hitos de la categoría ni autor: %',
+            (SELECT array_agg(concat_ws('|', nombre_ruta, origen, hitos_categoria, total_hitos,
+                                        calificacion_promedio, evaluaciones, creador))
+             FROM fn_listar_rutas('Categoría RGR', 'Test RGR', NULL));
+    END IF;
+    IF (SELECT concat_ws('|', origen, hitos_categoria, total_hitos, calificacion_promedio, evaluaciones)
+        FROM fn_listar_rutas('Categoría de prueba', 'Test RGR', 'Municipio A')
+        WHERE nombre_ruta = 'Ruta Historial') <> 'Hito 1|2|2|4.5|2' THEN
+        RAISE EXCEPTION 'HU-03 no promedia las evaluaciones de la ruta';
+    END IF;
+    -- Criterio 1: el visitante elige entre las categorías y los territorios registrados.
+    IF NOT EXISTS (SELECT 1 FROM fn_categorias_explorar() WHERE denominacion = 'Categoría RGR')
+       OR (SELECT array_agg(nombre_municipio ORDER BY nombre_municipio) FROM fn_territorios_explorar()
+           WHERE nombre_estado = 'Test RGR') <> ARRAY['Municipio A', 'Municipio B']::VARCHAR[] THEN
+        RAISE EXCEPTION 'HU-03 no ofrece las categorías y los territorios para filtrar';
+    END IF;
 END;
 $$;
 
@@ -430,7 +473,8 @@ BEGIN
           AND p.proname = ANY (ARRAY['sp_registrar_ruta_fija', 'fn_consultar_rutas_fijas', 'fn_consultar_ruta_fija',
                                      'sp_modificar_ruta_fija', 'sp_eliminar_ruta_fija', 'fn_listar_rutas',
                                      'sp_registrar_ruta_dinamica', 'fn_consultar_mis_rutas', 'fn_consultar_mi_ruta',
-                                     'sp_modificar_ruta_dinamica', 'sp_eliminar_ruta_dinamica']) LOOP
+                                     'sp_modificar_ruta_dinamica', 'sp_eliminar_ruta_dinamica',
+                                     'fn_categorias_explorar', 'fn_territorios_explorar']) LOOP
         v_total := v_total + 1;
         FOREACH v_rol IN ARRAY ARRAY['rol_visitante', 'rol_guia', 'rol_comercio', 'rol_ente',
                                      'rol_funcionario', 'rol_administrador', 'rol_autenticacion'] LOOP
@@ -446,8 +490,8 @@ BEGIN
             RAISE EXCEPTION '% no comprueba la cuenta de su actor', v_rutina;
         END IF;
     END LOOP;
-    IF v_total <> 11 THEN
-        RAISE EXCEPTION 'Se esperaban 11 rutinas y hay %', v_total;
+    IF v_total <> 13 THEN
+        RAISE EXCEPTION 'Se esperaban 13 rutinas y hay %', v_total;
     END IF;
 END
 $$;
