@@ -15,17 +15,20 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 
 ## T-02. Capa de aplicación
 
-- [ ] Escribir las server actions de HU-29.1, HU-29.2, HU-29.3, HU-29.4, HU-28, VA-3 con `SET LOCAL ROLE`.
+- [x] Escribir las server actions de HU-29.1, HU-29.2, HU-29.3, HU-29.4, HU-28, VA-3 con `SET LOCAL ROLE`.
+  - [x] HU-29: registrar, consultar, modificar y eliminar guías desde V18 (`web/server/repositories/guides.ts` y `web/server/actions/guides-admin.ts`; RED y GREEN en vitest). `fn_consultar_guias` amplía sus columnas: RED `463a88d`, GREEN `58c2c3c`.
   - [x] VA-3: contratar un guía adscrito desde V04 (`web/server/actions/guides.ts`).
   - [x] HU-28: adscribir y quitar guías desde el editor de V17 (`web/server/actions/fixed-routes.ts`).
-- [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
+- [x] Probar que un rol sin privilegio recibe el rechazo: las acciones rechazan otra sesión antes de llamar al gestor, y las pruebas SQL de privilegios cubren las rutinas.
 
 ## T-03. Capa de presentación
 
 - [ ] Construir V18 (Actores), V17 (Rutas), V04 (Detalle de ruta) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
   - [x] Pestaña Guías (VA-3) de V04 en `/rutas/estado/municipio/nombre/guias`.
+  - [x] Pestaña Guías (HU-29) de V18 en `/admin/actores/guias`. Las demás pestañas de V18 son de Valeria.
+  - [x] Guías adscritos (HU-28) en el editor de V17, `/admin/rutas`.
 
 ## T-04. Integración y regresión
 
-- [ ] Ejecutar los casos de aceptación de HU-29.1, HU-29.2, HU-29.3, HU-29.4, HU-28, VA-3.
+- [x] Ejecutar los casos de aceptación de HU-29.1, HU-29.2, HU-29.3, HU-29.4, HU-28, VA-3. HU-29 con `DEMO-S-A`: registrar, combinación repetida, formulario incompleto, editar cambiando el RTN y la zona sin tocar la contraseña, eliminar, guía con ruta adscrita sin eliminar, edición inexistente y visitante sin permiso. HU-28 en la prueba de V17 y VA-3 en la de V04.
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
