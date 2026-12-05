@@ -43,3 +43,7 @@ La rama reúne 12 de las 24 relaciones solicitadas: ocho de identidades y cuatro
 ### Resolución de identidad de los cinco actores
 
 Se verificaron las cinco funciones internas de visitante, guía, comercio, ente y funcionario en PostgreSQL sobre la base integrada 846a967. Se prueban las claves naturales, los dos campos del guía y el rechazo de un actor incompatible con la cuenta de la transacción. El PR trata la resolución de identidad correspondiente al #34. La autenticación se integra por separado.
+
+### V01 · Acceso del guía
+
+El formulario solicita RTN, código de licencia y contraseña. La suite SQL comprueba que cada licencia abre su propia cuenta incluso si dos cuentas comparten RTN y contraseña. También comprueba el rechazo de licencias ausentes, vacías o asociadas a otro RTN.

@@ -8,6 +8,8 @@ Siguiente paso (fase 1): cada integrante crea las tablas de sus capacidades en `
 
 El progreso individual se registra exclusivamente en el `tasks.md` de cada capacidad.
 
+Para V01, la identidad del guía se resuelve mediante la pareja RTN y código de licencia. La contraseña autentica la cuenta asociada a esa pareja.
+
 ## Iteración territorial
 
 PR #9: las pruebas estructurales de estado, municipio y parroquia verificaron RED (`ef17348`) y GREEN (`fff4984`) en PostgreSQL 17. Los tipos y acciones referenciales quedaron vigentes en el PR #12; las rutinas, permisos, datos de prueba persistentes y aplicación siguen pendientes. No se declara completada la capacidad.
