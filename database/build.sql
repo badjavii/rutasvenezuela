@@ -87,16 +87,19 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 -- 4. Privilegios explícitos por capacidad.
 \ir 04_seguridad/territorio-catalogo.sql
 \ir 04_seguridad/patrimonio-eventos.sql
+\ir 04_seguridad/guias-contrataciones.sql
 \ir 04_seguridad/patrimonio-hitos.sql
 \ir 04_seguridad/patrimonio-anclajes-3d.sql
 \ir 04_seguridad/instituciones-entes.sql
 \ir 04_seguridad/movilidad-paradas.sql
 \ir 04_seguridad/movilidad-vias-y-tramos.sql
+\ir 04_seguridad/rutas-gestion.sql
 \ir 04_seguridad/movilidad-servicios-y-transbordos.sql
 \ir 04_seguridad/incidencias-gestion.sql
 \ir 04_seguridad/evaluaciones-publicacion.sql
 \ir 04_seguridad/reportes-conservacion.sql
 \ir 04_seguridad/reportes-seguridad-rutas.sql
+\ir 04_seguridad/rutas-recorridos.sql
 
 -- 5. Datos iniciales de demostración. Las capacidades deben respetar este orden.
 -- Por defecto se cargan; usar -v load_demo_data=false para una base vacía de pruebas.

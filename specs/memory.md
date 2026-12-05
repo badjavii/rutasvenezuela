@@ -172,6 +172,18 @@ Javier acuerda rol derivado por el gestor sin selección de privilegios, sesión
 
 Las cinco funciones de identidad restantes ya se integraron en #46. El #57 incluye getVerifiedSession() que deniega todas las solicitudes mientras no se conecte el proveedor real. #43 registra los acuerdos sin crear sesión ni modificar relaciones. La resolución de identificadores y almacenamiento de revocación siguen pendientes. Esta rama incorpora el árbol combinado del #58 para preservar su integración de datos; no fusionar #43 antes de #58.
 
+## 05/12/2026: rutinas de rutas (HU-03, HU-17 y HU-25)
+
+Sebastián agregó once rutinas en `03_reglas/rutas-gestion.sql`, con sus permisos en `04_seguridad/rutas-gestion.sql`. Cinco son del administrador (rutas fijas) y seis del visitante: sus rutas dinámicas y el catálogo de HU-03. Hay cuatro auxiliares internas sin `EXECUTE`. La secuencia llega como arreglo JSON y se verifica en la misma llamada, además de al confirmar. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Siguen rutas-recorridos (HU-21) y guias-contrataciones.
+
+## 05/12/2026: rutinas de recorridos (HU-21)
+
+Sebastián agregó cinco rutinas de visitante en `03_reglas/rutas-recorridos.sql`, con sus permisos en `04_seguridad/rutas-recorridos.sql`: iniciar, registrar un paso, terminar, la lista de sus recorridos y el detalle de uno. La comprobación de RR-115 pasó a `fn_verificar_recorrido_completo`, que llaman el trigger diferido y `sp_terminar_recorrido`. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Sigue guias-contrataciones.
+
+## 05/12/2026: rutinas de guías y contrataciones (HU-28, HU-29 y VA-3)
+
+Sebastián agregó nueve rutinas en `03_reglas/guias-contrataciones.sql`, con sus permisos en `04_seguridad/guias-contrataciones.sql`. Siete son del administrador (CRUD de guías, adscribir y quitar la adscripción) y dos del visitante (los guías de una ruta y contratar). Registrar crea la cuenta del guía con la contraseña en bcrypt. Eliminar borra también la cuenta, y si el guía tiene historial el mensaje dice qué tiene. Las comprobaciones de RR-117 y RR-118 pasaron a funciones que llaman los triggers y las rutinas. Siguen las consultas de HU-04, HU-05, VA-1, VA-2 y RP-3.
+
 ## 05/12/2026: servicios y transbordos (HU-04 y HU-05)
 
 Sebastián agregó dos consultas de visitante en `03_reglas/movilidad-servicios-y-transbordos.sql`, con sus permisos en `04_seguridad/movilidad-servicios-y-transbordos.sql`: los comercios de una tipología a 500 m o menos de la ruta, con distancia y tiempo según el modo, y las paradas de la ruta con las incidencias de su tramo y de los conectados. La distancia es haversine con elevación, sin tipos espaciales. La prueba encontró que, con el modo informado, la consulta se saltaba la visibilidad de la ruta; ahora se comprueba siempre. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Siguen VA-1/VA-2 y RP-3.
