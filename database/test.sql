@@ -5,9 +5,6 @@
  * @note Incluye pruebas de contrato e integración, además de comprobaciones de rutinas.
  */
 -- ============================================================
-\ir tests/visitantes-administracion.sql
-\ir tests/comercios-administracion.sql
-\ir tests/reportes-promociones.sql
 
 -- Corre todas las pruebas SQL. Se ejecuta después de build.sql:
 --   psql "$DATABASE_URL" -f database/test.sql
@@ -57,6 +54,9 @@
 \ir tests/rutas-recorridos-rutinas.sql
 \ir tests/reportes-afluencia-rutinas.sql
 \ir tests/promociones-experiencias.sql
+\ir tests/visitantes-administracion.sql
+\ir tests/comercios-administracion.sql
+\ir tests/reportes-promociones.sql
 
 -- Prueba de datos persistentes, solo si el build los cargó.
 \if :{?load_demo_data}

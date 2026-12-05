@@ -126,7 +126,6 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \if :{?load_demo_data}
 \else
 \set load_demo_data true
-\ir 05_datos/reportes-promociones.sql
 \endif
 \if :load_demo_data
 \ir 05_datos/territorio-catalogo.sql
@@ -148,6 +147,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 05_datos/movilidad-servicios-y-transbordos.sql
 \ir 05_datos/evaluaciones-publicacion.sql
 \ir 05_datos/credenciales-gestion.sql
+\ir 05_datos/reportes-promociones.sql
 \endif
 
 COMMIT;
