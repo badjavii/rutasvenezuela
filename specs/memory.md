@@ -229,3 +229,7 @@ V08 y V10 se verificaron con las revisiones locales de los PR #46 y #47. El come
 ## Credenciales digitales y datos de defensa
 
 En la integración local de develop b1f50c9 con el esquema de promociones #47, el build crea las seis tablas de credenciales y sus diez claves foráneas. El conjunto de defensa incluye DEMO-V-CRED-01 para DEMO-S-V1, con visita al Centro histórico de demostración y validación por el guía RTN-DEMO-001. La carga con load_demo_data=false conserva el esquema vacío de datos de demostración.
+
+## 05/12/2026 · Visitantes en V18
+
+La pestaña Visitantes utiliza la sesión administrativa de V01 y el encabezado compartido de Actores. Las rutinas de HU-09 comprueban la identidad y preservan la actividad de la cuenta. Las pruebas están registradas en las tareas de actores-identidades. La integración depende del PR #75 por las credenciales adquiridas.
