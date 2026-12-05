@@ -30,4 +30,19 @@ DO $$ BEGIN
     ASSERT EXISTS (SELECT FROM fn_desempeno_experiencias()
         WHERE titulo='Visita al centro histórico (demostración)' AND monto_abonado=20 AND cupo_maximo=8);
 END $$;
+-- Las doce ediciones permiten recorrer dos páginas en V11 y V20.
+DO $$ BEGIN
+    ASSERT (SELECT count(*)=12 AND sum(canjeadas)=8 AND sum(canceladas)=12
+               AND sum(emitidas+vencidas)=16 AND sum(cupos_canjeados)=8 AND sum(monto_abonado)=810
+            FROM fn_desempeno_experiencias() WHERE titulo LIKE 'Caracas · %');
+END $$;
+RESET ROLE;
+RESET SESSION AUTHORIZATION;
+SET LOCAL ROLE rv_owner;
+DO $$ BEGIN
+    ASSERT (SELECT count(*) FROM reserva_comercio WHERE codigo_credencial LIKE 'DEMORP2%')=12;
+    ASSERT (SELECT count(*) FROM reserva_hito WHERE codigo_credencial LIKE 'DEMORP2%')=24;
+    ASSERT NOT EXISTS (SELECT FROM reserva_comercio r JOIN credencial_digital c USING (codigo_credencial)
+        WHERE r.codigo_credencial LIKE 'DEMORP2%' AND NOT fn_horario_credencial(jsonb_build_array(r.rif_juridico),c.fecha_hora_programada));
+END $$;
 ROLLBACK;

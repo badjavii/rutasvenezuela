@@ -30,3 +30,9 @@ RP-2 se verificó en local el 5 de diciembre de 2026.
 PostgreSQL separa las ediciones con el mismo título, reconoce credenciales vencidas, cuenta los beneficiarios canjeados y excluye los pagos cancelados. La cuenta de otro comercio y la de otro guía con el mismo RTN y diferente licencia reciben su propio resultado vacío. La prueba se ejecutó también con el esquema sin datos de demostración.
 
 En Chrome se verificaron el acceso del comercio y del guía, la denegación al visitante, las dos páginas de resultados, la búsqueda sin coincidencias y el orden por importe. Las 206 pruebas unitarias y la compilación de producción pasaron.
+
+## Datos de defensa y prueba entre V08, V10 y V20
+
+La carga incluye cuatro actividades en Catedral con tres ediciones cada una, además de la visita original. Los 36 registros adicionales combinan grupos de uno a tres beneficiarios, reservas de hito o comercio y distintos estados. Hay 13 ediciones y 37 credenciales en total. La prueba de datos confirma ocho canjes, doce cancelaciones y Bs. 810 abonados en las doce ediciones adicionales.
+
+En una instalación temporal con las pantallas de #76, el inicio de sesión de #77 y el reporte de #84, un visitante reservó dos credenciales para la misma experiencia, por Bs. 20 y Bs. 30. Se adelantó la hora de las citas en la base de ensayo para probar el canje. Después del canje por el guía y el comercio, V20 mostró dos canjeadas, cinco beneficiarios y el mismo importe. Dos sesiones del guía intentaron canjear el mismo código y solo una lo consiguió.
