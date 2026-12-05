@@ -39,6 +39,7 @@
 \ir tests/guias-contrataciones-rutinas.sql
 
 \ir tests/movilidad-vias-y-tramos-rutinas.sql
+\ir tests/rutas-tiempos-y-desvios-rutinas.sql
 \ir tests/movilidad-paradas-rutinas.sql
 \ir tests/rutas-gestion-rutinas.sql
 \ir tests/patrimonio-rutinas.sql

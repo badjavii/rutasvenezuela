@@ -187,3 +187,7 @@ Sebastián agregó nueve rutinas en `03_reglas/guias-contrataciones.sql`, con su
 ## 05/12/2026: servicios y transbordos (HU-04 y HU-05)
 
 Sebastián agregó dos consultas de visitante en `03_reglas/movilidad-servicios-y-transbordos.sql`, con sus permisos en `04_seguridad/movilidad-servicios-y-transbordos.sql`: los comercios de una tipología a 500 m o menos de la ruta, con distancia y tiempo según el modo, y las paradas de la ruta con las incidencias de su tramo y de los conectados. La distancia es haversine con elevación, sin tipos espaciales. La prueba encontró que, con el modo informado, la consulta se saltaba la visibilidad de la ruta; ahora se comprueba siempre. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Siguen VA-1/VA-2 y RP-3.
+
+## 05/12/2026: tiempos reales y desvíos (VA-1 y VA-2)
+
+Sebastián agregó dos consultas en `03_reglas/rutas-tiempos-y-desvios.sql`, con sus permisos en `04_seguridad/rutas-tiempos-y-desvios.sql`. La de tiempos reales es del visitante: porcentaje de paso, hito de abandono y tiempo promedio entre hitos, con rango de fechas. La de desvíos es del visitante o del guía adscrito: tramos conectados sin incidencias activas, con el modo y sin cierre total. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Sigue RP-3.
