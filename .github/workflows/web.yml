@@ -50,6 +50,8 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       # Contraseña desechable: solo existe en el contenedor de esta ejecución.
       RV_TEST_DATABASE_URL: postgresql://app_rv:app-rv-ci@localhost:5432/postgres
+      RV_TEST_ADMIN_DATABASE_URL: postgresql://app_rv_admin:admin-ci@localhost:5432/postgres
+      RV_TEST_AUTH_DATABASE_URL: postgresql://app_rv_auth:auth-ci@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,6 +64,9 @@ jobs:
         run: psql "$DATABASE_URL" -f database/build.sql
       - name: Give app_rv a password for this run
         working-directory: .
-        run: psql "$DATABASE_URL" -c "ALTER ROLE app_rv PASSWORD 'app-rv-ci'"
+        run: |
+          psql "$DATABASE_URL" -c "ALTER ROLE app_rv PASSWORD 'app-rv-ci'"
+          psql "$DATABASE_URL" -c "ALTER ROLE app_rv_admin PASSWORD 'admin-ci'"
+          psql "$DATABASE_URL" -c "ALTER ROLE app_rv_auth PASSWORD 'auth-ci'"
       - run: npm ci
       - run: npm run test:db
