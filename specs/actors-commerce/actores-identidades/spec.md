@@ -169,7 +169,7 @@ Aprobadas por Sebastián Armas el 05/12/2026. Por decisión del equipo, Sebasti�
 
 - Identificador (criterio 1 y decisiones abiertas de la sección 7): V01 pide el tipo de identificador (visitante, guía, comercio, institución, funcionario o administrador). El tipo indica en qué relación `CUENTA_<ACTOR>` buscar el identificador. No concede privilegios: el rol es el de la relación donde está la cuenta (RR-61), y la contraseña debe ser la de esa cuenta.
 - Varios roles (criterio 3): la persona tiene una cuenta por rol y entra con el tipo y la contraseña del rol que va a usar.
-- Guía: escribe su RTN, como en V01, y la contraseña distingue entre sus licencias. Si coinciden varias cuentas, se rechaza.
+- Guía: escribe RTN, código de licencia y contraseña. El gestor busca la cuenta por la pareja RTN y licencia antes de comprobar la contraseña.
 - Rechazo (criterio 2): identificador inexistente, contraseña incorrecta, tipo equivocado y ambigüedad devuelven el mismo error (`28P01`, «El identificador o la contraseña no coinciden.»). Si no hay cuenta candidata, igual se calcula un hash bcrypt, para que el tiempo de respuesta no revele si el identificador existe.
 - Sesión: cada inicio de sesión crea una fila en `sesion_web`. Es una tabla técnica, no una relación del modelo académico; guarda la cuenta, el rol, la emisión, el vencimiento a los 30 minutos y la revocación. `fn_validar_sesion` exige que la sesión no esté cerrada ni vencida y que la cuenta siga en la relación de su rol. `sp_cerrar_sesion` cierra solo esa sesión. Las sesiones vencidas hace más de un día se borran al iniciar otra.
 - Privilegios: solo `rol_autenticacion` ejecuta `fn_iniciar_sesion`, `fn_validar_sesion` y `sp_cerrar_sesion`, y ningún rol lee `sesion_web`.

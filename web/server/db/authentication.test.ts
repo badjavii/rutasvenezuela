@@ -41,7 +41,7 @@ async function opens(): Promise<void> {
   expect(db.statements).toEqual([
     "BEGIN",
     "SET LOCAL ROLE rol_autenticacion",
-    "SELECT id_sesion, id_cuenta, rol, expira FROM rutasvzla.fn_iniciar_sesion($1, $2, $3)",
+    "SELECT id_sesion, id_cuenta, rol, expira FROM rutasvzla.fn_iniciar_sesion($1, $2, $3, $4)",
     "COMMIT",
   ]);
   expect(db.released).toEqual([false]);

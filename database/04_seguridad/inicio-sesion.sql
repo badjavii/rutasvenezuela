@@ -14,9 +14,9 @@ SET search_path TO rutasvzla, public, extensions;
 
 REVOKE ALL ON TABLE sesion_web FROM PUBLIC;
 
-REVOKE ALL ON FUNCTION fn_iniciar_sesion(VARCHAR, VARCHAR, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION fn_iniciar_sesion(VARCHAR, VARCHAR, TEXT, VARCHAR) FROM PUBLIC;
 -- Autorizar rol_autenticacion para invocar las rutinas indicadas.
-GRANT EXECUTE ON FUNCTION fn_iniciar_sesion(VARCHAR, VARCHAR, TEXT) TO rol_autenticacion;
+GRANT EXECUTE ON FUNCTION fn_iniciar_sesion(VARCHAR, VARCHAR, TEXT, VARCHAR) TO rol_autenticacion;
 REVOKE ALL ON FUNCTION fn_validar_sesion(UUID) FROM PUBLIC;
 -- Autorizar rol_autenticacion para invocar las rutinas indicadas.
 GRANT EXECUTE ON FUNCTION fn_validar_sesion(UUID) TO rol_autenticacion;
