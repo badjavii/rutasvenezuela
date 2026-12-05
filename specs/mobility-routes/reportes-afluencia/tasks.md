@@ -12,12 +12,13 @@ El estado de implementación se registra solo aquí. La consulta de la capa de d
 
 ## T-02. Capa de aplicación
 
-- [ ] Escribir las server actions de RP-3 con `SET LOCAL ROLE`.
+- [x] Agregar `fn_competencia_afluencia` para la denominación y la competencia de la institución (RED y GREEN en `database/tests/reportes-afluencia-rutinas.sql`; decisión pendiente de confirmar, sección 8).
+- [x] RP-3 no tiene acciones: `web/server/repositories/route-flow.ts` consulta la competencia y el reporte con la sesión del ente o del funcionario, con pruebas unitarias.
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
 
-- [ ] Construir V21 (RP-3 Afluencia y calidad por ruta) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+- [x] Construir V21 (RP-3 Afluencia y calidad por ruta) en `/reportes/afluencia-por-ruta` con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv). Verificado de punta a punta contra el gestor local el 05/12/2026: el ente y su funcionario ven lo mismo, otro ente ve solo su competencia, rango por defecto de 90 días, rango invertido, filtro fuera de la competencia y visitante sin permiso.
 
 ## T-04. Integración y regresión
 
