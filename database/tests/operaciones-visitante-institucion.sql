@@ -114,7 +114,7 @@ SELECT set_config('app.id_cuenta', :'visitor_id', true);
 -- ------------------------------------------------------------
 -- HU-22: catálogo de objetivos propios, con estado y duplicados.
 -- ------------------------------------------------------------
-DO $
+DO $$
 DECLARE
     v_result JSONB;
     v_trip JSONB;
@@ -163,16 +163,16 @@ BEGIN
         RAISE EXCEPTION 'HU-22: aceptó calificación inválida';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
-END $;
+END $$;
 SELECT set_config('app.id_cuenta', '', true);
-DO $
+DO $$
 BEGIN
     BEGIN
         PERFORM fn_consultar_objetivos_evaluacion();
         RAISE EXCEPTION 'HU-22: catálogo sin identidad';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
-END $;
+END $$;
 SELECT set_config('app.id_cuenta', :'visitor_id', true);
 
 -- ------------------------------------------

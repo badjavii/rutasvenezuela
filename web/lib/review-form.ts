@@ -37,7 +37,7 @@ export function parseReviewForm(data: FormData): ParsedReview {
   const tripId = Number(trip);
   if (!/^[1-9][0-9]*$/.test(trip) || !Number.isSafeInteger(tripId) || tripId > 2147483647) errors.trip="Recorrido inválido.";
   const kind = text(data,"kind");
-  let lengths = [100,100,100];
+  const lengths = [100,100,100];
   if (kind === "hito") lengths.push(100);
   if (kind !== "ruta" && kind !== "hito") errors.kind="Selecciona un objetivo válido.";
   const key = decodeKeyParts(text(data,"target"),lengths);
