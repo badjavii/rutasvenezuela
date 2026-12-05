@@ -171,3 +171,7 @@ Javier acuerda rol derivado por el gestor sin selección de privilegios, sesión
 ## 05/12/2026: actualización del estado de autenticación
 
 Las cinco funciones de identidad restantes ya se integraron en #46. El #57 incluye getVerifiedSession() que deniega todas las solicitudes mientras no se conecte el proveedor real. #43 registra los acuerdos sin crear sesión ni modificar relaciones. La resolución de identificadores y almacenamiento de revocación siguen pendientes. Esta rama incorpora el árbol combinado del #58 para preservar su integración de datos; no fusionar #43 antes de #58.
+
+## 05/12/2026: afluencia por ruta (RP-3)
+
+Sebastián agregó `fn_reporte_afluencia` en `03_reglas/reportes-afluencia.sql`, con sus permisos en `04_seguridad/reportes-afluencia.sql`, para el ente y su funcionario. Por cada ruta de la competencia que no sea privada da recorridos iniciados, completados y abandonados, porcentaje de finalización, promedios de calificación y seguridad, y el hito más visitado, con rango de fechas y filtros. Las decisiones nuevas están en la sección 8 de la spec, pendientes de aprobación en el PR. Con esto quedan las rutinas de base de datos de las historias de Sebastián.
