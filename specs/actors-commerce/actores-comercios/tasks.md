@@ -31,3 +31,4 @@ Las cuatro historias de HU-30 se verificaron en local el 5 de diciembre de 2026.
 La suite de PostgreSQL pasó dos veces con los datos de demostración y una vez sin ellos. La prueba de HU-30 cubre los duplicados, el cambio de RIF, la precisión del horario y la ubicación, los permisos y los vínculos que impiden borrar. Dos conexiones simultáneas comprobaron ambos órdenes posibles entre reservar y cambiar un horario.
 
 En Chrome se comprobó el recorrido desde Actores, incluido el rechazo de horarios solapados, la búsqueda, el acceso con el nuevo RIF y el cierre del acceso tras el borrado. Pasaron 199 pruebas unitarias, el análisis de los archivos web modificados y la compilación de producción.
+La carga de V18 incorpora ocho comercios, ocho visitantes y diez funcionarios ficticios adicionales. La prueba datos-actores-v18.sql verifica que cada listado tenga una segunda página con cuentas y asociaciones válidas.

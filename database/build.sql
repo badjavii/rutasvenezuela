@@ -135,6 +135,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 05_datos/guias-contrataciones.sql
 \ir 05_datos/rutas-recorridos.sql
 \ir 05_datos/instituciones-entes.sql
+\ir 05_datos/actores-v18.sql
 -- Fixtures de apoyo, antes de operaciones propias dependientes.
 \ir 05_datos/demo-dependencias-javier.sql
 \ir 05_datos/incidencias-gestion.sql

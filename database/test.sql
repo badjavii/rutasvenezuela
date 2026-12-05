@@ -62,6 +62,7 @@
 \endif
 \if :load_demo_data
 \ir tests/datos-demostracion.sql
+\ir tests/datos-actores-v18.sql
 \ir tests/datos-movilidad-rutas.sql
 \ir tests/datos-credenciales.sql
 \endif
