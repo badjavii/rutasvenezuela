@@ -251,6 +251,12 @@ BEGIN
         RAISE EXCEPTION 'El guía no se eliminó';
     END IF;
 
+    -- V18: la zona por municipio y la actividad que impide eliminarlo (HU-29.2 y HU-29.4).
+    SELECT * INTO v_guia FROM fn_consultar_guias() WHERE rtn = 'RTN-G1';
+    IF v_guia.municipios IS DISTINCT FROM jsonb_build_array(pg_temp.zona('Municipio A')) OR v_guia.rutas <> 1
+       OR v_guia.contrataciones < 1 OR v_guia.experiencias <> 0 THEN
+        RAISE EXCEPTION 'V18 no lista la zona y la actividad del guía: %', v_guia;
+    END IF;
     -- HU-29.4, criterio 2: con contrataciones tampoco, aunque ya no esté adscrito.
     CALL sp_quitar_adscripcion('RTN-G1', 'LIC-1', 'Test GCR', 'Municipio A', 'Ruta A');
     BEGIN

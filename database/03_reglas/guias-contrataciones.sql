@@ -477,13 +477,15 @@ $$;
 -- HU-29.2, criterio 1: el listado de guías con sus idiomas y especialidades.
 -- ------------------------------------------------------------
 /**
- * @brief Lista los guías registrados.
- * @return Resultado de tipo TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas INTEGER, rutas INTEGER).
+ * @brief Lista los guías registrados. Para V18 devuelve además los municipios de su zona y
+ * cuántas experiencias dirige y cuántas contrataciones tiene (sección 8 de la spec).
+ * @return Resultado de tipo TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas INTEGER, rutas INTEGER, municipios JSONB, experiencias INTEGER, contrataciones INTEGER).
  * @security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_guias()
 RETURNS TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER,
-               tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas INTEGER, rutas INTEGER)
+               tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas INTEGER, rutas INTEGER,
+               municipios JSONB, experiencias INTEGER, contrataciones INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -500,7 +502,14 @@ BEGIN
                (SELECT count(*)::INTEGER FROM trabaja t
                 WHERE t.rtn = g.rtn AND t.codigo_licencia = g.codigo_licencia),
                (SELECT count(*)::INTEGER FROM sirve s
-                WHERE s.rtn = g.rtn AND s.codigo_licencia = g.codigo_licencia)
+                WHERE s.rtn = g.rtn AND s.codigo_licencia = g.codigo_licencia),
+               (SELECT COALESCE(jsonb_agg(jsonb_build_object('estado', t.nombre_estado, 'municipio', t.nombre_municipio)
+                                          ORDER BY t.nombre_estado, t.nombre_municipio), '[]'::jsonb)
+                FROM trabaja t WHERE t.rtn = g.rtn AND t.codigo_licencia = g.codigo_licencia),
+               (SELECT count(*)::INTEGER FROM dirige d
+                WHERE d.rtn = g.rtn AND d.codigo_licencia = g.codigo_licencia),
+               (SELECT count(*)::INTEGER FROM contrata_guia c
+                WHERE c.rtn = g.rtn AND c.codigo_licencia = g.codigo_licencia)
         FROM guia g
         ORDER BY g.rtn, g.codigo_licencia;
 END;
