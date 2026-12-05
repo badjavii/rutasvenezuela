@@ -25,7 +25,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [ ] Construir V06 (Recorrido en curso, historial y evaluar) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
   - [x] En curso (`/mis-recorridos`): progreso por hitos, «Pasé por aquí», terminar y abandonar. Verificado de punta a punta contra el gestor local el 05/12/2026: paso repetido, completar con hitos pendientes, abandonar y recorrido de otro visitante.
   - [x] Historial (`/mis-recorridos/historial`), ordenable y paginado.
-  - [ ] Tarjeta de desvío (VA-2).
+  - [x] Tarjeta de desvío (VA-2), una por tramo afectado de la ruta.
   - Evaluar (`/mis-recorridos/evaluar`, HU-22) es de Javier.
 
 ## T-04. Integración y regresión

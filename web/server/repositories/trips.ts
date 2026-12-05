@@ -1,7 +1,7 @@
 /**
  * @file trips.ts
  * @author Sebastián Armas
- * @brief Mis recorridos V06 (HU-21): en curso, historial, pasos y fin del recorrido.
+ * @brief Mis recorridos V06 (HU-21 y VA-2): en curso con sus desvíos, historial, pasos y fin del recorrido.
  * @security Requiere una sesión de visitante validada por la capa de aplicación; el
  * gestor resuelve el visitante y solo devuelve o cambia sus propios recorridos.
  */
@@ -9,6 +9,7 @@ import "server-only";
 import { withActor } from "../db/actor";
 import type { DatabaseClient } from "../db/actor";
 import type { Session } from "../db/session";
+import type { DetourOption, TripDetour, TripIncident } from "@/components/views/my-trips/detour-card";
 import type { ActiveTrip, TripHistoryRow } from "@/components/views/my-trips/my-trips-views";
 import type { TripLandmark } from "@/components/views/my-trips/trip-progress";
 import type { LandmarkKey } from "@/lib/landmark-key";
@@ -122,13 +123,121 @@ function toLandmark(row: Record<string, unknown>): TripLandmark {
   };
 }
 
+function record(value: unknown, column: string): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Respuesta inesperada del gestor: " + column);
+  }
+  return value as Record<string, unknown>;
+}
+
+function records(value: unknown, column: string): Record<string, unknown>[] {
+  if (!Array.isArray(value)) {
+    throw new Error("Respuesta inesperada del gestor: " + column);
+  }
+  const found: Record<string, unknown>[] = [];
+  for (const item of value) {
+    found.push(record(item, column));
+  }
+  return found;
+}
+
+function toIncident(row: Record<string, unknown>): TripIncident | null {
+  const listed = records(row.incidencias, "incidencias");
+  if (listed.length === 0) {
+    return null;
+  }
+  // El gestor ordena las activas antes que las preliminares.
+  const first = listed[0];
+  let status: TripIncident["status"] = "preliminar";
+  if (first.estado === "activa") {
+    status = "activa";
+  }
+  return {
+    number: integer(first.numero, "incidencias.numero"),
+    severity: textField(first, "severidad"),
+    status: status,
+    narrative: textField(first, "narrativa"),
+    road: textField(row, "nombre_via"),
+    segment: integer(row.numero_tramo, "numero_tramo"),
+  };
+}
+
+function toOption(item: Record<string, unknown>): DetourOption {
+  let incident: DetourOption["activeIncident"] = null;
+  if (item.incidencia !== null && item.incidencia !== undefined) {
+    const found = record(item.incidencia, "conectados.incidencia");
+    incident = { number: integer(found.numero, "conectados.incidencia.numero"), narrative: textField(found, "narrativa") };
+  }
+  return {
+    road: textField(item, "via"),
+    segment: integer(item.tramo, "conectados.tramo"),
+    activeIncident: incident,
+    allowsMode: item.permite_modo === true,
+    roadClosed: item.via_cerrada === true,
+  };
+}
+
+// fn_desvios_ruta repite el tramo afectado en cada desvío propuesto; las incidencias y
+// los tramos conectados van completos en cada fila, así que basta la primera.
+function toDetours(rows: Record<string, unknown>[], modeFromRoute: boolean): TripDetour[] {
+  const seen = new Set<string>();
+  const detours: TripDetour[] = [];
+  for (const row of rows) {
+    const key = [row.estado_tramo, row.municipio_tramo, row.nombre_via, row.numero_tramo].join("\u0000");
+    const incident = toIncident(row);
+    if (!seen.has(key) && incident !== null) {
+      seen.add(key);
+      detours.push({
+        incident: incident,
+        mode: textField(row, "modo"),
+        modeFromRoute: modeFromRoute,
+        options: records(row.conectados, "conectados").map(toOption),
+      });
+    }
+  }
+  return detours;
+}
+
+function isNotFound(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P0002";
+}
+
+// VA-2: en una ruta dinámica el gestor usa su preferencia; en una fija, el modo elegido.
+// Si la ruta dejó de ser visible (una dinámica ajena que pasó a privada) no hay desvío
+// que proponer; el punto de guardado deja seguir con los demás recorridos.
+async function tripDetours(client: DatabaseClient, trip: MyTrip, mode: string): Promise<TripDetour[]> {
+  let chosen: string | null = mode;
+  if (trip.kind === "dinámica") {
+    chosen = null;
+  }
+  await client.query("SAVEPOINT desvio");
+  let rows: Record<string, unknown>[] = [];
+  try {
+    const result = await client.query("SELECT * FROM rutasvzla.fn_desvios_ruta($1, $2, $3, $4)", [
+      trip.route.state, trip.route.municipality, trip.route.name, chosen,
+    ]);
+    rows = result.rows as Record<string, unknown>[];
+  } catch (error) {
+    if (!isNotFound(error)) {
+      throw error;
+    }
+    await client.query("ROLLBACK TO SAVEPOINT desvio");
+    return [];
+  }
+  await client.query("RELEASE SAVEPOINT desvio");
+  return toDetours(rows, trip.kind === "dinámica");
+}
+
 /**
- * Arma los recorridos en curso con los hitos de su ruta y la hora de cada paso (criterio 3).
+ * Arma los recorridos en curso con los hitos de su ruta, la hora de cada paso (criterio 3)
+ * y los desvíos por incidencia de sus tramos (VA-2).
  * @param session - Sesión de visitante validada.
  * @param trips - Recorridos del visitante, leídos con loadMyTrips.
+ * @param mode - Modo de transporte para el desvío de una ruta fija.
  * @see fn_consultar_mi_recorrido
+ * @see fn_desvios_ruta
  */
-export async function loadActiveTrips(session: Session, trips: MyTrip[]): Promise<ActiveTrip[]> {
+export async function loadActiveTrips(session: Session, trips: MyTrip[], mode: string): Promise<ActiveTrip[]> {
   const active: MyTrip[] = [];
   for (const trip of trips) {
     if (trip.status === null) {
@@ -151,7 +260,7 @@ export async function loadActiveTrips(session: Session, trips: MyTrip[]): Promis
         elapsedSeconds: trip.elapsedSeconds ?? 0,
         landmarks: (landmarks.rows as Record<string, unknown>[]).map(toLandmark),
         previousTripDate: previousTripDate(trip, trips),
-        detour: null,
+        detours: await tripDetours(client, trip, mode),
       });
     }
     return result;

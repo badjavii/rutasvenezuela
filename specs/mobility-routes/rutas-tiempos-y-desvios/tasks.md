@@ -13,12 +13,15 @@ El estado de implementación se registra solo aquí. Las dos consultas de la cap
 ## T-02. Capa de aplicación
 
 - [ ] Escribir las server actions de VA-1, VA-2 con `SET LOCAL ROLE`.
+  - [x] VA-2 no tiene acciones: es una consulta que `web/server/repositories/trips.ts` hace con la sesión del visitante para cada recorrido en curso, con pruebas unitarias.
+- [x] Agregar a `fn_desvios_ruta` el modo usado, las incidencias del tramo afectado y los tramos conectados con su motivo de descarte (RED y GREEN en `database/tests/rutas-tiempos-y-desvios-rutinas.sql`; decisión pendiente de confirmar, sección 8).
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
 
 - [ ] Construir V04 (Detalle de ruta), V06 (Recorrido en curso, historial y evaluar) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
   - [x] Pestaña Tiempos reales (VA-1) de V04 conectada con `fn_tiempos_ruta` en `/rutas/estado/municipio/nombre/tiempos`.
+  - [x] Tarjeta de desvío (VA-2) en `/mis-recorridos`: aviso preliminar, incidencia activa con los tramos conectados y su motivo, sin desvío, y selector de modo en una ruta fija (`?modo=`). Verificado de punta a punta contra el gestor local el 05/12/2026 con los datos demo.
 
 ## T-04. Integración y regresión
 
