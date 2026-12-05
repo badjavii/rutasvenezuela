@@ -1,0 +1,3 @@
+# Pools de conexión aislados
+
+Dependencia: PR #60. Contrato SEC-09/12/18/20/23: tres pools perezosos y separados por login técnico; selección administrativa exclusivamente por rol validado; autenticación mediante una frontera propia con rol fijo, sin identidad de actor. Sin fallback ni credenciales privilegiadas. Máximos propuestos: funcional 5, administración 2 y autenticación 2 por proceso. Rollback y descarte ante error. Probar identidad real de los tres logins y rechazo de escalada cruzada; conservar pruebas de reutilización del contexto. No implementar login ni emitir tokens en este cambio.
