@@ -135,22 +135,24 @@ SET LOCAL ROLE rv_owner;
 -- HU-32. Comprobar ambos límites aunque el servidor use otro huso horario.
 SELECT CURRENT_DATE AS hoy_venezuela \gset
 SET LOCAL TIME ZONE 'Pacific/Kiritimati';
-UPDATE experiencia_turistica SET fecha_activacion=:'hoy_venezuela'::date-1,fecha_vencimiento=:'hoy_venezuela'::date;
+UPDATE experiencia_turistica SET fecha_activacion=:'hoy_venezuela'::date-1,fecha_vencimiento=:'hoy_venezuela'::date
+WHERE titulo='Paseo' AND fecha_activacion=:'hoy_venezuela'::date;
 DO $$ BEGIN ASSERT EXISTS (SELECT FROM fn_experiencias_vigentes('Test EXP','M','Ruta')), 'Vigente el día de vencimiento en Venezuela'; END $$;
 SET LOCAL TIME ZONE 'Etc/GMT+12';
-UPDATE experiencia_turistica SET fecha_activacion=:'hoy_venezuela'::date,fecha_vencimiento=:'hoy_venezuela'::date+1;
+UPDATE experiencia_turistica SET fecha_activacion=:'hoy_venezuela'::date,fecha_vencimiento=:'hoy_venezuela'::date+1
+WHERE titulo='Paseo' AND fecha_activacion=:'hoy_venezuela'::date-1;
 DO $$ BEGIN ASSERT EXISTS (SELECT FROM fn_experiencias_vigentes('Test EXP','M','Ruta')), 'Vigente el día de activación en Venezuela'; END $$;
 SET LOCAL TIME ZONE 'America/Caracas';
-UPDATE experiencia_turistica SET fecha_activacion=CURRENT_DATE-2, fecha_vencimiento=CURRENT_DATE;
+UPDATE experiencia_turistica SET fecha_activacion=CURRENT_DATE-2, fecha_vencimiento=CURRENT_DATE
+WHERE titulo='Paseo' AND fecha_activacion=CURRENT_DATE;
 DO $$ BEGIN ASSERT EXISTS (SELECT FROM fn_experiencias_vigentes('Test EXP','M','Ruta')); END $$;
-UPDATE experiencia_turistica SET fecha_vencimiento=CURRENT_DATE-1;
+UPDATE experiencia_turistica SET fecha_vencimiento=CURRENT_DATE-1
+WHERE titulo='Paseo' AND fecha_activacion=CURRENT_DATE-2;
 DO $$ BEGIN ASSERT NOT EXISTS (SELECT FROM fn_experiencias_vigentes('Test EXP','M','Ruta')); END $$;
 -- Se puede seleccionar una ruta pública aunque hoy no tenga promociones.
 DO $$ BEGIN ASSERT EXISTS (SELECT FROM fn_rutas_para_promociones() WHERE nombre_estado='Test EXP'); END $$;
-UPDATE experiencia_turistica SET fecha_activacion=CURRENT_DATE+1, fecha_vencimiento=CURRENT_DATE+2;
+UPDATE experiencia_turistica SET fecha_activacion=CURRENT_DATE+1, fecha_vencimiento=CURRENT_DATE+2
+WHERE titulo='Paseo' AND fecha_activacion=CURRENT_DATE-2;
 DO $$ BEGIN ASSERT NOT EXISTS (SELECT FROM fn_experiencias_vigentes('Test EXP','M','Ruta')); END $$;
-UPDATE experiencia_turistica SET fecha_activacion=CURRENT_DATE, fecha_vencimiento=CURRENT_DATE+1;
-
-
 ROLLBACK;
 \echo 'OK: HU-18 y HU-32, gestión, propiedad, reservas y vigencia de las promociones'

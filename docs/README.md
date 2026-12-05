@@ -60,3 +60,5 @@ docs/
 El contenido se redacta en español. Los identificadores de archivos, ramas, commits y PR siguen convenciones técnicas en inglés.
 
 Para preparar el entorno PostgreSQL alojado, consultar [configuración de Supabase](development/supabase-setup.md).
+
+- [Estándar de documentación de código (Doxygen/JSDoc)](development/code-documentation-guide.md)

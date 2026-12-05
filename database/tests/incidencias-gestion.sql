@@ -1,5 +1,15 @@
+-- ============================================================
+/**
+ * @file database/tests/incidencias-gestion.sql
+ * @author Javier Otero
+ * @brief Verifica restricciones de objetivo, estado y ciclo de vida de incidencias.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- RR-86 a RR-91: identidades reales, competencia y vencimiento.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$

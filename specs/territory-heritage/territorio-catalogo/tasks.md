@@ -29,3 +29,7 @@ El estado de implementación se registra solo aquí. RED observado en CI: commit
 ## Evidencia PR #32
 
 RED `9b31d01` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46890909814)): falta `fn_administrador_actual()`. GREEN `d2edbf7` ([CI](https://github.com/badjavii/rutasvenezuela/actions/runs/46891049849)): operaciones CRUD, contexto de administrador, rechazo de identidad incorrecta, rol no autorizado y acceso directo. Pruebas con `SET SESSION AUTHORIZATION app_rv` y fixtures revertidos. No equivale a aceptación de interfaz ni carga persistente. Pendientes seeds y server actions.
+
+## Muestra V13 (PR #45)
+
+Navegación estado → municipio → parroquia, búsqueda, orden, paginación, registro y edición en Drawer y eliminación con ConfirmDelete. Respuestas simuladas de duplicados y dependencias, sin conexión a datos. UI-V13-01 a UI-V13-03 siguen pendientes de aceptación real. Reutiliza componentes y tokens existentes; falta conectar repositorios, sesión válida y rutinas de paginación/dependencias.

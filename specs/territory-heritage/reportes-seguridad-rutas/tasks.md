@@ -23,3 +23,7 @@ El estado de implementación se registra solo aquí. No existen pruebas ejecutad
 
 - [ ] Ejecutar los casos de aceptación de VA-4.
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
+
+## Operaciones de visitante e institución (PR #50)
+
+RED `73881fe` ([SQL](https://github.com/badjavii/rutasvenezuela/actions/runs/47438866271)): ficha de hito inexistente. Primer intento GREEN `cd0e877` detectó incompatibilidad del tipo de retorno de la consulta de incidencias; `816289f` corrigió el tipo y reforzó aserciones, pero falló por delimitador de un bloque de prueba. GREEN `3c5955e` ([SQL](https://github.com/badjavii/rutasvenezuela/actions/runs/47439476338)): suite SQL completa. VA-4: umbrales literales, promedio de evaluaciones de ruta, incidencias activas en hitos/tramos de hitos y paradas; prueba verde y crítica roja, filtro de ruta privada. Sin valoraciones queda como propuesta verde sin incidencias, amarilla no crítica y roja crítica, pendiente de ratificación. Pendientes cobertura adicional, RLS selectivo y conexión a V04.

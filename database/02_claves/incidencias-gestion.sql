@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/02_claves/incidencias-gestion.sql
+ * @author Javier Otero
+ * @brief Integridad referencial de incidencias gestion.
+ * @note Las tablas referenciadas deben existir antes de ejecutar esta fase.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 02_claves/incidencias-gestion.sql
 -- Responsable: Javier Otero
@@ -11,6 +20,12 @@ SET search_path TO rutasvzla, public, extensions;
 
 -- ------------------------------------------
 -- genera → incidencia: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de genera.
+ * @details Exige claves existentes en incidencia.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE genera
     ADD CONSTRAINT fk_genera_incidencia
     FOREIGN KEY (numero_reporte)
@@ -20,6 +35,12 @@ ALTER TABLE genera
 
 -- ------------------------------------------
 -- afecta_hito → incidencia: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de afecta_hito.
+ * @details Exige claves existentes en incidencia.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE afecta_hito
     ADD CONSTRAINT fk_afecta_hito_incidencia
     FOREIGN KEY (numero_reporte)
@@ -29,6 +50,12 @@ ALTER TABLE afecta_hito
 
 -- ------------------------------------------
 -- afecta_tramo → incidencia: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de afecta_tramo.
+ * @details Exige claves existentes en incidencia.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE afecta_tramo
     ADD CONSTRAINT fk_afecta_tramo_incidencia
     FOREIGN KEY (numero_reporte)
@@ -38,6 +65,12 @@ ALTER TABLE afecta_tramo
 
 -- ------------------------------------------
 -- verifica → incidencia: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de verifica.
+ * @details Exige claves existentes en incidencia.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE verifica
     ADD CONSTRAINT fk_verifica_incidencia
     FOREIGN KEY (numero_reporte)
@@ -47,6 +80,12 @@ ALTER TABLE verifica
 
 -- ------------------------------------------
 -- prorroga → incidencia: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de prorroga.
+ * @details Exige claves existentes en incidencia.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE prorroga
     ADD CONSTRAINT fk_prorroga_incidencia
     FOREIGN KEY (numero_reporte)
@@ -56,6 +95,12 @@ ALTER TABLE prorroga
 
 -- ------------------------------------------
 -- cierra → incidencia: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de cierra.
+ * @details Exige claves existentes en incidencia.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE cierra
     ADD CONSTRAINT fk_cierra_incidencia
     FOREIGN KEY (numero_reporte)
@@ -65,6 +110,12 @@ ALTER TABLE cierra
 
 -- ------------------------------------------
 -- afecta_hito → hito: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de afecta_hito.
+ * @details Exige claves existentes en hito.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE afecta_hito
     ADD CONSTRAINT fk_afecta_hito_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
@@ -74,6 +125,12 @@ ALTER TABLE afecta_hito
 
 -- ------------------------------------------
 -- afecta_tramo → tramo: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de afecta_tramo.
+ * @details Exige claves existentes en tramo.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE afecta_tramo
     ADD CONSTRAINT fk_afecta_tramo_tramo
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_via, numero_tramo)
@@ -83,6 +140,12 @@ ALTER TABLE afecta_tramo
 
 -- ------------------------------------------
 -- genera → cuenta: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de genera.
+ * @details Exige claves existentes en cuenta.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE genera
     ADD CONSTRAINT fk_genera_cuenta
     FOREIGN KEY (id_cuenta) REFERENCES cuenta (id_cuenta)
@@ -90,6 +153,12 @@ ALTER TABLE genera
 
 -- ------------------------------------------
 -- verifica → funcionario: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de verifica.
+ * @details Exige claves existentes en funcionario.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE verifica
     ADD CONSTRAINT fk_verifica_funcionario
     FOREIGN KEY (cedula_funcionario) REFERENCES funcionario (cedula_funcionario)
@@ -97,6 +166,12 @@ ALTER TABLE verifica
 
 -- ------------------------------------------
 -- cierra → funcionario: exige que exista la clave referenciada.
+-- ------------------------------------------------------------
+/**
+ * @brief Integridad referencial de cierra.
+ * @details Exige claves existentes en funcionario.
+ * @note Acciones declaradas: ON UPDATE CASCADE; ON DELETE RESTRICT.
+ */
 ALTER TABLE cierra
     ADD CONSTRAINT fk_cierra_funcionario
     FOREIGN KEY (cedula_funcionario) REFERENCES funcionario (cedula_funcionario)

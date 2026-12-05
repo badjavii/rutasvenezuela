@@ -1,3 +1,7 @@
+/**
+ * @file session.ts
+ * @brief Contrato de identidad y rol de sesión utilizado por la capa de datos.
+ */
 import "server-only";
 
 // Roles de actor que la aplicación puede asumir con SET LOCAL ROLE (contrato de
@@ -28,6 +32,9 @@ const ACTOR_ROLES: readonly ActorRole[] = [
 // id_cuenta es INTEGER en PostgreSQL.
 const MAX_ACCOUNT_ID = 2147483647;
 
+/**
+ * Comprueba el formato del identificador lógico de cuenta.
+ */
 export function isValidAccountId(value: unknown): value is number {
   if (typeof value !== "number" || !Number.isInteger(value)) {
     return false;

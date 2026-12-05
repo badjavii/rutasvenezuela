@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/jobs/incidencias-vencimientos.sql
+ * @brief Programa la sincronización de vencimientos mediante pg_cron (RR-91).
+ * @author Javier Otero
+ * @rr RR-91
+ */
+-- ============================================================
+
 -- Instalación separada del build, para el administrador de un entorno aprobado.
 -- Verificar pg_cron habilitado y acceso del usuario de instalación a rv_owner.
 -- Ejecutar siempre con la misma cuenta administradora; no como app_rv.

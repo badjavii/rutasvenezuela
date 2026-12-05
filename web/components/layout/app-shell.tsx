@@ -1,13 +1,19 @@
+/**
+ * @file app-shell.tsx
+ * @brief Marco común de las vistas con navegación de actor y datos visibles de usuario.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, Logo } from "@/components/ui/icon";
 import type { ActorRole } from "@/server/db/session";
 import { SideNavLinks, TopNavLinks } from "./nav-links";
+import { SignOutButton } from "./sign-out-button";
 import { navigationFor } from "./navigation";
 import type { NavGroup, Navigation } from "./navigation";
 
 // Marco de todas las vistas con sesión. Recibe el rol y los datos visibles de la
-// cuenta; quien lo use los obtiene de la sesión (pendiente del inicio de sesión).
+// cuenta; quien lo use los obtiene de la sesión. Incluye el cierre de sesión.
 
 export interface ShellUser {
   name: string;
@@ -34,6 +40,7 @@ function UserBadge({ user, roleLabel }: { user: ShellUser; roleLabel: string }) 
       <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-track text-xs font-semibold text-ink-2">
         {initials(user.name)}
       </span>
+      <SignOutButton />
     </div>
   );
 }
@@ -50,6 +57,7 @@ function SideUser({ user, roleLabel }: { user: ShellUser; roleLabel: string }) {
           {roleLabel}
           {user.detail && " · " + user.detail}
         </small>
+        <SignOutButton />
       </span>
     </div>
   );
@@ -97,6 +105,9 @@ function SideShell({ navigation, user, children }: { navigation: Navigation; use
           <Logo />
         </Link>
         {navigation.groups.map(renderGroup)}
+        <div className="mt-3 px-2 md:hidden">
+          <SignOutButton />
+        </div>
         <div className="mt-auto hidden border-t border-line px-2 pt-3 md:block">
           <SideUser user={user} roleLabel={navigation.roleLabel} />
         </div>
@@ -106,6 +117,9 @@ function SideShell({ navigation, user, children }: { navigation: Navigation; use
   );
 }
 
+/**
+ * Renderiza la navegación apropiada al rol de la sesión recibida; no autentica por sí mismo.
+ */
 export function AppShell({ role, user, children }: { role: ActorRole; user: ShellUser; children: ReactNode }) {
   const navigation = navigationFor(role);
   if (navigation.shell === "sidebar") {

@@ -25,3 +25,7 @@ id,layer,precondition,action,expected,status
 "SEC-RLS-01","database","Dos cuentas con registros privados y contexto válido","Consultar mediante función sujeta a RLS","Solo devuelve registros autorizados; no hay SELECT directo","PLANIFICADO_NO_EJECUTADO"
 "SEC-RLS-02","database","Contexto ausente o inválido","Consultar datos privados","No expone registros privados","PLANIFICADO_NO_EJECUTADO"
 "SEC-RLS-03","database","Función de consulta y propietario interno","Verificar propietario y privilegios efectivos","No es dueño de tabla ni tiene BYPASSRLS; app_rv no puede asumirlo","PLANIFICADO_NO_EJECUTADO"
+"SEC-LOGIN-01","database","Dos cuentas de actores con identificador coincidente","Autenticar credenciales ambiguas","Rechazo genérico; no asigna rol arbitrariamente","PLANIFICADO_NO_EJECUTADO"
+"SEC-LOGIN-02","application","Sesión válida emitida hace 30 minutos","Solicitar operación protegida","Rechazo y nueva autenticación","PLANIFICADO_NO_EJECUTADO"
+"SEC-LOGIN-03","application","Dos sesiones A y B de la misma cuenta","Cerrar A y reutilizar ambos tokens","A se rechaza y B sigue vigente","PLANIFICADO_NO_EJECUTADO"
+"SEC-LOGIN-04","application","Token copiado de una sesión revocada","Reutilizar token tras cerrar sesión","Rechazo incluso si firma y expiración son válidas","PLANIFICADO_NO_EJECUTADO"

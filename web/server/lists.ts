@@ -1,3 +1,7 @@
+/**
+ * @file lists.ts
+ * @brief Lectura y normalización de parámetros de búsqueda, orden y paginación.
+ */
 import "server-only";
 
 // Parámetros de un listado tabular (búsqueda, orden y paginación). Los contratos por
@@ -13,6 +17,7 @@ export interface ListConfig {
 }
 
 export interface ListParams {
+  filters?: Record<string, string>;
   query: string;
   sort: string;
   direction: SortDirection;
@@ -27,6 +32,9 @@ const MAX_QUERY_LENGTH = 100;
 const MAX_PAGE = 100000;
 
 // Primer valor de un parámetro de la URL; Next.js entrega un arreglo si se repite.
+/**
+ * Obtiene el primer valor del parámetro recibido.
+ */
 export function firstValue(value: string | string[] | undefined): string {
   if (value === undefined) {
     return "";
@@ -70,6 +78,9 @@ function parsePage(value: string): number {
   return page;
 }
 
+/**
+ * Normaliza filtros y paginación con las columnas permitidas.
+ */
 export function parseListParams(raw: RawSearchParams, config: ListConfig): ListParams {
   const page = parsePage(firstValue(raw.page));
   return {

@@ -21,3 +21,14 @@ Este registro recoge decisiones vigentes y asuntos abiertos. No sustituye al [in
 | Branching: develop → main | Adoptado en documentación | `develop` integra; `main` publica tags |
 
 Las decisiones pendientes no deben introducir dependencias irreversibles en las especificaciones del dominio. Los cambios deberán justificarse y quedar documentados en su PR.
+
+## Acuerdos de autenticación del 02/12/2026
+
+| Decisión | Estado | Alcance |
+|---|---|---|
+| Rol derivado de CUENTA y asociaciones | Acordado | Identificador y contraseña; nunca selección manual de privilegios |
+| Identificador inequívoco | Pendiente de resolución | Colisiones entre actores y representación de RTN/licencia; conservar modelo aprobado |
+| Duración de sesión | Acordado | 30 minutos; nueva autenticación al vencer |
+| Logout por sesión/dispositivo | Acordado | Revocar solo la sesión actual, no todas las cuentas/sesiones; almacenamiento de revocación pendiente |
+
+Ver [contrato de seguridad](../development/security.md).

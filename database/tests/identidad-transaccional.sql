@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/identidad-transaccional.sql
+ * @brief Comprueba el contexto de cuenta y las funciones de identidad.
+ * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @author Valeria Loreto
+ */
+-- ============================================================
+
 -- Casos de sesión transaccional y de correspondencia cuenta-administrador.
 BEGIN;
 SET LOCAL ROLE rv_owner;
@@ -37,6 +46,32 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
     PERFORM set_config('app.id_cuenta', cuenta_admin::text, true);
+    BEGIN
+        PERFORM fn_visitante_actual();
+        RAISE EXCEPTION 'Se aceptó una cuenta ajena al tipo visitante';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        PERFORM fn_comercio_actual();
+        RAISE EXCEPTION 'Se aceptó una cuenta ajena al tipo comercio';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        PERFORM fn_funcionario_actual();
+        RAISE EXCEPTION 'Se aceptó una cuenta ajena al tipo funcionario';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        PERFORM fn_ente_actual();
+        RAISE EXCEPTION 'Se aceptó una cuenta ajena al tipo ente';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        PERFORM fn_guia_actual();
+        RAISE EXCEPTION 'Se aceptó una cuenta ajena al tipo guia';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+
     IF fn_cuenta_actual() IS DISTINCT FROM cuenta_admin OR
        fn_administrador_actual() IS DISTINCT FROM 'ADMIN-SESION' THEN
         RAISE EXCEPTION 'La identidad no coincide con la sesión';

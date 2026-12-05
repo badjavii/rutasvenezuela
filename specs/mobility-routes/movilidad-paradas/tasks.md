@@ -12,7 +12,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Implementar RR-31, RR-32 y RR-33 (triggers diferidos), RR-101 y la vía habilitada en `database/03_reglas/movilidad-paradas.sql` (GREEN, `6fab451`).
 - [x] Escribir las rutinas de registrar, consultar, modificar y eliminar paradas, con sus pruebas: RED `483c140`, GREEN `d555e4f` (verificado en PostgreSQL 17 local con una `fn_administrador_actual()` provisional que no entra al repositorio; en la CI falla hasta que Valeria integre actores-identidades), privilegios efectivos `d233306`.
 - [x] Otorgar privilegios a `rol_administrador` en `database/04_seguridad/movilidad-paradas.sql` (`d555e4f`).
-- [ ] Cargar datos de prueba en `database/05_datos/movilidad-paradas.sql`.
+- [x] Cargar datos de prueba en `database/05_datos/movilidad-paradas.sql`: 13 paradas de las cuatro modalidades; la del Puente Guaire queda en una vía cerrada después de registrarla. RED `4a2452b` (faltaban las vías), GREEN `11bac47`: `build.sql` y `test.sql` en PostgreSQL 17 local, con y sin datos (`-v load_demo_data=false`).
 
 ## T-02. Capa de aplicación
 
