@@ -1,0 +1,3 @@
+# Separación de cuentas técnicas
+
+Contrato: app_rv_auth solo rol_autenticacion; app_rv cinco roles funcionales no administrativos; app_rv_admin solo rol_administrador. Logins NOINHERIT, NOSUPERUSER, NOCREATEROLE, NOCREATEDB, NOBYPASSRLS, NOREPLICATION. Sin acceso propio al esquema; membresías INHERIT FALSE, SET TRUE, ADMIN FALSE. rv_owner y rv_reader no asumibles. Contraseñas fuera de Git. Verificar privilegios efectivos, cambios de rol permitidos y denegados, y regresión de rutinas. La activación en el entorno de defensa depende del cambio posterior de pools; no fusionar antes de coordinar ambos cambios.
