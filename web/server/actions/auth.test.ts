@@ -57,6 +57,17 @@ async function success(): Promise<void> {
 }
 it("abre la sesión, guarda la cookie firmada y lleva al inicio del rol", success);
 
+async function opensGuideSession(): Promise<void> {
+  vi.mocked(openSession).mockResolvedValue({ sessionId: SID, accountId: 18, role: "rol_guia", expiresAt: new Date(Date.now() + 1800000) });
+  const credentials = form({ tipo: "guia", identificador: "RTN-9", licencia: "LIC-2", contrasena: "clave" });
+  await expect(signIn(INITIAL_SIGN_IN, credentials)).rejects.toThrow("REDIRECT /credenciales/validar");
+  expect(vi.mocked(openSession).mock.calls[0].slice(1)).toEqual(["guia", "RTN-9", "clave", "LIC-2"]);
+  const [name, token] = jar.set.mock.calls[0];
+  expect(name).toBe("rv_sesion");
+  expect(readSessionToken(token, SECRET, Math.floor(Date.now() / 1000))).toMatchObject({ sid: SID, accountId: 18, role: "rol_guia" });
+}
+it("abre la sesión de la licencia confirmada por el gestor y lleva al guía a validar credenciales", opensGuideSession);
+
 async function rejected(): Promise<void> {
   vi.mocked(openSession).mockResolvedValue(null);
   const state = await signIn(INITIAL_SIGN_IN, form({ tipo: "guia", identificador: "RTN-9", licencia: " LIC-2 ", contrasena: "mala" }));
