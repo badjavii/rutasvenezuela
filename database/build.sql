@@ -69,6 +69,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/actores-comercios.sql
 \ir 03_reglas/actores-identidades.sql
 \ir 03_reglas/visitantes-administracion.sql
+\ir 03_reglas/comercios-administracion.sql
 \ir 03_reglas/inicio-sesion.sql
 \ir 03_reglas/credenciales-gestion.sql
 \ir 03_reglas/evaluaciones-publicacion.sql
@@ -98,6 +99,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/evaluaciones-consulta.sql
 \ir 04_seguridad/inicio-sesion.sql
 \ir 04_seguridad/visitantes-administracion.sql
+\ir 04_seguridad/comercios-administracion.sql
 \ir 04_seguridad/patrimonio-eventos.sql
 \ir 04_seguridad/guias-contrataciones.sql
 \ir 04_seguridad/patrimonio-hitos.sql
@@ -136,6 +138,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 05_datos/guias-contrataciones.sql
 \ir 05_datos/rutas-recorridos.sql
 \ir 05_datos/instituciones-entes.sql
+\ir 05_datos/actores-v18.sql
 -- Fixtures de apoyo, antes de operaciones propias dependientes.
 \ir 05_datos/demo-dependencias-javier.sql
 \ir 05_datos/incidencias-gestion.sql

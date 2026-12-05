@@ -31,6 +31,7 @@ interface EditableRow extends ScheduleRow {
 }
 
 export interface WeeklyScheduleProps {
+  preserveExactTimes?: boolean;
   name: string;
   label: string;
   initialRows: ScheduleRow[];
@@ -67,7 +68,10 @@ function toggleDay(days: WeekDay[], day: WeekDay): WeekDay[] {
   return added;
 }
 
-export function WeeklySchedule({ name, label, initialRows, help, disabled }: WeeklyScheduleProps) {
+export function WeeklySchedule({ name, label, initialRows, help, disabled, preserveExactTimes }: WeeklyScheduleProps) {
+  // El catálogo admite 24:00 y microsegundos, que el control time del navegador no conserva.
+  let inputType = "time";
+  if (preserveExactTimes) inputType = "text";
   const [rows, setRows] = useState<EditableRow[]>(toEditable(initialRows));
   const nextId = useRef<number>(initialRows.length);
 
@@ -148,7 +152,7 @@ export function WeeklySchedule({ name, label, initialRows, help, disabled }: Wee
         <label className="grid gap-1">
           <span className="text-xs text-muted @xl:hidden">Abre</span>
           <input
-            type="time"
+            type={inputType}
             aria-label="Abre"
             value={row.opens}
             disabled={disabled}
@@ -159,7 +163,7 @@ export function WeeklySchedule({ name, label, initialRows, help, disabled }: Wee
         <label className="grid gap-1">
           <span className="text-xs text-muted @xl:hidden">Cierra</span>
           <input
-            type="time"
+            type={inputType}
             aria-label="Cierra"
             value={row.closes}
             disabled={disabled}

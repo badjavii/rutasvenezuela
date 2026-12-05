@@ -97,6 +97,8 @@ DECLARE
     libre boolean;
 BEGIN
     IF jsonb_array_length(p_destino)=1 THEN
+        -- Coordina la reserva con los cambios de horario o RIF del comercio.
+        PERFORM 1 FROM comercio WHERE rif_juridico=p_destino->>0 FOR SHARE;
         PERFORM 1 FROM disponible WHERE rif_juridico=p_destino->>0 AND dia_semana=dia
             AND hora >= hora_apertura AND hora < hora_cierre FOR SHARE;
         RETURN FOUND;

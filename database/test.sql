@@ -6,6 +6,7 @@
  */
 -- ============================================================
 \ir tests/visitantes-administracion.sql
+\ir tests/comercios-administracion.sql
 
 -- Corre todas las pruebas SQL. Se ejecuta después de build.sql:
 --   psql "$DATABASE_URL" -f database/test.sql
@@ -63,6 +64,7 @@
 \endif
 \if :load_demo_data
 \ir tests/datos-demostracion.sql
+\ir tests/datos-actores-v18.sql
 \ir tests/datos-movilidad-rutas.sql
 \ir tests/datos-credenciales.sql
 \endif
