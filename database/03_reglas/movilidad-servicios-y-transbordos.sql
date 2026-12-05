@@ -85,45 +85,6 @@ AS $$
     ORDER BY ps.orden
 $$;
 
--- ------------------------------------------------------------
-/**
- * @brief Indica si el visitante puede consultar una ruta y devuelve su preferencia.
- * @param[in] p_estado Estado de la ruta.
- * @param[in] p_municipio Municipio de la ruta.
- * @param[in] p_ruta Nombre de la ruta.
- * @param[in] p_visitante Cédula o pasaporte del visitante de la sesión.
- * @return Preferencia de transporte de la ruta dinámica, o NULL si es fija.
- * @throws P0002: la ruta no existe o es una dinámica privada de otro visitante; las
- *         dos responden igual, para no revelar la ruta ajena.
- * @security Interna: sin EXECUTE para los roles. Aplica la visibilidad de HU-25.1,
- *           criterio 3: la ruta privada solo la ve quien la creó.
- */
-CREATE FUNCTION fn_ruta_consultable(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR, p_visitante VARCHAR)
-RETURNS VARCHAR
-LANGUAGE plpgsql STABLE
-SET search_path = rutasvzla, pg_temp
-AS $$
-DECLARE
-    v_preferencia ruta_dinamica.preferencia_transporte%TYPE;
-BEGIN
-    SELECT d.preferencia_transporte INTO v_preferencia
-    FROM ruta_turistica r
-    LEFT JOIN ruta_fija f ON f.nombre_estado = r.nombre_estado AND f.nombre_municipio = r.nombre_municipio
-                         AND f.nombre_ruta = r.nombre_ruta
-    LEFT JOIN ruta_dinamica d ON d.nombre_estado = r.nombre_estado AND d.nombre_municipio = r.nombre_municipio
-                             AND d.nombre_ruta = r.nombre_ruta
-    LEFT JOIN crea c ON c.nombre_estado = r.nombre_estado AND c.nombre_municipio = r.nombre_municipio
-                    AND c.nombre_ruta = r.nombre_ruta
-    WHERE r.nombre_estado = p_estado AND r.nombre_municipio = p_municipio AND r.nombre_ruta = p_ruta
-      AND (f.nombre_ruta IS NOT NULL OR d.visibilidad = 'pública' OR c.cedula_pasaporte = p_visitante);
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'No hay una ruta llamada % en %, % que puedas consultar.', p_ruta, p_municipio, p_estado
-            USING ERRCODE = 'no_data_found';
-    END IF;
-    RETURN v_preferencia;
-END;
-$$;
-
 -- ------------------------------------------
 -- HU-04: los comercios de una tipología (criterio 1) a 500 m o menos de algún hito o
 -- parada de la ruta (criterio 2), con la distancia y el tiempo de llegada
@@ -165,7 +126,7 @@ BEGIN
     -- Comprobar la identidad del actor.
     v_visitante := fn_visitante_actual();
     -- La visibilidad se comprueba siempre, aunque el visitante indique el modo.
-    v_preferencia := fn_ruta_consultable(p_estado, p_municipio, p_ruta, v_visitante);
+    v_preferencia := fn_ruta_visible(p_estado, p_municipio, p_ruta, v_visitante, NULL, NULL);
     v_modo := COALESCE(p_modo, v_preferencia);
     -- Criterio 5: velocidad fija de cada modo, en km/h.
     v_velocidad := CASE v_modo WHEN 'a pie' THEN 5 WHEN 'bicicleta' THEN 15
@@ -233,7 +194,7 @@ DECLARE
 BEGIN
     -- Comprobar la identidad del actor.
     v_visitante := fn_visitante_actual();
-    PERFORM fn_ruta_consultable(p_estado, p_municipio, p_ruta, v_visitante);
+    PERFORM fn_ruta_visible(p_estado, p_municipio, p_ruta, v_visitante, NULL, NULL);
     RETURN QUERY
         WITH paradas AS (
             SELECT u.orden, p.codigo_terminal, p.nombre_parada, p.modalidad, p.estado_parada,

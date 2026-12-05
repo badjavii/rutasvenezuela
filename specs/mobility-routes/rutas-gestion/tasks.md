@@ -14,6 +14,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Escribir las rutinas de registrar, consultar, modificar y eliminar rutas, con la autorización por registro de la sección 8, y sus pruebas: once rutinas para HU-03, HU-17.1 a HU-17.4 y HU-25.1 a HU-25.4, llamadas como `app_rv` con el rol y la cuenta de cada actor (RED `20df1ff`, GREEN `df7655b`, `database/tests/rutas-gestion-rutinas.sql`).
 - [x] Otorgar privilegios a `rol_visitante`, `rol_administrador` en `database/04_seguridad/rutas-gestion.sql` (`df7655b`). La prueba exige que cada rutina la ejecute solo su rol y que compruebe la cuenta con su función de identidad.
 - [ ] Cargar datos de prueba en `database/05_datos/rutas-gestion.sql`. Rutas fijas listas (cuatro, con hitos y paradas). RED `4a2452b` (faltaban las vías), GREEN `11bac47`: `build.sql` y `test.sql` en PostgreSQL 17 local, con y sin datos (`-v load_demo_data=false`). Faltan las rutas dinámicas: esperan los visitantes de actores-identidades.
+- [x] Unificar en `fn_ruta_visible` la regla de qué rutas puede consultar o recorrer el visitante o el guía, que usan HU-04, HU-05, VA-1 y VA-2 (RED `ae3c9da`, GREEN `b37a9b8`). Es interna: ningún rol la ejecuta.
 
 ## T-02. Capa de aplicación
 
