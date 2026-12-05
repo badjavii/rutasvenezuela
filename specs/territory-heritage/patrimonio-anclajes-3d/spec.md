@@ -187,3 +187,9 @@ Requisitos revisados contra la primera entrega; los asuntos abiertos no se consi
 - Clave del anclaje: hito, latitud, longitud y altitud; PROYECTA exige exactamente un recurso y RR-15 se verifica al confirmar. RR-78 también restringe coordenadas de anclajes, aunque la matriz la ubique en patrimonio-hitos.
 - Eliminar anclaje elimina hipervínculos y desvincula PROYECTA, sin eliminar RECURSO_3D. Hito y recurso bloquean su eliminación cuando corresponda.
 - Decisión provisional del PR #23: `id_recurso` es INTEGER sin IDENTITY, porque los criterios de alta y modificación permiten proporcionar y cambiar explícitamente el código, rechazando duplicados. Se propone ratificar la excepción de tipos con el equipo; no se modifica el atributo ya implementado. La comparación de elevación absoluta con altitud relativa al suelo requiere acordar una referencia vertical; no asumir que la elevación del hito representa el suelo.
+
+## 9. Alcance de la implementación de HU-02
+
+- El radio se compara provisionalmente con distancia horizontal de Haversine en metros (inclusive). La elevación de origen se valida, pero no se usa para calcular una diferencia vertical no definida: el modelo no registra la elevación del suelo de cada punto. Esta decisión técnica requiere ratificación; no se considera distancia 3D ni se modifica el modelo.
+- La respuesta de PostgreSQL contiene el punto, su distancia horizontal, recurso y enlaces; el repositorio solo invoca la función protegida.
+- V05 de desarrollo solicita cámara y ubicación voluntariamente, descarga y proyecta una malla glTF local; no equivale a seguimiento espacial del dispositivo. La altitud GPS puede estar ausente o referirse al elipsoide, no necesariamente al datum de elevación del modelo. La consulta real se conecta una vez disponible la sesión validada del equipo.

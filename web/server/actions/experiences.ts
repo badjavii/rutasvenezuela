@@ -2,20 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { currentSession } from "@/server/auth/cookie";
+import { requireViewSession } from "@/server/authenticated-view";
 import { deleteExperience, registerExperience, updateExperience } from "@/server/db/experiences";
 import type { FormState } from "@/lib/form-state";
 import { readExperience, readExperienceDetails } from "@/lib/experiences";
 
-async function partnerSession() {
-  const session = await currentSession();
-  if (!session) redirect("/entrar");
-  if (session.role !== "rol_comercio" && session.role !== "rol_guia") redirect("/sin-permiso");
-  return session;
-}
-
 export async function createExperience(_previous: string, form: FormData): Promise<string> {
-  const session = await partnerSession();
+  const session = await requireViewSession(["rol_comercio", "rol_guia"]);
   const data = readExperience(form);
   if (!data) return "Revisa los campos obligatorios y el formato de las cantidades.";
   if (data.end <= data.start) return "El vencimiento debe ser posterior a la activación.";
@@ -50,7 +43,7 @@ function changeError(error: unknown): string {
 }
 
 export async function editExperience(title: string, start: string, _previous: string, form: FormData): Promise<string> {
-  const session = await partnerSession();
+  const session = await requireViewSession(["rol_comercio", "rol_guia"]);
   const data = readExperienceDetails(form);
   if (!data) return "Revisa los campos obligatorios y el formato de las cantidades.";
   if (data.end <= data.start) return "El vencimiento debe ser posterior a la activación.";
@@ -64,7 +57,7 @@ export async function editExperience(title: string, start: string, _previous: st
 }
 
 export async function removeExperience(title: string, start: string): Promise<FormState> {
-  const session = await partnerSession();
+  const session = await requireViewSession(["rol_comercio", "rol_guia"]);
   try {
     await deleteExperience(session, title, start);
   } catch (error) {

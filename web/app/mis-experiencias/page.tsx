@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -8,7 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { ConfirmDelete } from "@/components/forms/confirm-delete";
 import { removeExperience } from "@/server/actions/experiences";
 import { ExperienceEditor, ExperienceForm } from "@/components/views/experiences/experience-form";
-import { currentSession } from "@/server/auth/cookie";
+import { requireViewSession } from "@/server/authenticated-view";
 import { experienceOptions, listExperiences } from "@/server/db/experiences";
 import { formatBolivars, formatDate } from "@/lib/format";
 import type { Experience } from "@/lib/experiences";
@@ -44,9 +43,7 @@ function experienceRow(item: Experience) {
 function heading(text: string) { return <th key={text} className="px-2 py-3 font-medium first:pl-4" scope="col">{text}</th>; }
 
 async function Contents({ searchParams }: PageProps<"/mis-experiencias">) {
-  const session = await currentSession();
-  if (!session) redirect("/entrar");
-  if (session.role !== "rol_comercio" && session.role !== "rol_guia") redirect("/sin-permiso");
+  const session = await requireViewSession(["rol_comercio", "rol_guia"]);
   const params = await searchParams;
   const items = await listExperiences(session);
   let drawer = null;

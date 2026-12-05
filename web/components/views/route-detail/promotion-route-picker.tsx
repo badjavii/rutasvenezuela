@@ -14,7 +14,7 @@ function routeLink(route: RouteKey) {
 
 export function PromotionRoutePicker({ routes }: { routes: RouteKey[] }) {
   return <section className="w-full max-w-2xl" aria-labelledby="elegir-ruta">
-    <h2 id="elegir-ruta" className="mb-3 text-lg font-semibold">Promociones por ruta</h2>
+    <h2 id="elegir-ruta" className="mb-3 text-lg font-semibold">Promociones y valoraciones por ruta</h2>
     {routes.length > 0 && <ul className="grid gap-2 sm:grid-cols-2">{routes.map(routeLink)}</ul>}
     {routes.length === 0 && <EmptyState title="Todavía no hay rutas disponibles." />}
   </section>;

@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/tests/movilidad-vias-y-tramos.sql
+ * @author Sebastián Armas
+ * @brief Verifica restricciones relacionales de vías y tramos.
+ * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ */
+-- ============================================================
+
 -- Pruebas estructurales de movilidad-vias-y-tramos.
 -- HU-15.1/3/4 y HU-35.1/3/4: tablas, claves, CHECK de RR-102 y RR-103, y acciones
 -- referenciales (sección 8 de la spec). RR-29 y RR-30 («al menos un tramo» y
@@ -7,6 +16,7 @@
 -- archivo.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
@@ -175,6 +185,7 @@ ROLLBACK;
 -- Cada rechazo se comprueba por su SQLSTATE (check_violation) y por la RR del mensaje.
 
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
@@ -290,6 +301,7 @@ ROLLBACK;
 -- verifican aquí: la transacción termina en ROLLBACK sin adelantarlas, así la prueba no
 -- depende de las cuentas de los actores.
 BEGIN;
+-- Preparar el contexto de permisos de prueba: rv_owner.
 SET LOCAL ROLE rv_owner;
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 

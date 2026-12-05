@@ -1,4 +1,9 @@
 "use client";
+/**
+ * @file confirm-delete.tsx
+ * @brief Diálogo de confirmación y resultado de eliminación.
+ * @note La presentación consume resultados o acciones; no concede privilegios.
+ */
 
 import { useActionState, useRef } from "react";
 import { buttonClass } from "@/components/ui/button";
@@ -17,6 +22,9 @@ export interface ConfirmDeleteProps {
   triggerLabel?: string;
 }
 
+/**
+ * Solicita confirmación y muestra el resultado de la acción de eliminación.
+ */
 export function ConfirmDelete({ itemLabel, description, action, fields, triggerLabel }: ConfirmDeleteProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, formAction, pending] = useActionState(action, INITIAL_FORM_STATE);

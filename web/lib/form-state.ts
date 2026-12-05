@@ -1,3 +1,7 @@
+/**
+ * @file form-state.ts
+ * @brief Estado de formularios y conservación de valores tras un error.
+ */
 // Respuesta de una server action a su formulario (useActionState). Los mensajes de
 // error vienen del gestor (contratos por capa): la aplicación no inventa reglas, solo
 // dice en qué campo mostrar cada rechazo. Ante un error devuelve también lo que se
@@ -15,6 +19,9 @@ export type FormAction = (state: FormState, formData: FormData) => Promise<FormS
 
 export const INITIAL_FORM_STATE: FormState = { status: "idle", message: "", fieldErrors: {} };
 
+/**
+ * Recupera el mensaje de error asociado a un campo.
+ */
 export function fieldError(state: FormState, field: string): string {
   const message = state.fieldErrors[field];
   if (message === undefined) {
@@ -25,6 +32,9 @@ export function fieldError(state: FormState, field: string): string {
 
 // Valor inicial de un campo: lo último que se envió si la acción lo devolvió, o el
 // valor guardado.
+/**
+ * Devuelve el valor enviado previamente o el dato inicial.
+ */
 export function submittedOr(state: FormState, field: string, stored: string): string {
   if (state.values === undefined) {
     return stored;
@@ -37,6 +47,9 @@ export function submittedOr(state: FormState, field: string, stored: string): st
 }
 
 // Copia los campos de texto de un formulario para devolverlos con un error.
+/**
+ * Recupera campos de texto para conservarlos al producirse un error.
+ */
 export function submittedValues(formData: FormData, fields: string[]): Record<string, string> {
   const values: Record<string, string> = {};
   for (const field of fields) {
@@ -49,6 +62,9 @@ export function submittedValues(formData: FormData, fields: string[]): Record<st
 }
 
 // Campos con varios valores (casillas): se devuelven como arreglo JSON.
+/**
+ * Recupera campos multivalor de un formulario.
+ */
 export function submittedLists(formData: FormData, fields: string[]): Record<string, string> {
   const values: Record<string, string> = {};
   for (const field of fields) {
@@ -81,6 +97,9 @@ function parseList(text: string): string[] | null {
   }
 }
 
+/**
+ * Devuelve los valores de lista enviados previamente o los iniciales.
+ */
 export function submittedListOr(state: FormState, field: string, stored: string[]): string[] {
   if (state.values === undefined || state.values[field] === undefined) {
     return stored;

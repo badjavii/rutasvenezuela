@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/01_tablas/incidencias-gestion.sql
+ * @author Javier Otero
+ * @brief Relaciones y restricciones de incidencias gestion.
+ * @note Las claves foráneas se incorporan en la fase 02.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 01_tablas/incidencias-gestion.sql
 -- Responsable: Javier Otero
@@ -10,6 +19,10 @@
 SET search_path TO rutasvzla, public, extensions;
 
 -- Tabla "incidencia"
+-- ------------------------------------------------------------
+/**
+ * @brief Reporte, severidad, estado y plazos de resolución.
+ */
 CREATE TABLE incidencia (
     numero_reporte INTEGER GENERATED ALWAYS AS IDENTITY NOT NULL,
     fecha_hora_deteccion TIMESTAMP NOT NULL,
@@ -32,6 +45,10 @@ CREATE TABLE incidencia (
 
 -- RR-5.
 -- Tabla "genera"
+-- ------------------------------------------------------------
+/**
+ * @brief Identifica la cuenta generadora de la incidencia.
+ */
 CREATE TABLE genera (
     numero_reporte INTEGER NOT NULL,
     id_cuenta INTEGER NOT NULL,
@@ -41,6 +58,10 @@ CREATE TABLE genera (
 
 -- RR-6: un hito por reporte, o una secuencia de tramos (RR-84).
 -- Tabla "afecta_hito"
+-- ------------------------------------------------------------
+/**
+ * @brief Identifica el hito afectado.
+ */
 CREATE TABLE afecta_hito (
     numero_reporte INTEGER NOT NULL,
     nombre_estado VARCHAR(100) NOT NULL,
@@ -52,6 +73,10 @@ CREATE TABLE afecta_hito (
 );
 
 -- Tabla "afecta_tramo"
+-- ------------------------------------------------------------
+/**
+ * @brief Relaciona la incidencia con los tramos afectados.
+ */
 CREATE TABLE afecta_tramo (
     numero_reporte INTEGER NOT NULL,
     nombre_estado VARCHAR(100) NOT NULL,
@@ -64,6 +89,10 @@ CREATE TABLE afecta_tramo (
 
 -- RR-7.
 -- Tabla "verifica"
+-- ------------------------------------------------------------
+/**
+ * @brief Identifica al funcionario que verifica una incidencia.
+ */
 CREATE TABLE verifica (
     numero_reporte INTEGER NOT NULL,
     cedula_funcionario VARCHAR(30) NOT NULL,
@@ -72,6 +101,10 @@ CREATE TABLE verifica (
 );
 
 -- Tabla "prorroga"
+-- ------------------------------------------------------------
+/**
+ * @brief Registra extensiones justificadas del plazo.
+ */
 CREATE TABLE prorroga (
     numero_reporte INTEGER NOT NULL,
     nueva_fecha DATE NOT NULL,
@@ -82,6 +115,10 @@ CREATE TABLE prorroga (
 
 -- RR-8.
 -- Tabla "cierra"
+-- ------------------------------------------------------------
+/**
+ * @brief Identifica al funcionario responsable del cierre.
+ */
 CREATE TABLE cierra (
     numero_reporte INTEGER NOT NULL,
     cedula_funcionario VARCHAR(30) NOT NULL,

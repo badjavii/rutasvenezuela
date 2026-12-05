@@ -1,3 +1,12 @@
+-- ============================================================
+/**
+ * @file database/01_tablas/patrimonio-hitos.sql
+ * @author Javier Otero
+ * @brief Relaciones y restricciones de patrimonio hitos.
+ * @note Las claves foráneas se incorporan en la fase 02.
+ */
+-- ============================================================
+
 -- ==========================================
 -- 01_tablas/patrimonio-hitos.sql
 -- Responsable: Javier Otero
@@ -11,6 +20,10 @@ SET search_path TO rutasvzla, public, extensions;
 
 -- Hito: clave natural, altura dentro de estructura opcional (cap. 6.1).
 -- Tabla "hito"
+-- ------------------------------------------------------------
+/**
+ * @brief Hito patrimonial dentro de una parroquia, con descripción y estado.
+ */
 CREATE TABLE hito (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -29,6 +42,10 @@ CREATE TABLE hito (
 );
 
 -- Tabla "categoria"
+-- ------------------------------------------------------------
+/**
+ * @brief Catálogo de categorías patrimoniales.
+ */
 CREATE TABLE categoria (
     denominacion VARCHAR(100) NOT NULL,
 
@@ -36,6 +53,10 @@ CREATE TABLE categoria (
 );
 
 -- Tabla "clasifica"
+-- ------------------------------------------------------------
+/**
+ * @brief Asocia hitos y categorías.
+ */
 CREATE TABLE clasifica (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -48,6 +69,10 @@ CREATE TABLE clasifica (
 
 -- Catálogo compartido: diferentes hitos o paradas pueden compartir coordenadas.
 -- Tabla "ubicacion_geografica"
+-- ------------------------------------------------------------
+/**
+ * @brief Catálogo reutilizable de coordenadas y elevación.
+ */
 CREATE TABLE ubicacion_geografica (
     latitud NUMERIC(9,6) NOT NULL,
     longitud NUMERIC(9,6) NOT NULL,
@@ -60,6 +85,10 @@ CREATE TABLE ubicacion_geografica (
 );
 
 -- Tabla "registra"
+-- ------------------------------------------------------------
+/**
+ * @brief Vincula el hito con su ubicación.
+ */
 CREATE TABLE registra (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -75,6 +104,10 @@ CREATE TABLE registra (
 
 -- Catálogo compartido con FUNCIONA de movilidad-paradas.
 -- Tabla "horario"
+-- ------------------------------------------------------------
+/**
+ * @brief Catálogo reutilizable de intervalos semanales.
+ */
 CREATE TABLE horario (
     dia_semana VARCHAR(30) NOT NULL,
     hora_apertura TIME NOT NULL,
@@ -87,6 +120,10 @@ CREATE TABLE horario (
 );
 
 -- Tabla "abre"
+-- ------------------------------------------------------------
+/**
+ * @brief Asocia el horario de apertura con el hito.
+ */
 CREATE TABLE abre (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -101,6 +138,10 @@ CREATE TABLE abre (
 
 -- Opcional: si el hito no tiene tramo no se crea una fila (HU-10.1).
 -- Tabla "se_ubica_en"
+-- ------------------------------------------------------------
+/**
+ * @brief Relaciona el hito con un tramo.
+ */
 CREATE TABLE se_ubica_en (
     estado_hito VARCHAR(100) NOT NULL,
     municipio_hito VARCHAR(100) NOT NULL,
