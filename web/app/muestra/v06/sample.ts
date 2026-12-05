@@ -78,6 +78,14 @@ function sampleDetour(state: TripPreviewState, mode: string): TripDetour | null 
   return null;
 }
 
+function sampleDetours(state: TripPreviewState, mode: string): TripDetour[] {
+  const detour = sampleDetour(state, mode);
+  if (detour === null) {
+    return [];
+  }
+  return [detour];
+}
+
 export function sampleActiveTrips(state: TripPreviewState, mode: string): ActiveTrip[] {
   if (state === "ninguno") {
     return [];
@@ -97,7 +105,7 @@ export function sampleActiveTrips(state: TripPreviewState, mode: string): Active
         landmark("Altagracia", "Panteón Nacional", 8, null),
       ],
       previousTripDate: "2026-10-18",
-      detour: sampleDetour(state, mode),
+      detours: sampleDetours(state, mode),
     },
   ];
 }
