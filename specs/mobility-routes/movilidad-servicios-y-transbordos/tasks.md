@@ -19,7 +19,7 @@ El estado de implementación se registra solo aquí. Las dos consultas de la cap
 
 - [ ] Construir V04 (Detalle de ruta) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
   - [x] Pestaña Servicios (HU-04) conectada con `fn_servicios_en_ruta` en `/rutas/estado/municipio/nombre`.
-  - [ ] Pestaña Paradas (HU-05).
+  - [x] Pestaña Paradas (HU-05) conectada con `fn_paradas_transbordo` en `/rutas/estado/municipio/nombre/paradas`.
 
 ## T-04. Integración y regresión
 

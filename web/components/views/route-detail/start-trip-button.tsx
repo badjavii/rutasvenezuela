@@ -8,7 +8,7 @@ import type { FormAction } from "@/lib/form-state";
 import type { RouteKey } from "@/lib/route-links";
 
 // Iniciar recorrido (HU-21, criterios 1 y 2). La acción crea el recorrido con el
-// visitante de la sesión y la hora del gestor, y lo confirma aquí. Si la ruta es
+// visitante de la sesión y la hora del gestor, y lleva a Mis recorridos. Si la ruta es
 // una dinámica privada de otro visitante, el gestor lo rechaza (RR-112) y el mensaje
 // aparece aquí.
 

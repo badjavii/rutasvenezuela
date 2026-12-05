@@ -191,6 +191,17 @@ BEGIN
        OR v_parada.incidencias_preliminares <> 1 OR NOT v_parada.disponible_transbordo THEN
         RAISE EXCEPTION 'La parada uno no muestra sus incidencias: %', v_parada;
     END IF;
+    -- V04 muestra cada incidencia con su vía y su tramo, y si es del tramo de la parada o
+    -- de uno conectado, y cuántos tramos conectados tiene la parada.
+    IF v_parada.tramos_conectados <> 1
+       OR (SELECT array_agg(concat_ws('|', i->>'estado', i->>'severidad', i->>'narrativa', i->>'fecha_estimada',
+                                      i->>'via', i->>'tramo', i->>'conectado')
+                            ORDER BY (i->>'numero')::INTEGER)
+           FROM jsonb_array_elements(v_parada.incidencias) i)
+          <> ARRAY['preliminar|bajo|Bache sin verificar|2026-12-20|Calle S|1|false',
+                   'activa|medio|Árbol caído|2026-12-20|Calle S|2|true'] THEN
+        RAISE EXCEPTION 'La parada uno no detalla sus incidencias: %', v_parada;
+    END IF;
     -- Criterio 3: en una vía con cierre total, no se ofrece para transbordo.
     SELECT * INTO v_parada FROM fn_paradas_transbordo('Test MST', 'Municipio A', 'Ruta Fija') WHERE codigo_terminal = 'P2-MST';
     IF v_parada.estado_parada <> 'en mantenimiento' OR v_parada.disponible_transbordo

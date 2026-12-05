@@ -16,11 +16,13 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 ## T-02. Capa de aplicación
 
 - [ ] Escribir las server actions de HU-29.1, HU-29.2, HU-29.3, HU-29.4, HU-28, VA-3 con `SET LOCAL ROLE`.
+  - [x] VA-3: contratar un guía adscrito desde V04 (`web/server/actions/guides.ts`).
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
 
 - [ ] Construir V18 (Actores), V17 (Rutas), V04 (Detalle de ruta) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+  - [x] Pestaña Guías (VA-3) de V04 en `/rutas/estado/municipio/nombre/guias`.
 
 ## T-04. Integración y regresión
 
