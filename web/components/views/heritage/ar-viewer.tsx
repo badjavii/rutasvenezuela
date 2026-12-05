@@ -19,7 +19,7 @@ export type { ArAnchor } from "@/lib/ar-anchor";
  * @param anchors - Anclajes devueltos por el gestor, o fixtures explícitos en la muestra.
  * @security Solo se carga el recurso glTF local aprobado para esta demostración.
  */
-export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
+export function ArViewer({anchors,live}: {anchors: ArAnchor[];live?:boolean}) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const mounted = useRef(false);
@@ -164,7 +164,7 @@ export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
     if (mesh !== null) faces = projectDemoMesh(mesh,anchor.pose,orbit);
   }
   return <section className="mx-auto grid w-full max-w-lg gap-4">
-    <Callout tone="info">Vista de demostración. La cámara es real, pero la posición del modelo sobre la imagen es una previsualización, no un anclaje AR espacial.</Callout>
+    <Callout tone="info">{live && "Recursos obtenidos del gestor. "}{!live && "Vista de demostración. "}La cámara es real, pero la posición del modelo sobre la imagen es una previsualización, no un anclaje AR espacial.</Callout>
     <div className="relative aspect-[3/4] overflow-hidden rounded-[16px] border border-line bg-[#172c27]">
       <video ref={video} muted playsInline className={cameraClass}/>
       <div className="absolute inset-x-0 top-0 bg-black/40 p-4 text-sm text-white">{title}</div>
@@ -192,7 +192,7 @@ export function ArViewer({anchors}: {anchors: ArAnchor[]}) {
         <input type="range" min="0" max="360" step="5" value={orbit} onChange={changeOrbit}/>
       </label>
       <p className="text-sm">{anchor.resource.description} · {anchor.resource.format}</p>
-      <a className="text-sm text-accent hover:underline" href="/models/demo.gltf" download>Descargar recurso glTF de demostración</a>
+      {anchor.resource.path==="/models/demo.gltf" && <a className="text-sm text-accent hover:underline" href="/models/demo.gltf" download>Descargar recurso glTF de demostración</a>}
       <h2 className="text-sm font-medium">Enlaces informativos</h2>
       {anchor.links.length > 0 && <ul className="grid gap-1 text-sm">{anchor.links.map(link)}</ul>}
       {anchor.links.length === 0 && <p className="text-sm text-muted">Sin enlaces.</p>}
