@@ -222,3 +222,6 @@ Por decisión del equipo, Sebastián implementó HU-08 y la sesión web. El tipo
 
 Sebastián aprobó agregar el administrador `DEMO-S-A` en `05_datos/demo-dependencias-sebastian.sql`. Con él, cada tipo de identificador de V01 tiene al menos una cuenta de demostración, y `tests/datos-movilidad-rutas.sql` lo comprueba. `database/demo-acceso.sql` ya no muestra la contraseña que recibe.
 
+## 05/12/2026 · Promociones en el detalle de ruta y gestión por el aliado
+
+V04 comparte las pestañas del detalle publicado. V11 usa la sesión verificada del equipo para leer y modificar experiencias. Para la prueba integrada se necesitan las rutinas de promociones y la base de credenciales del #75. El recorrido en Chrome y las pruebas de la rama se registran en las tareas de promociones y experiencias.

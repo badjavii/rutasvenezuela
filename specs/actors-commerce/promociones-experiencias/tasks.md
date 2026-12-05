@@ -32,3 +32,9 @@ V04 muestra los datos de las promociones vigentes de la ruta elegida o el estado
 En la aplicación local con V01, un visitante vio en V04 el alta, el cambio de título y la retirada realizados desde V11 al volver a consultar la ruta. Pasaron la compilación, las 132 pruebas unitarias web y la validación de estilo de estos archivos.
 
 La navegación desde el inicio usa la sesión de V01 y su selector de rutas. La capa de datos requiere las rutinas de promociones y, para gestionar reservas existentes, la capa de credenciales. La publicación se coordina al integrar esas dependencias.
+
+## Integración del 5 de diciembre con V01 y Explorar rutas
+
+Desde V02, el visitante puede abrir las promociones de la ruta elegida y navegar entre Promociones, Seguridad y Valoraciones. V11 y sus operaciones de registro, edición y retirada comprueban la sesión del aliado. Se conserva el diseño de la muestra.
+
+Pasaron las 200 pruebas unitarias de la rama, el control de estilo de los cambios y la compilación de producción. En una copia local con las rutinas de promociones, las credenciales y el acceso del guía por RTN y licencia, pasó la suite de PostgreSQL. Chrome verificó el registro por el comercio, la edición por el guía, el cambio visible en V04, el estado vacío tras retirar la experiencia, la protección de una reserva y el rechazo de visitantes en V11.
