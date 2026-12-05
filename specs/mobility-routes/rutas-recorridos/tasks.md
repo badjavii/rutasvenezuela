@@ -16,13 +16,17 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 
 ## T-02. Capa de aplicación
 
-- [ ] Escribir las server actions de HU-21 con `SET LOCAL ROLE`.
-  - [x] Iniciar recorrido desde V04 (`web/server/actions/trips.ts`); el resto espera V06.
+- [x] Escribir las server actions de HU-21 con `SET LOCAL ROLE`: iniciar desde V04 (lleva a Mis recorridos), registrar el paso por un hito y terminar como completado o abandonado (`web/server/actions/trips.ts`, `web/server/repositories/trips.ts`, con pruebas unitarias).
+- [x] Agregar a `fn_consultar_mis_recorridos` el tipo de ruta, el total de hitos y el tiempo transcurrido de un recorrido en curso (RED y GREEN en `database/tests/rutas-recorridos-rutinas.sql`; decisión pendiente de confirmar, sección 8).
 - [ ] Probar que un rol sin privilegio recibe el rechazo del gestor.
 
 ## T-03. Capa de presentación
 
 - [ ] Construir V06 (Recorrido en curso, historial y evaluar) con sus estados de la [matriz de interfaz](../../../docs/testing/interface-cases.csv).
+  - [x] En curso (`/mis-recorridos`): progreso por hitos, «Pasé por aquí», terminar y abandonar. Verificado de punta a punta contra el gestor local el 05/12/2026: paso repetido, completar con hitos pendientes, abandonar y recorrido de otro visitante.
+  - [x] Historial (`/mis-recorridos/historial`), ordenable y paginado.
+  - [ ] Tarjeta de desvío (VA-2).
+  - Evaluar (`/mis-recorridos/evaluar`, HU-22) es de Javier.
 
 ## T-04. Integración y regresión
 
