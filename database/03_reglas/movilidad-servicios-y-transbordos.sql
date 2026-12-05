@@ -103,7 +103,9 @@ $$;
  * @param[in] p_modo Modo de transporte; en una ruta dinámica, NULL usa su preferencia.
  * @param[in] p_latitud Latitud actual del visitante, o NULL para medir desde el inicio.
  * @param[in] p_longitud Longitud actual del visitante, o NULL para medir desde el inicio.
- * @return Resultado de tipo TABLE (rif_juridico VARCHAR, razon_social VARCHAR, punto_cercano VARCHAR, distancia_m NUMERIC, tiempo_min NUMERIC).
+ * @return Resultado de tipo TABLE (rif_juridico VARCHAR, razon_social VARCHAR, punto_cercano VARCHAR, tipo_punto TEXT, distancia_m NUMERIC, tiempo_min NUMERIC, horario JSONB).
+ * @note tipo_punto (hito o parada) y horario (los días y horas de disponible) son los
+ *       datos que muestra la pestaña Servicios de V04.
  * @throws P0002: la ruta no existe o no se puede consultar.
  * @throws 22023: falta el modo, el modo no existe o la posición está incompleta.
  * @security Resuelve la identidad mediante fn_visitante_actual.
@@ -111,8 +113,8 @@ $$;
 CREATE FUNCTION fn_servicios_en_ruta(
     p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR, p_categoria VARCHAR,
     p_modo VARCHAR DEFAULT NULL, p_latitud NUMERIC DEFAULT NULL, p_longitud NUMERIC DEFAULT NULL)
-RETURNS TABLE (rif_juridico VARCHAR, razon_social VARCHAR, punto_cercano VARCHAR, distancia_m NUMERIC,
-               tiempo_min NUMERIC)
+RETURNS TABLE (rif_juridico VARCHAR, razon_social VARCHAR, punto_cercano VARCHAR, tipo_punto TEXT,
+               distancia_m NUMERIC, tiempo_min NUMERIC, horario JSONB)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -141,7 +143,7 @@ BEGIN
     END IF;
     RETURN QUERY
         WITH cercanos AS (
-            SELECT c.rif_juridico, c.razon_social, u.latitud, u.longitud, u.elevacion, p.nombre, p.acumulado_m,
+            SELECT c.rif_juridico, c.razon_social, u.latitud, u.longitud, u.elevacion, p.nombre, p.tipo, p.acumulado_m,
                    fn_distancia_m(p.latitud, p.longitud, p.elevacion, u.latitud, u.longitud, u.elevacion) AS al_punto,
                    row_number() OVER (PARTITION BY c.rif_juridico
                                       ORDER BY fn_distancia_m(p.latitud, p.longitud, p.elevacion,
@@ -151,15 +153,19 @@ BEGIN
             CROSS JOIN fn_puntos_ruta(p_estado, p_municipio, p_ruta) p
             WHERE c.categoria_comercial = p_categoria
         ), medidos AS (
-            SELECT k.rif_juridico, k.razon_social, k.nombre,
+            SELECT k.rif_juridico, k.razon_social, k.nombre, k.tipo,
                    CASE WHEN p_latitud IS NULL THEN k.acumulado_m + k.al_punto
                         ELSE fn_distancia_m(p_latitud, p_longitud, k.elevacion, k.latitud, k.longitud, k.elevacion)
                    END AS distancia
             FROM cercanos k
             WHERE k.puesto = 1 AND k.al_punto <= 500
         )
-        SELECT m.rif_juridico, m.razon_social, m.nombre, round(m.distancia, 1),
-               round(m.distancia / 1000 / v_velocidad * 60, 2)
+        SELECT m.rif_juridico, m.razon_social, m.nombre, m.tipo, round(m.distancia, 1),
+               round(m.distancia / 1000 / v_velocidad * 60, 2),
+               (SELECT COALESCE(jsonb_agg(jsonb_build_object('dia', d.dia_semana, 'apertura', d.hora_apertura,
+                                                             'cierre', d.hora_cierre)
+                                          ORDER BY d.dia_semana, d.hora_apertura), '[]'::jsonb)
+                FROM disponible d WHERE d.rif_juridico = m.rif_juridico)
         FROM medidos m
         ORDER BY m.distancia, m.rif_juridico;
 END;

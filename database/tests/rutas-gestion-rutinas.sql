@@ -4,7 +4,8 @@
 -- ==========================================
 -- Spec: specs/mobility-routes/rutas-gestion/spec.md
 -- Rutinas de HU-17.1 a HU-17.4 (rutas fijas, administrador), HU-25.1 a HU-25.4 (rutas
--- dinámicas, visitante) y HU-03 (catálogo por categoría y territorio, visitante),
+-- dinámicas, visitante), HU-03 (catálogo por categoría y territorio, visitante) y el
+-- detalle de ruta de V04 (visitante),
 -- llamadas como las llama la aplicación: app_rv con SET LOCAL ROLE y app.id_cuenta.
 -- La identidad la resuelven fn_administrador_actual() y fn_visitante_actual()
 -- (actores-identidades, Valeria). Todo se revierte al final.
@@ -98,6 +99,20 @@ INSERT INTO conforma VALUES ('Test RGR', 'Municipio A', 'Mi Usada', 'Test RGR', 
 INSERT INTO recorrido (fecha_hora_inicio) VALUES ('2026-12-02 09:00') RETURNING id_recorrido AS rec_din_id \gset
 INSERT INTO realiza VALUES (:rec_din_id, 'V-RUT');
 INSERT INTO sobre VALUES (:rec_din_id, 'Test RGR', 'Municipio A', 'Mi Usada');
+-- Ruta Detalle (V04): hito, parada y hito en Municipio B, con el segundo hito a unos
+-- 1000 m al norte de los otros dos puntos. Sus hitos solo son de la categoría de
+-- prueba y su origen no está en Municipio A, así que HU-03 no la lista en sus casos.
+DO $$
+BEGIN
+    PERFORM pg_temp.crear_hitos('Test RGR', 'Municipio B', 'Parroquia B', 'Hito D1', 'Hito D2');
+END $$;
+INSERT INTO ubicacion_geografica VALUES (0.009, 0, 0) ON CONFLICT DO NOTHING;
+UPDATE registra SET latitud = 0.009 WHERE nombre_hito = 'Hito D2';
+INSERT INTO ruta_turistica VALUES ('Test RGR', 'Municipio B', 'Ruta Detalle', 30, '07:30', 'alta');
+INSERT INTO ruta_fija VALUES ('Test RGR', 'Municipio B', 'Ruta Detalle');
+INSERT INTO conforma VALUES ('Test RGR', 'Municipio B', 'Ruta Detalle', 'Test RGR', 'Municipio B', 'Parroquia B', 'Hito D1', 1),
+                            ('Test RGR', 'Municipio B', 'Ruta Detalle', 'Test RGR', 'Municipio B', 'Parroquia B', 'Hito D2', 3);
+INSERT INTO usa VALUES ('PT-RGR', 'Test RGR', 'Municipio B', 'Ruta Detalle', 2);
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 
@@ -265,7 +280,8 @@ LANGUAGE plpgsql AS $$
 BEGIN
     -- Criterio 1: sin recorridos, experiencias ni contrataciones, se elimina.
     CALL sp_eliminar_ruta_fija('Test RGR', 'Municipio B', 'Ruta Uno');
-    IF EXISTS (SELECT 1 FROM fn_consultar_rutas_fijas() WHERE nombre_estado = 'Test RGR' AND nombre_municipio = 'Municipio B') THEN
+    IF EXISTS (SELECT 1 FROM fn_consultar_rutas_fijas() WHERE nombre_estado = 'Test RGR' AND nombre_municipio = 'Municipio B'
+               AND nombre_ruta = 'Ruta Uno') THEN
         RAISE EXCEPTION 'La ruta fija no se eliminó';
     END IF;
     -- Criterio 2: con recorridos no se borra, y el mensaje dice por qué.
@@ -459,6 +475,57 @@ END;
 $$;
 
 -- ------------------------------------------
+-- Caso: detalle de una ruta para el visitante (V04)
+CREATE PROCEDURE pg_temp.test_detalle_ruta()
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_detalle RECORD;
+BEGIN
+    -- Datos de la ruta, categorías de sus hitos, guías adscritos (HU-28, criterio 4) y
+    -- pasos en orden, con la modalidad de la parada, la posición y la distancia desde el
+    -- paso anterior (HU-04, criterio 4).
+    SELECT * INTO v_detalle FROM fn_detalle_ruta('Test RGR', 'Municipio B', 'Ruta Detalle');
+    IF concat_ws('|', v_detalle.tipo_ruta, v_detalle.duracion_estimada, v_detalle.mejor_horario_inicio,
+                 v_detalle.nivel_dificultad, array_to_string(v_detalle.categorias, ','),
+                 v_detalle.calificacion_promedio, v_detalle.evaluaciones, cardinality(v_detalle.guias))
+       <> 'fija|30|07:30:00|alta|Categoría de prueba|0|0' THEN
+        RAISE EXCEPTION 'V04 no devuelve los datos de la ruta: %', v_detalle;
+    END IF;
+    IF (SELECT array_agg(concat_ws('|', p->>'orden', p->>'tipo', p->>'nombre', p->>'modalidad',
+                                   p->>'latitud', p->>'distancia_m') ORDER BY (p->>'orden')::INTEGER)
+        FROM jsonb_array_elements(v_detalle.pasos) p)
+       <> ARRAY['1|hito|Hito D1|0', '2|parada|Parada RGR|autobús|0|0', '3|hito|Hito D2|0.009|1001']::TEXT[] THEN
+        RAISE EXCEPTION 'V04 no devuelve la secuencia: %', v_detalle.pasos;
+    END IF;
+    -- Calificación promedio de las evaluaciones y guías adscritos de una ruta fija.
+    SELECT * INTO v_detalle FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Ruta Valorada');
+    IF concat_ws('|', v_detalle.calificacion_promedio, v_detalle.evaluaciones) <> '4.5|2' THEN
+        RAISE EXCEPTION 'V04 no promedia las evaluaciones: %', v_detalle;
+    END IF;
+    SELECT * INTO v_detalle FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Ruta Historial');
+    IF v_detalle.guias <> ARRAY['RTN-RGR']::VARCHAR[] THEN
+        RAISE EXCEPTION 'V04 no muestra los guías adscritos: %', v_detalle.guias;
+    END IF;
+    -- El autor consulta su ruta dinámica privada; una ruta dinámica no tiene guías.
+    SELECT * INTO v_detalle FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Mi Usada');
+    IF v_detalle.tipo_ruta <> 'dinámica' OR cardinality(v_detalle.guias) <> 0 THEN
+        RAISE EXCEPTION 'V04 no muestra la ruta privada a su autor: %', v_detalle;
+    END IF;
+    -- La ruta privada de otro visitante y una ruta inexistente responden igual.
+    BEGIN
+        PERFORM * FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Ruta Ajena');
+        RAISE EXCEPTION 'V04 mostró la ruta privada de otro visitante';
+    EXCEPTION WHEN no_data_found THEN NULL;
+    END;
+    BEGIN
+        PERFORM * FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Ruta Inexistente');
+        RAISE EXCEPTION 'V04 mostró una ruta que no existe';
+    EXCEPTION WHEN no_data_found THEN NULL;
+    END;
+END;
+$$;
+
+-- ------------------------------------------
 -- Caso: privilegios efectivos (contrato de seguridad, sección 5). Cada rutina la
 -- ejecuta solo su rol y comprueba la cuenta con la función de identidad de ese rol.
 DO $$
@@ -479,7 +546,7 @@ BEGIN
                                      'sp_modificar_ruta_fija', 'sp_eliminar_ruta_fija', 'fn_listar_rutas',
                                      'sp_registrar_ruta_dinamica', 'fn_consultar_mis_rutas', 'fn_consultar_mi_ruta',
                                      'sp_modificar_ruta_dinamica', 'sp_eliminar_ruta_dinamica',
-                                     'fn_categorias_explorar', 'fn_territorios_explorar']) LOOP
+                                     'fn_categorias_explorar', 'fn_territorios_explorar', 'fn_detalle_ruta']) LOOP
         v_total := v_total + 1;
         FOREACH v_rol IN ARRAY ARRAY['rol_visitante', 'rol_guia', 'rol_comercio', 'rol_ente',
                                      'rol_funcionario', 'rol_administrador', 'rol_autenticacion'] LOOP
@@ -495,8 +562,8 @@ BEGIN
             RAISE EXCEPTION '% no comprueba la cuenta de su actor', v_rutina;
         END IF;
     END LOOP;
-    IF v_total <> 13 THEN
-        RAISE EXCEPTION 'Se esperaban 13 rutinas y hay %', v_total;
+    IF v_total <> 14 THEN
+        RAISE EXCEPTION 'Se esperaban 14 rutinas y hay %', v_total;
     END IF;
 END
 $$;
@@ -533,7 +600,8 @@ $$;
 -- Ejecutar los casos como la aplicación.
 GRANT EXECUTE ON PROCEDURE pg_temp.test_registrar_ruta_fija(), pg_temp.test_modificar_ruta_fija(),
                            pg_temp.test_eliminar_ruta_fija() TO rol_administrador;
-GRANT EXECUTE ON PROCEDURE pg_temp.test_rutas_dinamicas(), pg_temp.test_listar_rutas() TO rol_visitante;
+GRANT EXECUTE ON PROCEDURE pg_temp.test_rutas_dinamicas(), pg_temp.test_listar_rutas(),
+                           pg_temp.test_detalle_ruta() TO rol_visitante;
 RESET ROLE;
 SET SESSION AUTHORIZATION app_rv;
 SET LOCAL ROLE rol_administrador;
@@ -545,6 +613,7 @@ SET LOCAL ROLE rol_visitante;
 SELECT set_config('app.id_cuenta', :'visit_id', true) \gset
 CALL pg_temp.test_rutas_dinamicas();
 CALL pg_temp.test_listar_rutas();
+CALL pg_temp.test_detalle_ruta();
 
 SET LOCAL ROLE rol_administrador;
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
@@ -572,4 +641,4 @@ $$;
 SET CONSTRAINTS ALL IMMEDIATE;
 RESET SESSION AUTHORIZATION;
 ROLLBACK;
-\echo 'OK: rutas-gestion (rutinas de HU-03, HU-17 y HU-25)'
+\echo 'OK: rutas-gestion (rutinas de HU-03, HU-17, HU-25 y el detalle de V04)'
