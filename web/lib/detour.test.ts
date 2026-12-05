@@ -2,7 +2,7 @@
 // tiene incidencias activas y su vía permite el modo de quien recorre. Además se
 // descarta la vía con cierre total (decisión de implementación de la spec).
 import { describe, expect, it } from "vitest";
-import { detourVerdict } from "./detour";
+import { asSentence, detourVerdict } from "./detour";
 
 const CLEAR = { activeIncident: null, allowsMode: true, roadClosed: false };
 
@@ -36,3 +36,12 @@ function describeDetourVerdict(): void {
 }
 
 describe("detourVerdict", describeDetourVerdict);
+
+// La narrativa la escribe quien reporta; el aviso la cierra con punto si no lo trae.
+function closesNarrative(): void {
+  expect(asSentence("Paso cerrado")).toBe("Paso cerrado.");
+  expect(asSentence("  Alumbrado caído.  ")).toBe("Alumbrado caído.");
+  expect(asSentence("¿Vía cerrada?")).toBe("¿Vía cerrada?");
+  expect(asSentence("¡Cuidado!")).toBe("¡Cuidado!");
+}
+it("cierra la narrativa con punto si no lo trae", closesNarrative);

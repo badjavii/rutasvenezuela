@@ -124,7 +124,10 @@ $$;
 -- es un tramo conectado en cualquiera de los dos sentidos de `conecta`, sin
 -- incidencias activas, cuya vía permite el modo y no tiene cierre total por
 -- mantenimiento (criterio 2 y sección 8). El modo es la preferencia de la ruta
--- dinámica o, en una ruta fija, el que elige quien la recorre.
+-- dinámica o, en una ruta fija, el que elige quien la recorre. Para V06, cada fila
+-- lleva además el modo usado, las incidencias activas y preliminares del tramo
+-- afectado y, si tiene activas, todos sus tramos conectados con lo que descarta a cada
+-- uno: vía cerrada, modo no permitido o una incidencia activa.
 -- ------------------------------------------------------------
 /**
  * @brief Propone desvíos para los tramos de una ruta con incidencias.
@@ -132,7 +135,7 @@ $$;
  * @param[in] p_municipio Municipio de la ruta.
  * @param[in] p_ruta Nombre de la ruta.
  * @param[in] p_modo Modo de transporte en una ruta fija; en una dinámica se usa su preferencia.
- * @return Resultado de tipo TABLE (estado_tramo VARCHAR, municipio_tramo VARCHAR, nombre_via VARCHAR, numero_tramo INTEGER, incidencias_activas INTEGER, incidencias_preliminares INTEGER, aviso VARCHAR, estado_desvio VARCHAR, municipio_desvio VARCHAR, via_desvio VARCHAR, tramo_desvio INTEGER).
+ * @return Resultado de tipo TABLE (estado_tramo VARCHAR, municipio_tramo VARCHAR, nombre_via VARCHAR, numero_tramo INTEGER, incidencias_activas INTEGER, incidencias_preliminares INTEGER, aviso VARCHAR, estado_desvio VARCHAR, municipio_desvio VARCHAR, via_desvio VARCHAR, tramo_desvio INTEGER, modo VARCHAR, incidencias JSONB, conectados JSONB).
  * @throws P0002: la ruta no existe o quien consulta no la puede recorrer.
  * @throws 22023: falta el modo en una ruta fija o el modo no existe.
  * @security Resuelve la identidad mediante fn_visitante_actual o, si la cuenta no es de
@@ -141,7 +144,8 @@ $$;
 CREATE FUNCTION fn_desvios_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR, p_modo VARCHAR DEFAULT NULL)
 RETURNS TABLE (estado_tramo VARCHAR, municipio_tramo VARCHAR, nombre_via VARCHAR, numero_tramo INTEGER,
                incidencias_activas INTEGER, incidencias_preliminares INTEGER, aviso VARCHAR,
-               estado_desvio VARCHAR, municipio_desvio VARCHAR, via_desvio VARCHAR, tramo_desvio INTEGER)
+               estado_desvio VARCHAR, municipio_desvio VARCHAR, via_desvio VARCHAR, tramo_desvio INTEGER,
+               modo VARCHAR, incidencias JSONB, conectados JSONB)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -200,23 +204,51 @@ BEGIN
             JOIN conecta c ON (c.estado_destino, c.municipio_destino, c.via_destino, c.tramo_destino)
                             = (af.te, af.tm, af.tv, af.tn)
             WHERE af.activas > 0
-        ), desvios AS (
-            SELECT v.te, v.tm, v.tv, v.tn, v.de, v.dm, v.dv, v.dn
+        ), candidatos AS (
+            SELECT v.te, v.tm, v.tv, v.tn, v.de, v.dm, v.dv, v.dn,
+                   vi.estado_via = 'cierre total por mantenimiento' AS cerrada,
+                   EXISTS (SELECT 1 FROM via_modo vm
+                           WHERE vm.nombre_estado = v.de AND vm.nombre_municipio = v.dm AND vm.nombre_via = v.dv
+                             AND vm.modo = v_modo) AS permite,
+                   (SELECT jsonb_build_object('numero', i.numero_reporte, 'narrativa', i.narrativa_evento)
+                    FROM afecta_tramo a
+                    JOIN incidencia i ON i.numero_reporte = a.numero_reporte
+                    WHERE (a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo) = (v.de, v.dm, v.dv, v.dn)
+                      AND i.estado_operativo = 'activa'
+                    ORDER BY i.numero_reporte
+                    LIMIT 1) AS incidencia
             FROM vecinos v
             JOIN via vi ON vi.nombre_estado = v.de AND vi.nombre_municipio = v.dm AND vi.nombre_via = v.dv
-            WHERE vi.estado_via <> 'cierre total por mantenimiento'
-              AND EXISTS (SELECT 1 FROM via_modo vm
-                          WHERE vm.nombre_estado = v.de AND vm.nombre_municipio = v.dm AND vm.nombre_via = v.dv
-                            AND vm.modo = v_modo)
-              AND NOT EXISTS (SELECT 1 FROM conteo k
-                              WHERE (k.te, k.tm, k.tv, k.tn) = (v.de, v.dm, v.dv, v.dn) AND k.activas > 0)
+        ), desvios AS (
+            SELECT c.te, c.tm, c.tv, c.tn, c.de, c.dm, c.dv, c.dn
+            FROM candidatos c
+            WHERE NOT c.cerrada AND c.permite AND c.incidencia IS NULL
+        ), detalle AS (
+            SELECT af.te, af.tm, af.tv, af.tn,
+                   (SELECT COALESCE(jsonb_agg(jsonb_build_object('numero', i.numero_reporte,
+                                                                 'severidad', i.nivel_severidad,
+                                                                 'estado', i.estado_operativo,
+                                                                 'narrativa', i.narrativa_evento)
+                                              ORDER BY i.estado_operativo, i.numero_reporte), '[]'::JSONB)
+                    FROM afecta_tramo a
+                    JOIN incidencia i ON i.numero_reporte = a.numero_reporte
+                    WHERE (a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo) = (af.te, af.tm, af.tv, af.tn)
+                      AND i.estado_operativo IN ('activa', 'preliminar')) AS incidencias,
+                   (SELECT COALESCE(jsonb_agg(jsonb_build_object('estado', c.de, 'municipio', c.dm, 'via', c.dv,
+                                                                 'tramo', c.dn, 'via_cerrada', c.cerrada,
+                                                                 'permite_modo', c.permite, 'incidencia', c.incidencia)
+                                              ORDER BY c.dv, c.dn), '[]'::JSONB)
+                    FROM candidatos c
+                    WHERE (c.te, c.tm, c.tv, c.tn) = (af.te, af.tm, af.tv, af.tn)) AS conectados
+            FROM afectados af
         )
         SELECT af.te, af.tm, af.tv, af.tn, af.activas::INTEGER, af.preliminares::INTEGER,
                (CASE WHEN af.activas = 0 THEN 'informativo'
                      WHEN d.dv IS NULL THEN 'sin desvío'
                      ELSE 'desvío' END)::VARCHAR,
-               d.de, d.dm, d.dv, d.dn
+               d.de, d.dm, d.dv, d.dn, v_modo, dt.incidencias, dt.conectados
         FROM afectados af
+        JOIN detalle dt ON (dt.te, dt.tm, dt.tv, dt.tn) = (af.te, af.tm, af.tv, af.tn)
         LEFT JOIN desvios d ON (d.te, d.tm, d.tv, d.tn) = (af.te, af.tm, af.tv, af.tn)
         ORDER BY af.tv, af.tn, d.dv NULLS FIRST, d.dn;
 END;
