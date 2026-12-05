@@ -120,3 +120,44 @@ BEGIN
         ORDER BY ru.re, ru.rm, ru.rn;
 END;
 $$;
+
+-- ------------------------------------------
+-- V21: el reporte dice a nombre de qué institución se consulta y ofrece como filtro los
+-- municipios de su competencia (criterio 5). Misma identidad que fn_reporte_afluencia:
+-- el ente o el ente al que pertenece el funcionario.
+-- ------------------------------------------------------------
+/**
+ * @brief Devuelve la denominación del ente y los municipios de su competencia.
+ * @return Resultado de tipo TABLE (denominacion VARCHAR, nombre_estado VARCHAR, nombre_municipio VARCHAR).
+ * @throws 42501: la cuenta no es del ente ni de un funcionario, según el rol.
+ * @security Resuelve la identidad mediante fn_ente_actual o fn_funcionario_actual, según
+ *           el rol de la sesión.
+ */
+CREATE FUNCTION fn_competencia_afluencia()
+RETURNS TABLE (denominacion VARCHAR, nombre_estado VARCHAR, nombre_municipio VARCHAR)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rutasvzla, pg_temp
+AS $$
+DECLARE
+    v_ente ente_publico.rif_institucional%TYPE;
+BEGIN
+    -- Comprobar la identidad del actor según el rol de la sesión.
+    CASE current_setting('role', true)
+        WHEN 'rol_ente' THEN
+            v_ente := fn_ente_actual();
+        WHEN 'rol_funcionario' THEN
+            SELECT pa.rif_institucional INTO v_ente
+            FROM pertenece_a pa
+            WHERE pa.cedula_funcionario = fn_funcionario_actual();
+        ELSE
+            RAISE EXCEPTION 'Rol no autorizado' USING ERRCODE = 'insufficient_privilege';
+    END CASE;
+    RETURN QUERY
+        SELECT e.denominacion, c.nombre_estado, c.nombre_municipio
+        FROM ente_publico e
+        JOIN competencia c ON c.rif_institucional = e.rif_institucional
+        WHERE e.rif_institucional = v_ente
+        ORDER BY c.nombre_estado, c.nombre_municipio;
+END;
+$$;
