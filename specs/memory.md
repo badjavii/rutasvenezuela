@@ -183,3 +183,7 @@ Sebastián agregó cinco rutinas de visitante en `03_reglas/rutas-recorridos.sql
 ## 05/12/2026: rutinas de guías y contrataciones (HU-28, HU-29 y VA-3)
 
 Sebastián agregó nueve rutinas en `03_reglas/guias-contrataciones.sql`, con sus permisos en `04_seguridad/guias-contrataciones.sql`. Siete son del administrador (CRUD de guías, adscribir y quitar la adscripción) y dos del visitante (los guías de una ruta y contratar). Registrar crea la cuenta del guía con la contraseña en bcrypt. Eliminar borra también la cuenta, y si el guía tiene historial el mensaje dice qué tiene. Las comprobaciones de RR-117 y RR-118 pasaron a funciones que llaman los triggers y las rutinas. Siguen las consultas de HU-04, HU-05, VA-1, VA-2 y RP-3.
+
+## 05/12/2026: servicios y transbordos (HU-04 y HU-05)
+
+Sebastián agregó dos consultas de visitante en `03_reglas/movilidad-servicios-y-transbordos.sql`, con sus permisos en `04_seguridad/movilidad-servicios-y-transbordos.sql`: los comercios de una tipología a 500 m o menos de la ruta, con distancia y tiempo según el modo, y las paradas de la ruta con las incidencias de su tramo y de los conectados. La distancia es haversine con elevación, sin tipos espaciales. La prueba encontró que, con el modo informado, la consulta se saltaba la visibilidad de la ruta; ahora se comprueba siempre. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Siguen VA-1/VA-2 y RP-3.
