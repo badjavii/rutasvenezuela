@@ -11,7 +11,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 - [x] Implementar RR-37 a RR-43, RR-117 y RR-118 (triggers diferidos) en `database/03_reglas/guias-contrataciones.sql` (GREEN, `35b8c57`).
 - [ ] Escribir las rutinas de registrar, consultar, modificar y eliminar guías, adscribir y contratar (con `fn_visitante_actual()`, sección 8), y sus pruebas.
 - [ ] Otorgar privilegios a `rol_visitante`, `rol_administrador` en `database/04_seguridad/guias-contrataciones.sql`.
-- [ ] Cargar datos de prueba en `database/05_datos/guias-contrataciones.sql`.
+- [ ] Cargar datos de prueba en `database/05_datos/guias-contrataciones.sql`. Guías listos (cuatro, con cuenta de contraseña aleatoria, idiomas, especialidades, zonas y adscripciones). RED `4a2452b` (faltaban las vías), GREEN `11bac47`: `build.sql` y `test.sql` en PostgreSQL 17 local, con y sin datos (`-v load_demo_data=false`). Faltan las contrataciones: esperan los visitantes de actores-identidades.
 
 ## T-02. Capa de aplicación
 

@@ -8,7 +8,7 @@
 import "server-only";
 import type { Session } from "../db/session";
 import type { RouteKey } from "@/lib/route-links";
-import { readObject } from "./routine-result";
+import { readObject, readObjects } from "./routine-result";
 import type { RoutineObject } from "./routine-result";
 
 /**
@@ -34,4 +34,9 @@ export async function conservationReport(session: Session,state: string | null,m
  */
 export async function routeSafety(session: Session,route: RouteKey): Promise<RoutineObject> {
   return readObject(session,"SELECT rutasvzla.fn_seguridad_ruta($1, $2, $3) AS result",[route.state,route.municipality,route.name]);
+}
+
+/** @brief Recupera los filtros de competencia del ente autenticado. */
+export async function conservationScope(session:Session):Promise<RoutineObject[]> {
+  return readObjects(session,"SELECT rutasvzla.fn_consultar_territorio_conservacion() AS result",[]);
 }

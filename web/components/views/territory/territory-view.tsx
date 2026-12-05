@@ -21,6 +21,7 @@ import type { ParentOption } from "./territory-form";
 
 export interface TerritoryViewRow { parts: string[]; blocked: string; }
 export interface TerritoryViewProps {
+  live?: boolean;
   rootPath: string;
   basePath: string;
   parent: string[];
@@ -72,6 +73,7 @@ export function TerritoryView(props: TerritoryViewProps) {
       nameCell = <Link className="font-medium text-accent hover:underline" href={territoryPath(props.rootPath, row.parts)}>{name} <Icon name="chevron-right" size={14} /></Link>;
     }
     let dependency = <span className="text-muted">Sin dependencias en la muestra</span>;
+    if (props.live) dependency = <span className="text-muted">El gestor valida al eliminar</span>;
     if (row.blocked !== "") dependency = <span className="text-muted">{row.blocked}</span>;
     return { id: key, cells: {
       name: nameCell,
@@ -103,7 +105,7 @@ export function TerritoryView(props: TerritoryViewProps) {
       <Link href={props.rootPath} className="text-accent hover:underline">Estados</Link>
       {props.parent.map(breadcrumb)}
     </div>
-    <div className="mt-4"><Callout tone="info">Muestra de desarrollo: datos y respuestas simulados, sin conexión al gestor.</Callout></div>
+    {!props.live && <div className="mt-4"><Callout tone="info">Muestra de desarrollo: datos y respuestas simulados, sin conexión al gestor.</Callout></div>}
     <DataTable basePath={props.basePath} params={props.params} columns={COLUMNS} rows={props.rows.map(toRow)} total={props.total} itemLabel={plural} searchPlaceholder={"Buscar " + singular} emptyTitle={"No hay " + plural} emptyText="Prueba otra búsqueda o registra una división." />
     {panel}
   </>;

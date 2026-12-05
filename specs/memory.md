@@ -152,6 +152,26 @@ Javier aprueba guía transversal inspirada en Doxygen/JSDoc, incorporada a SDD, 
 
 #54 fusionado a develop (83a5f67), cuatro verificaciones verdes; V05 revisada localmente por Javier, sin ratificar aún referencia vertical ni seguimiento espacial. #55 implementa consulta protegida de objetivos de evaluación, repositorio, adaptador, servicio y muestra de la pestaña Evaluar de V06. SQL y Web GREEN en b0247d4; RED Web válido, primer RED SQL fue error de sintaxis de prueba. Se mantienen pendientes la autenticación real, RLS selectivo, recarga tras publicación, datos de demostración persistentes y aceptación visual/funcional. No se considera terminada la integración de tres capas.
 
-## 04/12/2026: rutinas de rutas (HU-03, HU-17 y HU-25)
+## 04/12/2026: datos iniciales y conexión de capas propias
+
+#55 fusionado a develop (ff6b016), cuatro verificaciones verdes. #56 completa 5 entes/8 competencias, 5 incidencias y 5 evaluaciones con fixtures de apoyo DEMO-J (visitante, funcionario, ruta y tres recorridos). SQL RED 47469788008 y GREEN 47469880435; cuatro verificaciones verdes; PR en revisión. Contraseñas aleatorias hasheadas no conocidas. #57 desarrolla Server Actions y rutas reales V03/V04/V05/V06/V09/V12/V13/V14/V15/V18/V19, consulta de objetivos de incidencia, detalle competente y alcance RP-1. RED SQL 47470632924 por ausencia de rutina, GREEN 47470691819. La versión de páginas y acciones 101cba5 aprobó SQL 47471135809, Web 47471135771 y Docs 47471135847; últimas pruebas adicionales pendientes de verificación. getVerifiedSession falla cerrado hasta integrar el proveedor de login de Valeria/Sebastián. No se acredita operación autenticada desde navegador, RLS, revocación, pools separados ni paginación SQL. El detalle de ruta padre de Sebastián sigue pendiente. V05 conserva sus límites de referencia vertical y visor. #43 sigue sin integrar; decisiones de sesión comunicadas al equipo no sustituyen el proveedor. No desplegar en Supabase ni inventar sesión.
+
+## 04/12/2026: datos de demostración de movilidad, rutas fijas y guías
+
+Sebastián cargó en `05_datos` vías, tramos, conexiones, paradas, cuatro rutas fijas y cuatro guías sobre el territorio y los hitos de Javier (#41). Los nombres son genéricos y los datos simulados. La prueba `tests/datos-movilidad-rutas.sql` exige la cobertura que pide la defensa (tipos, modos, estados, niveles, equipamiento, dificultades, guías por ruta). Las cuentas de los guías tienen contraseña aleatoria, sin credenciales publicadas. Pendiente: rutas dinámicas, recorridos y contrataciones, que necesitan los visitantes de actores-identidades (Valeria). `tests/rutas-gestion.sql` inserta sus catálogos con `ON CONFLICT DO NOTHING` porque ahora pueden venir de los datos.
+
+## 05/12/2026: integración de datos y acciones
+
+#56 y #57 fusionados con cuatro verificaciones verdes en cada PR. Para integrar #58 se conserva el orden de ambas cargas y se reutiliza la ruta histórica de Caracas de Sebastián en los tres recorridos de apoyo de Javier; se elimina la ruta auxiliar redundante y se conserva la cobertura de cinco evaluaciones, con pasos por todos los hitos para los recorridos completados. Pendiente CI del árbol combinado. No cambia el modelo ni las rutinas de movilidad.
+
+## 02/12/2026: decisiones de login y sesión
+
+Javier acuerda rol derivado por el gestor sin selección de privilegios, sesión de 30 minutos y logout limitado al dispositivo/sesión actual. Se conserva CUENTA sin nombre de usuario adicional; desambiguación de identificadores naturales y formato de clave de guía pendientes. Revocación real por sesión necesita estado verificable por el servidor. Ver security.md y UI-V01-03. PR #40 integrado, funciones de cuenta y administrador disponibles; las otras cinco y fn_iniciar_sesion pendientes.
+
+## 05/12/2026: actualización del estado de autenticación
+
+Las cinco funciones de identidad restantes ya se integraron en #46. El #57 incluye getVerifiedSession() que deniega todas las solicitudes mientras no se conecte el proveedor real. #43 registra los acuerdos sin crear sesión ni modificar relaciones. La resolución de identificadores y almacenamiento de revocación siguen pendientes. Esta rama incorpora el árbol combinado del #58 para preservar su integración de datos; no fusionar #43 antes de #58.
+
+## 05/12/2026: rutinas de rutas (HU-03, HU-17 y HU-25)
 
 Sebastián agregó once rutinas en `03_reglas/rutas-gestion.sql`, con sus permisos en `04_seguridad/rutas-gestion.sql`. Cinco son del administrador (rutas fijas) y seis del visitante: sus rutas dinámicas y el catálogo de HU-03. Hay cuatro auxiliares internas sin `EXECUTE`. La secuencia llega como arreglo JSON y se verifica en la misma llamada, además de al confirmar. Las decisiones nuevas están en la sección 8 de la spec, pendientes de aprobación en el PR. Siguen rutas-recorridos (HU-21) y guias-contrataciones.
