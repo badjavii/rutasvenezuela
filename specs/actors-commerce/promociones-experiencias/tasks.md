@@ -24,3 +24,7 @@ El estado de implementación se registra solo aquí. No existen pruebas ejecutad
 
 - [ ] Ejecutar los casos de aceptación de HU-32, HU-18.1, HU-18.2, HU-18.3, HU-18.4.
 - [ ] Ejecutar la regresión y actualizar `specs/memory.md` tras verificar.
+
+### Entrega parcial del #34 · Estructura e integridad
+
+Las seis relaciones de experiencias y sus claves foráneas están implementadas. Las pruebas cubren el promotor, el guía y la ruta obligatorios, los destinos incluidos, la visibilidad de la ruta y los límites de fechas, precios, descuentos y cupo. Se ejecutaron la construcción y la suite SQL de PostgreSQL sobre `develop` (846a967). Las rutinas de consulta y gestión y sus pantallas se integrarán por separado.

@@ -23,6 +23,11 @@ export function StartTripButton({ action, route }: { action: FormAction; route: 
         <Icon name="walk" size={16} />
         Iniciar recorrido
       </button>
+      {state.status === "ok" && (
+        <p role="status" className="max-w-sm rounded-[10px] border border-line bg-surface px-3 py-2 text-[13px] text-ink">
+          {state.message}
+        </p>
+      )}
       {state.status === "error" && (
         <p role="alert" className="max-w-sm rounded-[10px] border border-crit-line bg-crit-soft px-3 py-2 text-[13px] text-crit">
           {state.message}
