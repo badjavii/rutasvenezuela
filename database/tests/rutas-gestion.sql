@@ -244,8 +244,9 @@ BEGIN
     PERFORM pg_temp.crear_hitos('Test RS', 'Municipio A', 'Parroquia A',
                                 'Hito 1', 'Hito 2', 'Hito 3', 'Hito 4', 'Hito 5', 'Hito 9');
     PERFORM pg_temp.crear_hitos('Test RS', 'Municipio B', 'Parroquia B', 'Hito 2');
-    INSERT INTO ubicacion_geografica VALUES (10.5, -66.9, 900), (10.6, -66.8, 900);
-    INSERT INTO horario VALUES ('lunes', '06:00', '22:00');
+    -- Catálogos compartidos: pueden venir ya de los datos de demostración (05_datos).
+    INSERT INTO ubicacion_geografica VALUES (10.5, -66.9, 900), (10.6, -66.8, 900) ON CONFLICT DO NOTHING;
+    INSERT INTO horario VALUES ('lunes', '06:00', '22:00') ON CONFLICT DO NOTHING;
     INSERT INTO via VALUES ('Test RS', 'Municipio A', 'Calle R', 'calle', 'asfalto', 'habilitada');
     INSERT INTO via_modo VALUES ('Test RS', 'Municipio A', 'Calle R', 'a pie');
     INSERT INTO tramo VALUES ('Test RS', 'Municipio A', 'Calle R', 1, false, false);
