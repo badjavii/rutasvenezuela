@@ -66,7 +66,8 @@ $$;
 
 -- ------------------------------------------
 -- VA-1: la secuencia de hitos de la ruta (`conforma`, sin las paradas) con, por cada
--- hito, el porcentaje de los recorridos de la ruta que tienen su paso en `transita`
+-- hito, el porcentaje de los recorridos terminados de la ruta (completados y
+-- abandonados; los que siguen en curso no cuentan) que tienen su paso en `transita`
 -- (criterio 1), cuántos recorridos abandonados tienen ese hito como último paso y si es
 -- el hito de más abandonos (criterio 2), y el tiempo promedio desde el hito anterior
 -- entre los recorridos que pasaron por los dos (criterio 3). El rango de fechas se
@@ -110,6 +111,7 @@ BEGIN
             FROM recorrido r
             JOIN sobre s ON s.id_recorrido = r.id_recorrido
             WHERE s.nombre_estado = p_estado AND s.nombre_municipio = p_municipio AND s.nombre_ruta = p_ruta
+              AND r.estado_recorrido IS NOT NULL
               AND (p_desde IS NULL OR r.fecha_hora_inicio::DATE >= p_desde)
               AND (p_hasta IS NULL OR r.fecha_hora_inicio::DATE <= p_hasta)
         ), total AS (
