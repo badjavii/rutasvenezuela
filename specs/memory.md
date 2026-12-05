@@ -195,3 +195,7 @@ Sebastián agregó dos consultas en `03_reglas/rutas-tiempos-y-desvios.sql`, con
 ## 05/12/2026: afluencia por ruta (RP-3)
 
 Sebastián agregó `fn_reporte_afluencia` en `03_reglas/reportes-afluencia.sql`, con sus permisos en `04_seguridad/reportes-afluencia.sql`, para el ente y su funcionario. Por cada ruta de la competencia que no sea privada da recorridos iniciados, completados y abandonados, porcentaje de finalización, promedios de calificación y seguridad, y el hito más visitado, con rango de fechas y filtros. Las decisiones nuevas están en la sección 8 de la spec, aprobadas por Sebastián el 05/12/2026. Con esto quedan las rutinas de base de datos de las historias de Sebastián.
+
+## 05/12/2026: visibilidad de rutas en una sola función
+
+#64 a #69 fusionados con las decisiones de la sección 8 aprobadas por Sebastián. Las consultas de HU-04, HU-05, VA-1 y VA-2 repetían la regla de qué rutas puede ver el visitante o el guía; ahora usan una sola función interna, `fn_ruta_visible`, en `03_reglas/rutas-gestion.sql`. Sin cambios de comportamiento: las pruebas existentes siguen en verde.

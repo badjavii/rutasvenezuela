@@ -6,7 +6,7 @@ El estado de implementación se registra solo aquí. Las dos consultas de la cap
 
 - [x] Identificar las tablas de otras capacidades que se leen (sección 8 de la spec).
 - [x] Escribir las pruebas SQL de los criterios y confirmar RED (`0c333b2`): distancia desde el inicio y desde la posición, elevación, modos, lista vacía, incidencias por tramo y en los dos sentidos de `conecta`, cierre total y ruta privada ajena.
-- [x] Implementar en `database/03_reglas/movilidad-servicios-y-transbordos.sql` hasta GREEN y refactorizar (`45dd506`): `fn_servicios_en_ruta` y `fn_paradas_transbordo`, con las internas `fn_distancia_m`, `fn_puntos_ruta` y `fn_ruta_consultable`.
+- [x] Implementar en `database/03_reglas/movilidad-servicios-y-transbordos.sql` hasta GREEN y refactorizar (`45dd506`): `fn_servicios_en_ruta` y `fn_paradas_transbordo`, con las internas `fn_distancia_m` y `fn_puntos_ruta`. La visibilidad de la ruta la comprueba `fn_ruta_visible`, de rutas-gestion (RED `ae3c9da`, GREEN `b37a9b8`).
 - [x] Otorgar privilegios a `rol_visitante` en `database/04_seguridad/movilidad-servicios-y-transbordos.sql` (`45dd506`). La prueba exige que solo el visitante ejecute las dos consultas.
 - [ ] Cargar datos de prueba en `database/05_datos/movilidad-servicios-y-transbordos.sql`. La capacidad no tiene tablas: la demostración usa las rutas, paradas e incidencias ya cargadas y los comercios de actores-comercios (Valeria).
 
