@@ -17,7 +17,7 @@ BEGIN
     FOR v_viaje IN
         SELECT r.* FROM recorrido r JOIN realiza a USING(id_recorrido)
         JOIN sobre s USING(id_recorrido)
-        WHERE a.cedula_pasaporte='DEMO-J-V' AND s.nombre_ruta='DEMO-J Ruta patrimonial'
+        WHERE a.cedula_pasaporte='DEMO-J-V' AND s.nombre_ruta='Ruta histórica de Caracas'
         ORDER BY r.fecha_hora_inicio
     LOOP
         -- Una evaluación del hito efectivamente transitado.
@@ -33,7 +33,7 @@ BEGIN
             v_codigo := 'DEMO-J-'||v_indice;
             INSERT INTO evaluacion_experiencia VALUES(v_codigo,5,4,'Opinión ficticia de la ruta',v_viaje.fecha_hora_fin::date,true);
             INSERT INTO respaldada_por VALUES(v_codigo,v_viaje.id_recorrido);
-            INSERT INTO evalua_ruta VALUES(v_codigo,'Distrito Capital','Libertador','DEMO-J Ruta patrimonial');
+            INSERT INTO evalua_ruta VALUES(v_codigo,'Distrito Capital','Libertador','Ruta histórica de Caracas');
         END IF;
     END LOOP;
 END;
