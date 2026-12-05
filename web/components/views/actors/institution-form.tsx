@@ -23,7 +23,7 @@ export interface InstitutionViewRow {
   municipalities: string[][];
   blocked: string;
 }
-interface Props { action: FormAction; institution: InstitutionViewRow | null; options: PickerOption[]; }
+interface Props { live?: boolean; action: FormAction; institution: InstitutionViewRow | null; options: PickerOption[]; }
 const INPUT = "h-9 w-full rounded-[9px] border border-line bg-surface px-2.5 text-[13.5px] outline-none focus:border-accent";
 const LABEL = "grid gap-1.5 text-[13px] font-medium text-ink-2";
 const FIELDS = [
@@ -36,7 +36,7 @@ const FIELDS = [
 /**
  * Renderiza identificación, competencias y credenciales de la institución.
  */
-export function InstitutionForm({ action, institution, options }: Props) {
+export function InstitutionForm({ action, institution, options, live }: Props) {
   const [state, formAction, pending] = useActionState(action, INITIAL_FORM_STATE);
   let original: Record<string, string> = {};
   let chosen: string[] = [];
@@ -80,7 +80,7 @@ export function InstitutionForm({ action, institution, options }: Props) {
       <h4 className="text-[11px] font-semibold uppercase tracking-wider text-faint">Acceso</h4>
       <label className={LABEL}>Contraseña
         <input name="contrasena" type="password" autoComplete="new-password" required={institution === null} className={INPUT} />
-        <span className="text-xs font-normal text-muted">En edición, dejar vacía conserva la contraseña. No introducir credenciales reales en la muestra.</span>
+        <span className="text-xs font-normal text-muted">En edición, dejar vacía conserva la contraseña. {!live && "No introducir credenciales reales en la muestra."}</span>
         <FieldError id="contrasena-error" message={fieldError(state, "contrasena")} />
       </label>
       <FormResult state={state} />
