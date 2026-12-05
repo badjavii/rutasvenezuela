@@ -56,6 +56,13 @@ BEGIN
        OR v_via.tramos <> 3 THEN
         RAISE EXCEPTION 'La vía registrada no se consulta con sus datos: %', v_via;
     END IF;
+    -- V16 lista todas las vías con su municipio, su estado y sus paradas: sin estado ni
+    -- municipio, la consulta no filtra.
+    IF v_via.nombre_estado <> 'Test RT' OR v_via.nombre_municipio <> 'Municipio A' OR v_via.paradas <> 0
+       OR NOT EXISTS (SELECT 1 FROM fn_consultar_vias(NULL, NULL)
+                      WHERE nombre_estado = 'Test RT' AND nombre_municipio = 'Municipio A' AND nombre_via = 'Avenida Uno') THEN
+        RAISE EXCEPTION 'V16 no lista las vías de todos los municipios: %', v_via;
+    END IF;
     IF (SELECT array_agg(numero_tramo ORDER BY numero_tramo) FROM fn_consultar_tramos('Test RT', 'Municipio A', 'Avenida Uno')) <> ARRAY[1, 2, 3]
        OR NOT (SELECT tiene_escalinata FROM fn_consultar_tramos('Test RT', 'Municipio A', 'Avenida Uno') WHERE numero_tramo = 2)
        OR NOT (SELECT tiene_desnivel FROM fn_consultar_tramos('Test RT', 'Municipio A', 'Avenida Uno') WHERE numero_tramo = 3) THEN
