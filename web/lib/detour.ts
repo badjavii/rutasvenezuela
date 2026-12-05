@@ -21,6 +21,16 @@ function goingBy(mode: string): string {
   return "ir en " + mode;
 }
 
+// La narrativa la escribe quien reporta la incidencia; dentro del aviso va como una
+// oración, así que se cierra con punto si no trae uno.
+export function asSentence(narrative: string): string {
+  const trimmed = narrative.trim();
+  if (/[.!?]$/.test(trimmed)) {
+    return trimmed;
+  }
+  return trimmed + ".";
+}
+
 export function detourVerdict(candidate: DetourCandidate, mode: string): DetourVerdict {
   if (candidate.roadClosed) {
     return { usable: false, reason: "Descartado: la vía tiene cierre total por mantenimiento" };

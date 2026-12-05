@@ -72,6 +72,13 @@ BEGIN
        OR v_rec.fecha_hora_fin IS NOT NULL OR v_rec.estado_recorrido IS NOT NULL THEN
         RAISE EXCEPTION 'El recorrido no empezó en curso con su ruta: %', v_rec;
     END IF;
+    -- V06 muestra además el tipo de la ruta, cuántos hitos tiene y, mientras sigue en
+    -- curso, el tiempo transcurrido según el reloj del gestor.
+    IF v_rec.tipo_ruta <> 'fija'
+       OR v_rec.total_hitos <> 3
+       OR v_rec.segundos_transcurridos IS NULL OR v_rec.segundos_transcurridos < 0 THEN
+        RAISE EXCEPTION 'El recorrido no trae tipo, hitos ni tiempo transcurrido: %', v_rec;
+    END IF;
 
     -- Criterio 3: los hitos por los que pasa, con su fecha y hora.
     CALL sp_registrar_paso(v_id, 'Test RRC', 'Municipio A', 'Parroquia A', 'Hito 1');
