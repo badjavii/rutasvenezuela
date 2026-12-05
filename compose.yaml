@@ -10,6 +10,8 @@ services:
       POSTGRES_PASSWORD: ${RV_DB_PASSWORD:?Run python3 scripts/defense.py init}
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
       RV_APP_PASSWORD: ${RV_APP_PASSWORD:?Run python3 scripts/defense.py init}
+      RV_AUTH_PASSWORD: ${RV_AUTH_PASSWORD:?Run python3 scripts/defense.py init}
+      RV_ADMIN_PASSWORD: ${RV_ADMIN_PASSWORD:?Run python3 scripts/defense.py init}
     command: ["postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=rutasvenezuela", "-c", "cron.use_background_workers=on", "-c", "password_encryption=scram-sha-256"]
     ports:
       - "127.0.0.1:${RV_DB_PORT:-55432}:5432"
@@ -29,6 +31,8 @@ services:
       dockerfile: Dockerfile
     environment:
       DATABASE_URL: postgresql://app_rv:${RV_APP_PASSWORD}@db:5432/rutasvenezuela
+      RV_AUTH_DATABASE_URL: postgresql://app_rv_auth:${RV_AUTH_PASSWORD}@db:5432/rutasvenezuela
+      RV_ADMIN_DATABASE_URL: postgresql://app_rv_admin:${RV_ADMIN_PASSWORD}@db:5432/rutasvenezuela
       RV_SESSION_SECRET: ${RV_SESSION_SECRET:?Run python3 scripts/defense.py init}
     ports:
       - "127.0.0.1:${RV_WEB_PORT:-3000}:3000"

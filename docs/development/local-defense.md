@@ -20,6 +20,6 @@ La reconstrucción explícita borra el esquema de datos y se solicita con:
 python3 scripts/defense.py rebuild --confirm
 ```
 
-down conserva el volumen. No utilizar rebuild con datos que deban preservarse. El script de RR-91 se instala tras el build, no en él; las pruebas SQL no requieren scheduler. El stack usa el contrato vigente app_rv; adaptar pools/secretos al integrar el diseño de seguridad objetivo. Los datos persistentes se añadirán como fase 05 cuando estén validados. La conexión de la UI con rutinas y login aún está pendiente; no equivale a una demo funcional completa.
+down conserva el volumen. No utilizar rebuild con datos que deban preservarse. El script de RR-91 se instala tras el build, no en él; las pruebas SQL no requieren scheduler. El stack utiliza tres cuentas y secretos independientes (app_rv, app_rv_auth, app_rv_admin). init conserva los secretos existentes y añade los nuevos. Un esquema antiguo requiere actualización explícita; no se reconstruye automáticamente. start web rechaza una base sin los nuevos roles. En una base desechable puede usarse rebuild --confirm; no usar con datos que deban conservarse. Los datos persistentes se añadirán como fase 05 cuando estén validados. La conexión de la UI con rutinas y login aún está pendiente; no equivale a una demo funcional completa.
 
 Referencia: [Docker Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/).

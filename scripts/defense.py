@@ -22,10 +22,20 @@ def run(*args, capture=False):
 def create_env():
     """Crear secretos de demostración una sola vez, sin imprimirlos."""
     if ENV.exists():
+        # Conservar los secretos anteriores; añadir solo los nuevos.
+        existing = {line.split("=", 1)[0] for line in ENV.read_text(encoding="utf-8").splitlines() if "=" in line}
+        missing = [key for key in ("RV_AUTH_PASSWORD", "RV_ADMIN_PASSWORD") if key not in existing]
+        if missing:
+            os.chmod(ENV, 0o600)
+            with ENV.open("a", encoding="utf-8") as stream:
+                for key in missing:
+                    stream.write(f"\n{key}={secrets.token_urlsafe(32)}\n")
         return
     values = {
         "RV_DB_PASSWORD": secrets.token_urlsafe(32),
         "RV_APP_PASSWORD": secrets.token_urlsafe(32),
+        "RV_AUTH_PASSWORD": secrets.token_urlsafe(32),
+        "RV_ADMIN_PASSWORD": secrets.token_urlsafe(32),
         "RV_SESSION_SECRET": secrets.token_urlsafe(48),
         "RV_DB_PORT": "55432",
         "RV_WEB_PORT": "3000",
@@ -53,6 +63,10 @@ def schema_exists():
     return psql("-Atc", "SELECT to_regnamespace('rutasvzla') IS NOT NULL;", capture=True) == "t"
 
 
+def isolated_roles_exist():
+    return psql("-Atc", "SELECT count(*)=2 FROM pg_roles WHERE rolname IN ('app_rv_auth','app_rv_admin');", capture=True) == "t"
+
+
 def build_db():
     psql("-f", "/workspace/database/build.sql")
     configure()
@@ -65,6 +79,10 @@ def init():
         build_db()
     else:
         print("Esquema existente: se conserva. Use rebuild --confirm para reconstruir.")
+        if isolated_roles_exist():
+            configure()
+        else:
+            print("La base anterior requiere actualización de roles; reconstruya solo si puede borrar los datos.")
     print("Base local disponible. Use start web para iniciar Next.js.")
 
 
@@ -94,6 +112,8 @@ def main():
             start_db()
             if not schema_exists():
                 parser.error("Falta el esquema; ejecute init.")
+            if not isolated_roles_exist():
+                parser.error("Faltan roles técnicos. Actualice el esquema antes de iniciar web; no se borraron datos.")
             run("--profile", "web", "up", "-d", "--wait", "--build", "web")
     elif args.command == "stop":
         if args.target == "db":
