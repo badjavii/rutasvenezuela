@@ -5,6 +5,7 @@
  * @note Incluye pruebas de contrato e integración, además de comprobaciones de rutinas.
  */
 -- ============================================================
+\ir tests/visitantes-administracion.sql
 
 -- Corre todas las pruebas SQL. Se ejecuta después de build.sql:
 --   psql "$DATABASE_URL" -f database/test.sql
