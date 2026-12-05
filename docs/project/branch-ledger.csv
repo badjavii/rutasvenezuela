@@ -49,4 +49,4 @@ javier(feat/application)-administrative-repositories,Javier Otero,feat,applicati
 javier(feat/database)-territory-heritage-seeds,Javier Otero,feat,database,Datos iniciales de territorio y patrimonio,develop,develop,2026-12-04,https://github.com/badjavii/rutasvenezuela/pull/41,merged,2026-12-04
 javier(feat/integration)-nearby-3d-resources,Javier Otero,feat,integration,Consulta HU-02 y muestra V05,develop,develop,2026-12-04,https://github.com/badjavii/rutasvenezuela/pull/54,merged,2026-12-04
 javier(feat/integration)-publish-trip-reviews,Javier Otero,feat,integration,Consulta de objetivos y muestra de publicación HU-22 V06,develop,develop,2026-12-04,https://github.com/badjavii/rutasvenezuela/pull/55,in_review,2026-12-04
-sebastian(feat/database)-mobility-route-demo-data,Sebastián Armas,feat,database,"Datos de prueba de vías, tramos, paradas, rutas fijas y guías",develop,develop,2026-12-04,,in_progress,2026-12-04
+sebastian(feat/database)-mobility-route-demo-data,Sebastián Armas,feat,database,"Datos de prueba de vías, tramos, paradas, rutas fijas y guías",develop,develop,2026-12-04,,ready_for_pr,2026-12-04
