@@ -452,6 +452,34 @@ BEGIN
 END
 $$;
 
+-- La regla de qué rutas puede consultar o recorrer cada actor vive en una sola función
+-- interna, fn_ruta_visible, que usan HU-04, HU-05, VA-1 y VA-2. Ningún rol la ejecuta.
+DO $$
+DECLARE
+    v_rol TEXT;
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'rutasvzla'::regnamespace
+               AND p.proname IN ('fn_ruta_consultable', 'fn_ruta_recorrible')) THEN
+        RAISE EXCEPTION 'Sigue duplicada la regla de visibilidad de rutas';
+    END IF;
+    IF to_regprocedure('rutasvzla.fn_ruta_visible(varchar, varchar, varchar, varchar, varchar, varchar)') IS NULL THEN
+        RAISE EXCEPTION 'Falta fn_ruta_visible';
+    END IF;
+    FOREACH v_rol IN ARRAY ARRAY['rol_visitante', 'rol_guia', 'rol_comercio', 'rol_ente',
+                                 'rol_funcionario', 'rol_administrador', 'rol_autenticacion'] LOOP
+        IF has_function_privilege(v_rol, 'rutasvzla.fn_ruta_visible(varchar, varchar, varchar, varchar, varchar, varchar)',
+                                  'EXECUTE') THEN
+            RAISE EXCEPTION '% puede ejecutar fn_ruta_visible', v_rol;
+        END IF;
+    END LOOP;
+    IF (SELECT count(*) FROM pg_proc p WHERE p.pronamespace = 'rutasvzla'::regnamespace
+          AND p.proname IN ('fn_servicios_en_ruta', 'fn_paradas_transbordo', 'fn_tiempos_ruta', 'fn_desvios_ruta')
+          AND p.prosrc LIKE '%fn_ruta_visible(%') <> 4 THEN
+        RAISE EXCEPTION 'Alguna consulta no usa fn_ruta_visible';
+    END IF;
+END
+$$;
+
 -- ------------------------------------------
 -- Ejecutar los casos como la aplicación.
 GRANT EXECUTE ON PROCEDURE pg_temp.test_registrar_ruta_fija(), pg_temp.test_modificar_ruta_fija(),

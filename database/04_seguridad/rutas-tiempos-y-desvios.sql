@@ -14,7 +14,7 @@
 -- Spec: specs/mobility-routes/rutas-tiempos-y-desvios/spec.md (sección 5: actúan
 -- rol_visitante y rol_guia). VA-1 es del visitante; VA-2, del visitante o del guía.
 -- Dentro de cada consulta, fn_visitante_actual() o fn_guia_actual() comprueban la
--- cuenta. fn_ruta_recorrible es interna: no recibe EXECUTE.
+-- cuenta. fn_ruta_visible (rutas-gestion) es interna: no recibe EXECUTE.
 
 SET search_path TO rutasvzla, public, extensions;
 
