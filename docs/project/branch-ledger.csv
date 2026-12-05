@@ -53,4 +53,4 @@ javier(feat/database)-operational-demo-data,Javier Otero,feat,database,Datos de 
 javier(feat/application)-protected-server-actions,Javier Otero,feat,application,Acciones protegidas y rutas funcionales propias,develop,develop,2026-12-04,https://github.com/badjavii/rutasvenezuela/pull/57,merged,2026-12-05
 sebastian(feat/database)-mobility-route-demo-data,Sebastián Armas,feat,database,"Datos de prueba de vías, tramos, paradas, rutas fijas y guías",develop,develop,2026-12-04,https://github.com/badjavii/rutasvenezuela/pull/58,in_review,2026-12-05
 javier(docs/spec)-login-session-agreements,Javier Otero,docs,spec,Acuerdos de login y sesión,develop,develop,2026-12-02,https://github.com/badjavii/rutasvenezuela/pull/43,in_review,2026-12-05
-sebastian(feat/database)-guide-contract-routines,Sebastián Armas,feat,database,"Rutinas de HU-28, HU-29 y VA-3 con sus privilegios",develop,develop,2026-12-05,,ready_for_pr,2026-12-05
+sebastian(feat/database)-guide-contract-routines,Sebastián Armas,feat,database,"Rutinas de HU-28, HU-29 y VA-3 con sus privilegios",develop,develop,2026-12-05,https://github.com/badjavii/rutasvenezuela/pull/66,in_review,2026-12-05
