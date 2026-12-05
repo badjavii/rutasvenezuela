@@ -10,7 +10,8 @@ import type { Session } from "../db/session";
 import type { HitoKey } from "./events";
 import type { RouteKey } from "@/lib/route-links";
 import { landmarkValues } from "./heritage";
-import { procedureOutput, stringOutput } from "./routine-result";
+import { procedureOutput, stringOutput, readObjects } from "./routine-result";
+import type { RoutineObject } from "./routine-result";
 
 export interface ReviewDraft { experience: number; safety: number; opinion: string; }
 
@@ -38,4 +39,15 @@ export async function publishRouteReview(session: Session,tripId: number,route: 
 export async function publishLandmarkReview(session: Session,tripId: number,key: HitoKey,draft: ReviewDraft): Promise<string> {
   const result = await procedureOutput(session,"CALL rutasvzla.sp_publicar_evaluacion_hito($1, $2, $3, $4, $5, $6, $7, $8, NULL)",[tripId,...landmarkValues(key),draft.experience,draft.safety,draft.opinion],"p_codigo");
   return stringOutput(result);
+}
+
+/**
+ * Recupera los objetivos de evaluación de los recorridos propios.
+ * @param session - Sesión autenticada del visitante.
+ * @returns Recorridos y objetivos con elegibilidad y código previo.
+ * @see fn_consultar_objetivos_evaluacion
+ * @security El gestor filtra por identidad; no recibe un identificador de visitante.
+ */
+export async function listReviewTargets(session: Session): Promise<RoutineObject[]> {
+  return readObjects(session,"SELECT rutasvzla.fn_consultar_objetivos_evaluacion() AS result",[]);
 }

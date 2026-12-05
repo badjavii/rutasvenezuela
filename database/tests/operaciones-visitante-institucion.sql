@@ -45,8 +45,23 @@ INSERT INTO realiza VALUES (:trip_id,'TEST-OP-V');
 INSERT INTO sobre VALUES (:trip_id,'TEST OPERACIONES','A','R1');
 INSERT INTO transita VALUES (:trip_id,'TEST OPERACIONES','A','P','H1','2026-11-28 08:15'),(:trip_id,'TEST OPERACIONES','A','P','H2','2026-11-28 08:30');
 UPDATE recorrido SET fecha_hora_fin='2026-11-28 09:00',estado_recorrido='completado' WHERE id_recorrido=:trip_id;
+-- Preparar recorridos abandonado, activo y ajeno para la consulta de HU-22.
+INSERT INTO recorrido(fecha_hora_inicio) VALUES ('2026-11-29 08:00') RETURNING id_recorrido AS abandoned_id \gset
+INSERT INTO realiza VALUES (:abandoned_id,'TEST-OP-V');
+INSERT INTO sobre VALUES (:abandoned_id,'TEST OPERACIONES','A','R1');
+INSERT INTO transita VALUES (:abandoned_id,'TEST OPERACIONES','A','P','H1','2026-11-29 08:15');
+UPDATE recorrido SET fecha_hora_fin='2026-11-29 09:00',estado_recorrido='abandonado' WHERE id_recorrido=:abandoned_id;
+INSERT INTO recorrido(fecha_hora_inicio) VALUES ('2026-11-30 08:00') RETURNING id_recorrido AS active_id \gset
+INSERT INTO realiza VALUES (:active_id,'TEST-OP-V');
+INSERT INTO sobre VALUES (:active_id,'TEST OPERACIONES','A','R1');
+INSERT INTO recorrido(fecha_hora_inicio) VALUES ('2026-11-30 08:00') RETURNING id_recorrido AS foreign_id \gset
+INSERT INTO realiza VALUES (:foreign_id,'TEST-OP-OTHER');
+INSERT INTO sobre VALUES (:foreign_id,'TEST OPERACIONES','A','R1');
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
+SELECT set_config('test.abandoned', :'abandoned_id', true);
+SELECT set_config('test.active', :'active_id', true);
+SELECT set_config('test.foreign', :'foreign_id', true);
 SELECT set_config('test.trip', :'trip_id', true);
 RESET ROLE;
 -- Preparar el contexto de permisos de prueba: app_rv.
@@ -91,6 +106,70 @@ BEGIN
     BEGIN
         CALL sp_publicar_evaluacion_hito(current_setting('test.trip')::integer,'TEST OPERACIONES','A','P','H2',5,5,'Ajena',v_codigo);
         RAISE EXCEPTION 'Publicó evaluación de recorrido ajeno';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+END $$;
+SELECT set_config('app.id_cuenta', :'visitor_id', true);
+
+-- ------------------------------------------------------------
+-- HU-22: catálogo de objetivos propios, con estado y duplicados.
+-- ------------------------------------------------------------
+DO $$
+DECLARE
+    v_result JSONB;
+    v_trip JSONB;
+    v_codigo VARCHAR;
+BEGIN
+    v_result := fn_consultar_objetivos_evaluacion();
+    IF jsonb_array_length(v_result) IS DISTINCT FROM 3 OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(v_result) x
+        WHERE (x->>'id_recorrido')::integer=current_setting('test.foreign')::integer
+    ) THEN RAISE EXCEPTION 'HU-22: catálogo de recorridos propios incorrecto: %',v_result; END IF;
+    SELECT x INTO v_trip FROM jsonb_array_elements(v_result) x
+        WHERE (x->>'id_recorrido')::integer=current_setting('test.trip')::integer;
+    IF v_trip->'ruta'->>'codigo_resena' IS NULL
+        OR v_trip->'ruta'->>'elegible' IS DISTINCT FROM 'false'
+        OR jsonb_array_length(v_trip->'hitos') IS DISTINCT FROM 2
+        OR v_trip->'hitos'->0->>'codigo_resena' IS NULL
+        OR v_trip->'hitos'->1->>'elegible' IS DISTINCT FROM 'true' THEN
+        RAISE EXCEPTION 'HU-22: duplicados u objetivos incorrectos: %',v_trip;
+    END IF;
+    SELECT x INTO v_trip FROM jsonb_array_elements(v_result) x
+        WHERE (x->>'id_recorrido')::integer=current_setting('test.abandoned')::integer;
+    IF v_trip->'ruta'->>'elegible' IS DISTINCT FROM 'false'
+        OR v_trip->'hitos'->0->>'elegible' IS DISTINCT FROM 'true' THEN
+        RAISE EXCEPTION 'HU-22: recorrido abandonado incorrecto: %',v_trip;
+    END IF;
+    CALL sp_publicar_evaluacion_hito(current_setting('test.abandoned')::integer,'TEST OPERACIONES','A','P','H1',3,4,'Visita parcial',v_codigo);
+    IF v_codigo IS NULL THEN RAISE EXCEPTION 'HU-22: falta código de hito abandonado'; END IF;
+    SELECT x INTO v_trip FROM jsonb_array_elements(fn_consultar_objetivos_evaluacion()) x
+        WHERE (x->>'id_recorrido')::integer=current_setting('test.abandoned')::integer;
+    IF v_trip->'hitos'->0->>'codigo_resena' IS DISTINCT FROM v_codigo
+        OR v_trip->'hitos'->0->>'elegible' IS DISTINCT FROM 'false' THEN
+        RAISE EXCEPTION 'HU-22: publicación no reflejada en el catálogo';
+    END IF;
+    SELECT x INTO v_trip FROM jsonb_array_elements(v_result) x
+        WHERE (x->>'id_recorrido')::integer=current_setting('test.active')::integer;
+    IF v_trip->'ruta'->>'elegible' IS DISTINCT FROM 'false' THEN
+        RAISE EXCEPTION 'HU-22: habilitó recorrido en curso';
+    END IF;
+    BEGIN
+        CALL sp_publicar_evaluacion_ruta(current_setting('test.abandoned')::integer,'TEST OPERACIONES','A','R1',5,5,'No válida',v_codigo);
+        RAISE EXCEPTION 'HU-22: aceptó ruta abandonada';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    BEGIN
+        CALL sp_publicar_evaluacion_hito(current_setting('test.trip')::integer,'TEST OPERACIONES','A','P','H2',6,4,'Fuera de rango',v_codigo);
+        RAISE EXCEPTION 'HU-22: aceptó calificación inválida';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END $$;
+SELECT set_config('app.id_cuenta', '', true);
+DO $$
+BEGIN
+    BEGIN
+        PERFORM fn_consultar_objetivos_evaluacion();
+        RAISE EXCEPTION 'HU-22: catálogo sin identidad';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
 END $$;
