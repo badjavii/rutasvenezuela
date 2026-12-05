@@ -69,6 +69,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 03_reglas/actores-comercios.sql
 \ir 03_reglas/actores-identidades.sql
 \ir 03_reglas/visitantes-administracion.sql
+\ir 03_reglas/comercios-administracion.sql
 \ir 03_reglas/inicio-sesion.sql
 \ir 03_reglas/credenciales-gestion.sql
 \ir 03_reglas/evaluaciones-publicacion.sql
@@ -97,6 +98,7 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 04_seguridad/evaluaciones-consulta.sql
 \ir 04_seguridad/inicio-sesion.sql
 \ir 04_seguridad/visitantes-administracion.sql
+\ir 04_seguridad/comercios-administracion.sql
 \ir 04_seguridad/patrimonio-eventos.sql
 \ir 04_seguridad/guias-contrataciones.sql
 \ir 04_seguridad/patrimonio-hitos.sql

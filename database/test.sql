@@ -38,6 +38,7 @@
 \ir tests/identidad-transaccional.sql
 \ir tests/inicio-sesion.sql
 \ir tests/visitantes-administracion.sql
+\ir tests/comercios-administracion.sql
 
 \ir tests/territorio-eventos-rutinas.sql
 \ir tests/instituciones-rutinas.sql

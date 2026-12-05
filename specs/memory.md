@@ -233,3 +233,7 @@ En la integración local de develop b1f50c9 con el esquema de promociones #47, e
 ## 05/12/2026 · Visitantes en V18
 
 La pestaña Visitantes utiliza la sesión administrativa de V01 y el encabezado compartido de Actores. Las rutinas de HU-09 comprueban la identidad y preservan la actividad de la cuenta. Las pruebas están registradas en las tareas de actores-identidades. La integración depende del PR #75 por las credenciales adquiridas.
+
+## 05/12/2026 · Comercios en V18
+
+La administración de comercios utiliza el mismo encabezado de Actores que Visitantes (#80). HU-30 conserva la cuenta cuando cambia el RIF y coordina las reservas de credenciales (#75) con los cambios de horario. Las comprobaciones de navegador, PostgreSQL y concurrencia se registran en las tareas de actores-comercios.
