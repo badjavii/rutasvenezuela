@@ -4,6 +4,7 @@
  * @author Sebastián Armas
  * @brief Reglas y operaciones de movilidad paradas.
  * @note Las restricciones conservan la autoridad del gestor.
+ * @spec SDD-MR-02
  */
 -- ============================================================
 
@@ -23,10 +24,18 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-31
 -- ------------------------------------------------------------
 /**
- * @brief Comprueba la condición parada transporte con ubicacion según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-31
+ * @brief Parada transporte con ubicacion.
+ * @spec SDD-MR-02
+ * @restriction RR-31
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: parada_transporte, se_localiza.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception check_violation RR-31: la parada % debe tener su ubicación..
+ *
+ * @note Documentación previa conservada:
+ * return Resultado exigido por el trigger.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-31
  */
 CREATE FUNCTION tf_parada_transporte_con_ubicacion() RETURNS trigger
 LANGUAGE plpgsql
@@ -50,11 +59,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_parada_transporte_con_ubicacion ante cambios en parada_transporte.
+ * @spec SDD-MR-02
+ * @event INSERT OR UPDATE OF codigo_terminal
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_parada_transporte_con_ubicacion
+ */
 CREATE CONSTRAINT TRIGGER tg_parada_transporte_con_ubicacion
     AFTER INSERT OR UPDATE OF codigo_terminal ON parada_transporte
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_parada_transporte_con_ubicacion();
 
+/**
+ * @brief Ejecuta tf_parada_transporte_con_ubicacion ante cambios en se_localiza.
+ * @spec SDD-MR-02
+ * @event DELETE OR UPDATE OF codigo_terminal
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_parada_transporte_con_ubicacion
+ */
 CREATE CONSTRAINT TRIGGER tg_se_localiza_con_ubicacion
     AFTER DELETE OR UPDATE OF codigo_terminal ON se_localiza
     DEFERRABLE INITIALLY DEFERRED
@@ -63,10 +92,18 @@ CREATE CONSTRAINT TRIGGER tg_se_localiza_con_ubicacion
 -- RR-32
 -- ------------------------------------------------------------
 /**
- * @brief Comprueba la condición parada transporte con tramo según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-32
+ * @brief Parada transporte con tramo.
+ * @spec SDD-MR-02
+ * @restriction RR-32
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: parada_transporte, esta_en.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception check_violation RR-32: la parada % debe estar en un tramo..
+ *
+ * @note Documentación previa conservada:
+ * return Resultado exigido por el trigger.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-32
  */
 CREATE FUNCTION tf_parada_transporte_con_tramo() RETURNS trigger
 LANGUAGE plpgsql
@@ -90,11 +127,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_parada_transporte_con_tramo ante cambios en parada_transporte.
+ * @spec SDD-MR-02
+ * @event INSERT OR UPDATE OF codigo_terminal
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_parada_transporte_con_tramo
+ */
 CREATE CONSTRAINT TRIGGER tg_parada_transporte_con_tramo
     AFTER INSERT OR UPDATE OF codigo_terminal ON parada_transporte
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_parada_transporte_con_tramo();
 
+/**
+ * @brief Ejecuta tf_parada_transporte_con_tramo ante cambios en esta_en.
+ * @spec SDD-MR-02
+ * @event DELETE OR UPDATE OF codigo_terminal
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_parada_transporte_con_tramo
+ */
 CREATE CONSTRAINT TRIGGER tg_esta_en_con_tramo
     AFTER DELETE OR UPDATE OF codigo_terminal ON esta_en
     DEFERRABLE INITIALLY DEFERRED
@@ -103,10 +160,18 @@ CREATE CONSTRAINT TRIGGER tg_esta_en_con_tramo
 -- RR-33
 -- ------------------------------------------------------------
 /**
- * @brief Comprueba la condición parada transporte con horario según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-33
+ * @brief Parada transporte con horario.
+ * @spec SDD-MR-02
+ * @restriction RR-33
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: parada_transporte, funciona.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception check_violation RR-33: la parada % debe tener al menos un horario..
+ *
+ * @note Documentación previa conservada:
+ * return Resultado exigido por el trigger.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-33
  */
 CREATE FUNCTION tf_parada_transporte_con_horario() RETURNS trigger
 LANGUAGE plpgsql
@@ -130,11 +195,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_parada_transporte_con_horario ante cambios en parada_transporte.
+ * @spec SDD-MR-02
+ * @event INSERT OR UPDATE OF codigo_terminal
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_parada_transporte_con_horario
+ */
 CREATE CONSTRAINT TRIGGER tg_parada_transporte_con_horario
     AFTER INSERT OR UPDATE OF codigo_terminal ON parada_transporte
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_parada_transporte_con_horario();
 
+/**
+ * @brief Ejecuta tf_parada_transporte_con_horario ante cambios en funciona.
+ * @spec SDD-MR-02
+ * @event DELETE OR UPDATE OF codigo_terminal
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_parada_transporte_con_horario
+ */
 CREATE CONSTRAINT TRIGGER tg_funciona_con_horario
     AFTER DELETE OR UPDATE OF codigo_terminal ON funciona
     DEFERRABLE INITIALLY DEFERRED
@@ -145,10 +230,19 @@ CREATE CONSTRAINT TRIGGER tg_funciona_con_horario
 -- de que el otro cierre. La fila escrita ya está en la tabla y se excluye por su clave.
 -- ------------------------------------------------------------
 /**
- * @brief Comprueba la condición funciona sin cruce según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-101
+ * @brief Funciona sin cruce.
+ * @spec SDD-MR-02
+ * @restriction RR-101
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: funciona.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception check_violation RR-101: el horario de % a % del % se cruza con otro de la parada
+ * %..
+ *
+ * @note Documentación previa conservada:
+ * return Resultado exigido por el trigger.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-101
  */
 CREATE FUNCTION tf_funciona_sin_cruce() RETURNS trigger
 LANGUAGE plpgsql
@@ -170,6 +264,15 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_funciona_sin_cruce ante cambios en funciona.
+ * @spec SDD-MR-02
+ * @event INSERT OR UPDATE OF dia_semana, hora_apertura, hora_cierre
+ * @timing AFTER
+ * @granularity FOR EACH ROW
+ * @details Se activa en el momento indicado para el evento declarado.
+ * @see tf_funciona_sin_cruce
+ */
 CREATE TRIGGER tg_funciona_sin_cruce
     AFTER INSERT OR UPDATE OF dia_semana, hora_apertura, hora_cierre ON funciona
     FOR EACH ROW EXECUTE FUNCTION tf_funciona_sin_cruce();
@@ -181,9 +284,18 @@ CREATE TRIGGER tg_funciona_sin_cruce
 -- y no se revisa, para que una vía cerrada se pueda renombrar.
 -- ------------------------------------------------------------
 /**
- * @brief Comprueba la condición esta en via habilitada según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
+ * @brief Esta en via habilitada.
+ * @spec SDD-MR-02
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: tramo, via. Distingue eventos mediante TG_OP y versiones
+ * OLD/NEW.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception check_violation La parada % debe estar en una vía habilitada, y la vía % no lo
+ * está..
+ *
+ * @note Documentación previa conservada:
+ * return Resultado exigido por el trigger.
+ * throws 23514: incumplimiento de una condición de integridad.
  */
 CREATE FUNCTION tf_esta_en_via_habilitada() RETURNS trigger
 LANGUAGE plpgsql
@@ -208,6 +320,15 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_esta_en_via_habilitada ante cambios en esta_en.
+ * @spec SDD-MR-02
+ * @event INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_via, numero_tramo
+ * @timing AFTER
+ * @granularity FOR EACH ROW
+ * @details Se activa en el momento indicado para el evento declarado.
+ * @see tf_esta_en_via_habilitada
+ */
 CREATE TRIGGER tg_esta_en_via_habilitada
     AFTER INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_via, numero_tramo ON esta_en
     FOR EACH ROW EXECUTE FUNCTION tf_esta_en_via_habilitada();
@@ -235,28 +356,61 @@ CREATE TRIGGER tg_esta_en_via_habilitada
 -- ------------------------------------------------------------
 /**
  * @brief Registra la parada y sus asociaciones de ubicación, tramo y horarios.
- * @param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
- * @param[in] p_nombre_parada Valor de nombre parada utilizado en la operación.
- * @param[in] p_modalidad Valor de modalidad utilizado en la operación.
- * @param[in] p_tarifa_basica Valor de tarifa basica utilizado en la operación.
- * @param[in] p_nivel_adecuacion Valor de nivel adecuacion utilizado en la operación.
- * @param[in] p_estado_parada Valor de estado parada utilizado en la operación.
- * @param[in] p_frecuencia_paso Valor de frecuencia paso utilizado en la operación.
- * @param[in] p_aforo_maximo Valor de aforo maximo utilizado en la operación.
- * @param[in] p_equipamiento Valor de equipamiento utilizado en la operación.
- * @param[in] p_latitud Valor de latitud utilizado en la operación.
- * @param[in] p_longitud Valor de longitud utilizado en la operación.
- * @param[in] p_elevacion Valor de elevacion utilizado en la operación.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
- * @param[in] p_dias Valor de dias utilizado en la operación.
- * @param[in] p_aperturas Valor de aperturas utilizado en la operación.
- * @param[in] p_cierres Valor de cierres utilizado en la operación.
- * @throws 22023: parámetro no válido.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @spec SDD-MR-02
+ * @param p_codigo_terminal codigo terminal (VARCHAR).
+ * @param p_nombre_parada nombre parada (VARCHAR).
+ * @param p_modalidad modalidad (VARCHAR).
+ * @param p_tarifa_basica tarifa basica (NUMERIC).
+ * @param p_nivel_adecuacion nivel adecuacion (VARCHAR).
+ * @param p_estado_parada estado parada (VARCHAR).
+ * @param p_frecuencia_paso frecuencia paso (INTEGER).
+ * @param p_aforo_maximo aforo maximo (INTEGER).
+ * @param p_equipamiento equipamiento (VARCHAR[]).
+ * @param p_latitud Latitud geográfica (NUMERIC).
+ * @param p_longitud Longitud geográfica (NUMERIC).
+ * @param p_elevacion elevacion (NUMERIC).
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @param p_numero_tramo numero tramo (INTEGER).
+ * @param p_dias dias (VARCHAR[]).
+ * @param p_aperturas aperturas (TIME[]).
+ * @param p_cierres cierres (TIME[]).
+ * @details Orígenes consultados: cardinality, unnest. Escrituras declaradas: INSERT INTO
+ * parada_transporte; INSERT INTO equipamiento_urbano; INSERT INTO ubicacion_geografica;
+ * INSERT INTO se_localiza; INSERT INTO esta_en; INSERT INTO horario; INSERT INTO funciona.
+ * Delega comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception invalid_parameter_value Cada horario tiene día, hora de apertura y hora de
+ * cierre..
+ * @exception unique_violation Ya existe una parada con el código de terminal %..
+ * @exception foreign_key_violation El tramo % de la vía % no existe..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
+ * param[in] p_nombre_parada Valor de nombre parada utilizado en la operación.
+ * param[in] p_modalidad Valor de modalidad utilizado en la operación.
+ * param[in] p_tarifa_basica Valor de tarifa basica utilizado en la operación.
+ * param[in] p_nivel_adecuacion Valor de nivel adecuacion utilizado en la operación.
+ * param[in] p_estado_parada Valor de estado parada utilizado en la operación.
+ * param[in] p_frecuencia_paso Valor de frecuencia paso utilizado en la operación.
+ * param[in] p_aforo_maximo Valor de aforo maximo utilizado en la operación.
+ * param[in] p_equipamiento Valor de equipamiento utilizado en la operación.
+ * param[in] p_latitud Valor de latitud utilizado en la operación.
+ * param[in] p_longitud Valor de longitud utilizado en la operación.
+ * param[in] p_elevacion Valor de elevacion utilizado en la operación.
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
+ * param[in] p_dias Valor de dias utilizado en la operación.
+ * param[in] p_aperturas Valor de aperturas utilizado en la operación.
+ * param[in] p_cierres Valor de cierres utilizado en la operación.
+ * throws 22023: parámetro no válido.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_registrar_parada(
     p_codigo_terminal VARCHAR, p_nombre_parada VARCHAR, p_modalidad VARCHAR, p_tarifa_basica NUMERIC,
@@ -330,12 +484,30 @@ $$;
 -- frecuencia y el aforo (sección 8 de la spec).
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación consultar paradas según el contrato de la capacidad.
- * @param[in] p_nombre_estado Estado de la vía, o NULL para todas.
- * @param[in] p_nombre_municipio Municipio de la vía, o NULL para todas.
- * @param[in] p_nombre_via Nombre de la vía, o NULL para todas.
- * @return Resultado de tipo TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR, estado_parada VARCHAR, numero_tramo INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_via VARCHAR, tarifa_basica NUMERIC, frecuencia_paso INTEGER, aforo_maximo INTEGER).
- * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @brief Consultar paradas.
+ * @spec SDD-MR-02
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @return TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR,
+ * estado_parada VARCHAR, numero_tramo INTEGER, nombre_estado VARCHAR, nombre_municipio
+ * VARCHAR, nombre_via VARCHAR, tarifa_basica NUMERIC, frecuencia_paso INTEGER, aforo_maximo
+ * INTEGER). Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: parada_transporte, esta_en. Delega comprobaciones o cálculos
+ * en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Estado de la vía, o NULL para todas.
+ * param[in] p_nombre_municipio Municipio de la vía, o NULL para todas.
+ * param[in] p_nombre_via Nombre de la vía, o NULL para todas.
+ * return Resultado de tipo TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad
+ * VARCHAR, estado_parada VARCHAR, numero_tramo INTEGER, nombre_estado VARCHAR,
+ * nombre_municipio VARCHAR, nombre_via VARCHAR, tarifa_basica NUMERIC, frecuencia_paso
+ * INTEGER, aforo_maximo INTEGER).
+ * security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_paradas(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR)
 RETURNS TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR, estado_parada VARCHAR,
@@ -366,12 +538,28 @@ $$;
 -- unirlas con LEFT JOIN en vez de poner una subconsulta en el SELECT. Sin GRANT: solo
 -- las leen las funciones SECURITY DEFINER.
 -- ------------------------------------------------------------
+/**
+ * @brief Expone la relación auxiliar de parada equipamiento.
+ * @spec SDD-MR-02
+ * @details Vista convencional. Orígenes expresos: equipamiento_urbano. Agrupa filas por
+ * clave.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_parada_equipamiento AS
 SELECT q.codigo_terminal, array_agg(q.tipo_equipamiento ORDER BY q.tipo_equipamiento) AS equipamiento
 FROM equipamiento_urbano q
 GROUP BY q.codigo_terminal;
 
 -- Los horarios van de lunes a domingo, no en orden alfabético.
+/**
+ * @brief Expone la relación auxiliar de parada horarios.
+ * @spec SDD-MR-02
+ * @details Vista convencional. Orígenes expresos: funciona. Agrupa filas por clave. Construye
+ * agregados JSONB.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_parada_horarios AS
 SELECT f.codigo_terminal,
        jsonb_agg(jsonb_build_object('dia', f.dia_semana, 'apertura', f.hora_apertura, 'cierre', f.hora_cierre)
@@ -381,6 +569,14 @@ SELECT f.codigo_terminal,
 FROM funciona f
 GROUP BY f.codigo_terminal;
 
+/**
+ * @brief Expone la relación auxiliar de parada hitos cercanos.
+ * @spec SDD-MR-02
+ * @details Vista convencional. Orígenes expresos: cercana. Agrupa filas por clave. Construye
+ * agregados JSONB.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_parada_hitos_cercanos AS
 SELECT c.codigo_terminal,
        jsonb_agg(jsonb_build_object('estado', c.nombre_estado, 'municipio', c.nombre_municipio,
@@ -389,6 +585,14 @@ SELECT c.codigo_terminal,
 FROM cercana c
 GROUP BY c.codigo_terminal;
 
+/**
+ * @brief Expone la relación auxiliar de parada rutas.
+ * @spec SDD-MR-02
+ * @details Vista convencional. Orígenes expresos: usa. Agrupa filas por clave. Construye
+ * agregados JSONB.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_parada_rutas AS
 SELECT u.codigo_terminal,
        jsonb_agg(jsonb_build_object('estado', u.nombre_estado, 'municipio', u.nombre_municipio,
@@ -402,10 +606,31 @@ GROUP BY u.codigo_terminal;
 -- las rutas que la usan. Sin filas si la parada no existe.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación consultar parada según el contrato de la capacidad.
- * @param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
- * @return Resultado de tipo TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR, tarifa_basica NUMERIC, nivel_adecuacion VARCHAR, estado_parada VARCHAR, frecuencia_paso INTEGER, aforo_maximo INTEGER, equipamiento VARCHAR[], latitud NUMERIC, longitud NUMERIC, elevacion NUMERIC, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_via VARCHAR, numero_tramo INTEGER, horarios JSONB, hitos_cercanos JSONB, rutas JSONB).
- * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @brief Consultar parada.
+ * @spec SDD-MR-02
+ * @param p_codigo_terminal codigo terminal (VARCHAR).
+ * @return TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR,
+ * tarifa_basica NUMERIC, nivel_adecuacion VARCHAR, estado_parada VARCHAR, frecuencia_paso
+ * INTEGER, aforo_maximo INTEGER, equipamiento VARCHAR[], latitud NUMERIC, longitud NUMERIC,
+ * elevacion NUMERIC, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_via VARCHAR,
+ * numero_tramo INTEGER, horarios JSONB, hitos_cercanos JSONB, rutas JSONB). Resultado según
+ * los parámetros de la rutina.
+ * @details Orígenes consultados: parada_transporte, se_localiza, esta_en,
+ * v_parada_equipamiento, v_parada_horarios, v_parada_hitos_cercanos, v_parada_rutas. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
+ * return Resultado de tipo TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad
+ * VARCHAR, tarifa_basica NUMERIC, nivel_adecuacion VARCHAR, estado_parada VARCHAR,
+ * frecuencia_paso INTEGER, aforo_maximo INTEGER, equipamiento VARCHAR[], latitud NUMERIC,
+ * longitud NUMERIC, elevacion NUMERIC, nombre_estado VARCHAR, nombre_municipio VARCHAR,
+ * nombre_via VARCHAR, numero_tramo INTEGER, horarios JSONB, hitos_cercanos JSONB, rutas
+ * JSONB).
+ * security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_parada(p_codigo_terminal VARCHAR)
 RETURNS TABLE (codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR, tarifa_basica NUMERIC,
@@ -447,32 +672,69 @@ $$;
 -- y sus otros datos se pueden modificar (sección 8 de la spec).
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación modificar parada según el contrato de la capacidad.
- * @param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
- * @param[in] p_nuevo_codigo Valor de nuevo codigo utilizado en la operación.
- * @param[in] p_nombre_parada Valor de nombre parada utilizado en la operación.
- * @param[in] p_modalidad Valor de modalidad utilizado en la operación.
- * @param[in] p_tarifa_basica Valor de tarifa basica utilizado en la operación.
- * @param[in] p_nivel_adecuacion Valor de nivel adecuacion utilizado en la operación.
- * @param[in] p_estado_parada Valor de estado parada utilizado en la operación.
- * @param[in] p_frecuencia_paso Valor de frecuencia paso utilizado en la operación.
- * @param[in] p_aforo_maximo Valor de aforo maximo utilizado en la operación.
- * @param[in] p_equipamiento Valor de equipamiento utilizado en la operación.
- * @param[in] p_latitud Valor de latitud utilizado en la operación.
- * @param[in] p_longitud Valor de longitud utilizado en la operación.
- * @param[in] p_elevacion Valor de elevacion utilizado en la operación.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
- * @param[in] p_dias Valor de dias utilizado en la operación.
- * @param[in] p_aperturas Valor de aperturas utilizado en la operación.
- * @param[in] p_cierres Valor de cierres utilizado en la operación.
- * @throws 22023: parámetro no válido.
- * @throws P0002: registro inexistente.
- * @rr RR-101, RR-33
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Modificar parada.
+ * @spec SDD-MR-02
+ * @restriction RR-101, RR-33
+ * @param p_codigo_terminal codigo terminal (VARCHAR).
+ * @param p_nuevo_codigo nuevo codigo (VARCHAR).
+ * @param p_nombre_parada nombre parada (VARCHAR).
+ * @param p_modalidad modalidad (VARCHAR).
+ * @param p_tarifa_basica tarifa basica (NUMERIC).
+ * @param p_nivel_adecuacion nivel adecuacion (VARCHAR).
+ * @param p_estado_parada estado parada (VARCHAR).
+ * @param p_frecuencia_paso frecuencia paso (INTEGER).
+ * @param p_aforo_maximo aforo maximo (INTEGER).
+ * @param p_equipamiento equipamiento (VARCHAR[]).
+ * @param p_latitud Latitud geográfica (NUMERIC).
+ * @param p_longitud Longitud geográfica (NUMERIC).
+ * @param p_elevacion elevacion (NUMERIC).
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @param p_numero_tramo numero tramo (INTEGER).
+ * @param p_dias dias (VARCHAR[]).
+ * @param p_aperturas aperturas (TIME[]).
+ * @param p_cierres cierres (TIME[]).
+ * @details Orígenes consultados: cardinality, equipamiento_urbano, unnest, funciona.
+ * Escrituras declaradas: UPDATE parada_transporte; DELETE FROM equipamiento_urbano; INSERT
+ * INTO equipamiento_urbano; INSERT INTO ubicacion_geografica; UPDATE se_localiza; UPDATE
+ * esta_en; INSERT INTO horario; DELETE FROM funciona; INSERT INTO funciona. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception invalid_parameter_value Cada horario tiene día, hora de apertura y hora de
+ * cierre..
+ * @exception unique_violation Ya existe una parada con el código de terminal %..
+ * @exception no_data_found La parada % no existe..
+ * @exception foreign_key_violation El tramo % de la vía % no existe..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
+ * param[in] p_nuevo_codigo Valor de nuevo codigo utilizado en la operación.
+ * param[in] p_nombre_parada Valor de nombre parada utilizado en la operación.
+ * param[in] p_modalidad Valor de modalidad utilizado en la operación.
+ * param[in] p_tarifa_basica Valor de tarifa basica utilizado en la operación.
+ * param[in] p_nivel_adecuacion Valor de nivel adecuacion utilizado en la operación.
+ * param[in] p_estado_parada Valor de estado parada utilizado en la operación.
+ * param[in] p_frecuencia_paso Valor de frecuencia paso utilizado en la operación.
+ * param[in] p_aforo_maximo Valor de aforo maximo utilizado en la operación.
+ * param[in] p_equipamiento Valor de equipamiento utilizado en la operación.
+ * param[in] p_latitud Valor de latitud utilizado en la operación.
+ * param[in] p_longitud Valor de longitud utilizado en la operación.
+ * param[in] p_elevacion Valor de elevacion utilizado en la operación.
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
+ * param[in] p_dias Valor de dias utilizado en la operación.
+ * param[in] p_aperturas Valor de aperturas utilizado en la operación.
+ * param[in] p_cierres Valor de cierres utilizado en la operación.
+ * throws 22023: parámetro no válido.
+ * throws P0002: registro inexistente.
+ * rr RR-101, RR-33
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_modificar_parada(
     p_codigo_terminal VARCHAR, p_nuevo_codigo VARCHAR,
@@ -568,14 +830,29 @@ $$;
 -- HU-16.1, criterio 7, y HU-16.3, criterio 4: asociar un hito cercano a la parada.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación agregar hito cercano según el contrato de la capacidad.
- * @param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_parroquia Valor de nombre parroquia utilizado en la operación.
- * @param[in] p_nombre_hito Valor de nombre hito utilizado en la operación.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Agregar hito cercano.
+ * @spec SDD-MR-02
+ * @param p_codigo_terminal codigo terminal (VARCHAR).
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_parroquia nombre parroquia (VARCHAR).
+ * @param p_nombre_hito nombre hito (VARCHAR).
+ * @details Escrituras declaradas: INSERT INTO cercana. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception unique_violation El hito % ya es cercano a la parada %..
+ * @exception foreign_key_violation La parada % o el hito % no existe..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_parroquia Valor de nombre parroquia utilizado en la operación.
+ * param[in] p_nombre_hito Valor de nombre hito utilizado en la operación.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_agregar_hito_cercano(
     p_codigo_terminal VARCHAR, p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR,
@@ -603,15 +880,29 @@ $$;
 -- HU-16.3, criterio 4: quitar un hito cercano.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación quitar hito cercano según el contrato de la capacidad.
- * @param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_parroquia Valor de nombre parroquia utilizado en la operación.
- * @param[in] p_nombre_hito Valor de nombre hito utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Quitar hito cercano.
+ * @spec SDD-MR-02
+ * @param p_codigo_terminal codigo terminal (VARCHAR).
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_parroquia nombre parroquia (VARCHAR).
+ * @param p_nombre_hito nombre hito (VARCHAR).
+ * @details Orígenes consultados: cercana. Escrituras declaradas: DELETE FROM cercana. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found El hito % no es cercano a la parada %..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_parroquia Valor de nombre parroquia utilizado en la operación.
+ * param[in] p_nombre_hito Valor de nombre hito utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_quitar_hito_cercano(
     p_codigo_terminal VARCHAR, p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR,
@@ -640,11 +931,21 @@ $$;
 -- una ruta (criterio 2): lo rechaza fk_usa_parada_transporte (ON DELETE RESTRICT).
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación eliminar parada según el contrato de la capacidad.
- * @param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Eliminar parada.
+ * @spec SDD-MR-02
+ * @param p_codigo_terminal codigo terminal (VARCHAR).
+ * @details Orígenes consultados: parada_transporte. Escrituras declaradas: DELETE FROM
+ * parada_transporte. Delega comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found La parada % no existe..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_codigo_terminal Valor de codigo terminal utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_eliminar_parada(p_codigo_terminal VARCHAR)
 LANGUAGE plpgsql
