@@ -40,3 +40,11 @@ La referencia transversal `SDD-SEG` se reserva al [contrato de seguridad](securi
 - La refactorización documental no cambia tipos, nombres, literales, restricciones, índices, orden ni sentencias. Revisar diferencias sin comentarios antes de fusionar.
 
 Fuente de RR: [catálogo oficial](../requirements/relational-rules.csv).
+
+## Convenciones para database/02_claves
+
+- Conservar identificador SDD y autoría de fase 01; enumerar las tablas que reciben claves foráneas, no las tablas que solo se referencian.
+- Documentar cada FK (también cuando varias restricciones comparten un ALTER TABLE) con `@references`, `@referential`, columnas de origen y destino, y `@restriction` cuando existe una RR relacionada. La referencia a una RR no implica que la FK la garantice íntegramente.
+- Explicar el efecto de ON UPDATE y ON DELETE desde la fila referenciada hacia las filas dependientes; distinguir borrar una asociación de borrar una entidad. Si no se declaran acciones, el valor predeterminado de PostgreSQL es NO ACTION, no RESTRICT.
+- Conservar las decisiones de HU y los efectos sobre historiales, especializaciones y catálogos. No atribuir a una FK participación total, exclusividad global ni autorización.
+- Mantener las sentencias y agrupaciones ALTER TABLE originales; comprobar los tokens SQL antes y después, incluidos los literales.
