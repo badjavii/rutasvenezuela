@@ -36,6 +36,16 @@ Las contraseñas independientes de `app_rv`, `app_rv_auth` y `app_rv_admin` no e
 
 La revisión de GitHub «Base de datos» corre `build.sql` dos veces (para comprobar que se puede repetir) y `test.sql` en un PostgreSQL limpio en cada PR.
 
+## Consultas sin subconsultas en el SELECT ni en el FROM
+
+La profesora no acepta una consulta dentro del `SELECT` ni dentro del `FROM`, y `WITH` no se vio en clase. En el `WHERE` y el `HAVING` sí valen `IN`, `NOT IN`, `EXISTS`, `NOT EXISTS`, `ANY` y `ALL`, y entre consultas `UNION`, `INTERSECT` y `EXCEPT`. Las consultas del proyecto usan estas formas:
+
+- **Listas hijas y conteos por fila** (los idiomas de un guía, los hitos de una ruta): una vista que agrupa la tabla hija por su clave (`CREATE VIEW v_guia_idiomas AS SELECT … GROUP BY …`), unida con `LEFT JOIN` y `COALESCE` para las filas sin hijos.
+- **Pasos intermedios** (lo que antes era una cadena `WITH`): una vista por paso, como los V1, V2 de la clase de álgebra relacional. Lo que depende de los parámetros (la ruta, el modo) se filtra en el `WHERE` de la función.
+- **Reportes con rango de fechas** (`fn_reporte_afluencia`, `fn_tiempos_ruta`, `fn_desvios_ruta`): un cursor explícito recorre las filas del reporte y cada dato se calcula con su propio `SELECT … INTO`.
+
+Las vistas no reciben `GRANT`: solo las leen las funciones `SECURITY DEFINER`, que comprueban la cuenta. `python3 scripts/validate_sql_nesting.py` rechaza una subconsulta nueva en el `SELECT` o el `FROM`, un `EXISTS` o un `IN` dentro de la lista del `SELECT`, y un `WITH`. Los archivos que faltan por reescribir están en `scripts/sql_nesting_baseline.txt` y esa lista solo puede bajar. Corre en la revisión «Base de datos» antes del build.
+
 ## RR-91 y concurrencia
 
 La lógica de vencimiento se prueba sin pg_cron mediante `fn_actualizar_vencimientos(fecha)`. `fn_sincronizar_incidencias()` calcula el día de Venezuela. En un entorno desechable aprobado, tras habilitar pg_cron y comprobar el ejecutor, instalar el job con `psql "$DATABASE_URL" -f database/jobs/incidencias-vencimientos.sql`. El nombre del job es estable; la frecuencia inicial propuesta es un minuto. La regla es periódica, no una garantía de ejecución instantánea; una prórroga concurrente posterior al cálculo se refleja en la siguiente ejecución. Verificar el propietario, las ejecuciones y los errores desde cron.job y cron.job_run_details. El CI estándar no instala pg_cron.

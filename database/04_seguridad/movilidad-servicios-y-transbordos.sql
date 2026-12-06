@@ -13,8 +13,10 @@
 -- ==========================================
 -- Spec: specs/mobility-routes/movilidad-servicios-y-transbordos/spec.md (sección 5:
 -- actúa rol_visitante). HU-04 y HU-05. Dentro de cada consulta, fn_visitante_actual()
--- comprueba la cuenta. fn_distancia_m y fn_puntos_ruta son internas, como
--- fn_ruta_visible (rutas-gestion): no reciben EXECUTE.
+-- comprueba la cuenta. fn_distancia_m, fn_distancia_servicio y fn_puntos_ruta son
+-- internas, como fn_ruta_visible (rutas-gestion): no reciben EXECUTE. Las vistas
+-- v_punto_ruta*, v_comercio_* y v_parada_* tampoco reciben SELECT: solo las leen
+-- las funciones SECURITY DEFINER.
 
 SET search_path TO rutasvzla, public, extensions;
 

@@ -204,6 +204,46 @@ END;
 $$;
 
 -- ------------------------------------------
+-- Vistas de apoyo de los listados de vías y tramos: cada lista hija resumida por vía o
+-- por tramo, para unirlas con LEFT JOIN en vez de poner una subconsulta en el SELECT.
+-- Sin GRANT: solo las leen las funciones SECURITY DEFINER.
+-- ------------------------------------------------------------
+CREATE VIEW v_via_modos AS
+SELECT m.nombre_estado, m.nombre_municipio, m.nombre_via, array_agg(m.modo ORDER BY m.modo) AS modos
+FROM via_modo m
+GROUP BY m.nombre_estado, m.nombre_municipio, m.nombre_via;
+
+CREATE VIEW v_via_tramos AS
+SELECT t.nombre_estado, t.nombre_municipio, t.nombre_via, count(*)::INTEGER AS tramos
+FROM tramo t
+GROUP BY t.nombre_estado, t.nombre_municipio, t.nombre_via;
+
+CREATE VIEW v_via_paradas AS
+SELECT e.nombre_estado, e.nombre_municipio, e.nombre_via, count(*)::INTEGER AS paradas
+FROM esta_en e
+GROUP BY e.nombre_estado, e.nombre_municipio, e.nombre_via;
+
+-- Cada conexión se guarda una vez (origen → destino); la vista la da en los dos
+-- sentidos, con UNION ALL, para leer los vecinos de un tramo.
+CREATE VIEW v_tramo_vecino AS
+SELECT c.estado_origen AS nombre_estado, c.municipio_origen AS nombre_municipio,
+       c.via_origen AS nombre_via, c.tramo_origen AS numero_tramo,
+       c.estado_destino AS estado, c.municipio_destino AS municipio, c.via_destino AS via,
+       c.tramo_destino AS tramo
+FROM conecta c
+UNION ALL
+SELECT c.estado_destino, c.municipio_destino, c.via_destino, c.tramo_destino,
+       c.estado_origen, c.municipio_origen, c.via_origen, c.tramo_origen
+FROM conecta c;
+
+CREATE VIEW v_tramo_conexiones AS
+SELECT o.nombre_estado, o.nombre_municipio, o.nombre_via, o.numero_tramo,
+       jsonb_agg(jsonb_build_object('estado', o.estado, 'municipio', o.municipio, 'via', o.via, 'tramo', o.tramo)
+                 ORDER BY o.estado, o.municipio, o.via, o.tramo) AS conexiones
+FROM v_tramo_vecino o
+GROUP BY o.nombre_estado, o.nombre_municipio, o.nombre_via, o.numero_tramo;
+
+-- ------------------------------------------
 -- HU-15.2: las vías de un municipio con su estado (criterio 1), su tipo, sus modos y
 -- el terreno (criterio 2), y cuántos tramos tienen. Para V16 devuelve además su estado
 -- y municipio y cuántas paradas tiene; sin estado ni municipio, lista todas las vías.
@@ -228,18 +268,15 @@ BEGIN
     PERFORM fn_administrador_actual();
     RETURN QUERY
         SELECT v.nombre_via, v.tipo_via, v.condicion_terreno, v.estado_via,
-               ARRAY(SELECT m.modo FROM via_modo m
-                     WHERE m.nombre_estado = v.nombre_estado AND m.nombre_municipio = v.nombre_municipio
-                       AND m.nombre_via = v.nombre_via
-                     ORDER BY m.modo),
-               (SELECT count(*)::INTEGER FROM tramo t
-                WHERE t.nombre_estado = v.nombre_estado AND t.nombre_municipio = v.nombre_municipio
-                  AND t.nombre_via = v.nombre_via),
-               v.nombre_estado, v.nombre_municipio,
-               (SELECT count(*)::INTEGER FROM esta_en e
-                WHERE e.nombre_estado = v.nombre_estado AND e.nombre_municipio = v.nombre_municipio
-                  AND e.nombre_via = v.nombre_via)
+               coalesce(m.modos, '{}'), coalesce(t.tramos, 0),
+               v.nombre_estado, v.nombre_municipio, coalesce(e.paradas, 0)
         FROM via v
+        LEFT JOIN v_via_modos m ON m.nombre_estado = v.nombre_estado AND m.nombre_municipio = v.nombre_municipio
+                               AND m.nombre_via = v.nombre_via
+        LEFT JOIN v_via_tramos t ON t.nombre_estado = v.nombre_estado AND t.nombre_municipio = v.nombre_municipio
+                                AND t.nombre_via = v.nombre_via
+        LEFT JOIN v_via_paradas e ON e.nombre_estado = v.nombre_estado AND e.nombre_municipio = v.nombre_municipio
+                                 AND e.nombre_via = v.nombre_via
         WHERE (p_nombre_estado IS NULL OR v.nombre_estado = p_nombre_estado)
           AND (p_nombre_municipio IS NULL OR v.nombre_municipio = p_nombre_municipio)
         ORDER BY v.nombre_estado, v.nombre_municipio, v.nombre_via;
@@ -426,21 +463,10 @@ BEGIN
     -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
     RETURN QUERY
-        SELECT t.numero_tramo, t.tiene_escalinata, t.tiene_desnivel,
-               (SELECT coalesce(jsonb_agg(jsonb_build_object('estado', o.estado, 'municipio', o.municipio,
-                                                             'via', o.via, 'tramo', o.tramo)
-                                          ORDER BY o.estado, o.municipio, o.via, o.tramo), '[]'::jsonb)
-                FROM (SELECT c.estado_destino, c.municipio_destino, c.via_destino, c.tramo_destino
-                      FROM conecta c
-                      WHERE c.estado_origen = t.nombre_estado AND c.municipio_origen = t.nombre_municipio
-                        AND c.via_origen = t.nombre_via AND c.tramo_origen = t.numero_tramo
-                      UNION ALL
-                      SELECT c.estado_origen, c.municipio_origen, c.via_origen, c.tramo_origen
-                      FROM conecta c
-                      WHERE c.estado_destino = t.nombre_estado AND c.municipio_destino = t.nombre_municipio
-                        AND c.via_destino = t.nombre_via AND c.tramo_destino = t.numero_tramo)
-                     AS o(estado, municipio, via, tramo))
+        SELECT t.numero_tramo, t.tiene_escalinata, t.tiene_desnivel, coalesce(o.conexiones, '[]'::jsonb)
         FROM tramo t
+        LEFT JOIN v_tramo_conexiones o ON o.nombre_estado = t.nombre_estado AND o.nombre_municipio = t.nombre_municipio
+                                      AND o.nombre_via = t.nombre_via AND o.numero_tramo = t.numero_tramo
         WHERE t.nombre_estado = p_nombre_estado AND t.nombre_municipio = p_nombre_municipio
           AND t.nombre_via = p_nombre_via
         ORDER BY t.numero_tramo;

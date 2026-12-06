@@ -15,6 +15,81 @@
 
 SET search_path TO rutasvzla, public, extensions;
 
+-- ------------------------------------------------------------
+-- Vistas de apoyo de VA-1 y VA-2. Sin GRANT: solo las leen las funciones SECURITY
+-- DEFINER de este archivo. Reemplazan las cadenas WITH: cada paso es una vista, como
+-- los V1, V2 de la clase, y lo que depende de los parámetros (la ruta, el rango de
+-- fechas, el modo) se filtra en el WHERE de la función.
+-- ------------------------------------------------------------
+-- VA-1: los recorridos terminados (completados y abandonados) de cada ruta, con el día
+-- en que empezaron para filtrar el rango (criterio 4).
+CREATE VIEW v_recorrido_terminado AS
+SELECT r.id_recorrido, s.nombre_estado, s.nombre_municipio, s.nombre_ruta, r.estado_recorrido,
+       r.fecha_hora_inicio::DATE AS dia
+FROM recorrido r
+JOIN sobre s ON s.id_recorrido = r.id_recorrido
+WHERE r.estado_recorrido IS NOT NULL;
+
+-- Cada paso (transita) de esos recorridos.
+CREATE VIEW v_paso_terminado AS
+SELECT rt.id_recorrido, rt.nombre_estado, rt.nombre_municipio, rt.nombre_ruta, rt.estado_recorrido, rt.dia,
+       t.nombre_estado AS estado_hito, t.nombre_municipio AS municipio_hito,
+       t.nombre_parroquia AS parroquia_hito, t.nombre_hito, t.fecha_hora_paso
+FROM v_recorrido_terminado rt
+JOIN transita t ON t.id_recorrido = rt.id_recorrido;
+
+-- El último paso de cada recorrido abandonado: el hito después del cual se abandonó.
+CREATE VIEW v_ultimo_paso_abandono AS
+SELECT DISTINCT ON (p.id_recorrido) p.id_recorrido, p.nombre_estado, p.nombre_municipio, p.nombre_ruta,
+       p.dia, p.estado_hito, p.municipio_hito, p.parroquia_hito, p.nombre_hito
+FROM v_paso_terminado p
+WHERE p.estado_recorrido = 'abandonado'
+ORDER BY p.id_recorrido, p.fecha_hora_paso DESC;
+
+-- VA-2: los tramos de cada ruta, los de sus hitos (se_ubica_en) y los de sus paradas
+-- (esta_en).
+CREATE VIEW v_ruta_tramo AS
+SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta,
+       s.estado_tramo AS te, s.municipio_tramo AS tm, s.nombre_via AS tv, s.numero_tramo AS tn
+FROM conforma c
+JOIN se_ubica_en s ON s.estado_hito = c.estado_hito AND s.municipio_hito = c.municipio_hito
+                  AND s.parroquia_hito = c.parroquia_hito AND s.nombre_hito = c.nombre_hito
+UNION
+SELECT u.nombre_estado, u.nombre_municipio, u.nombre_ruta,
+       e.nombre_estado, e.nombre_municipio, e.nombre_via, e.numero_tramo
+FROM usa u
+JOIN esta_en e ON e.codigo_terminal = u.codigo_terminal;
+
+-- Cuántas incidencias activas y preliminares tiene cada tramo.
+CREATE VIEW v_tramo_incidencias_conteo AS
+SELECT a.nombre_estado AS te, a.nombre_municipio AS tm, a.nombre_via AS tv, a.numero_tramo AS tn,
+       count(*) FILTER (WHERE i.estado_operativo = 'activa') AS activas,
+       count(*) FILTER (WHERE i.estado_operativo = 'preliminar') AS preliminares
+FROM afecta_tramo a
+JOIN incidencia i ON i.numero_reporte = a.numero_reporte
+GROUP BY a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo;
+
+-- La incidencia activa de menor número de cada tramo, que lo descarta como desvío.
+CREATE VIEW v_tramo_primera_activa AS
+SELECT DISTINCT ON (a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo)
+       a.nombre_estado AS te, a.nombre_municipio AS tm, a.nombre_via AS tv, a.numero_tramo AS tn,
+       jsonb_build_object('numero', i.numero_reporte, 'narrativa', i.narrativa_evento) AS incidencia
+FROM afecta_tramo a
+JOIN incidencia i ON i.numero_reporte = a.numero_reporte
+WHERE i.estado_operativo = 'activa'
+ORDER BY a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo, i.numero_reporte;
+
+-- Cada tramo conectado a otro (v_tramo_vecino, de movilidad-vias-y-tramos, da los dos
+-- sentidos de conecta), con si su vía está cerrada y su primera incidencia activa.
+CREATE VIEW v_tramo_candidato AS
+SELECT DISTINCT v.nombre_estado AS te, v.nombre_municipio AS tm, v.nombre_via AS tv, v.numero_tramo AS tn,
+       v.estado AS de, v.municipio AS dm, v.via AS dv, v.tramo AS dn,
+       vi.estado_via = 'cierre total por mantenimiento' AS cerrada, pa.incidencia
+FROM v_tramo_vecino v
+JOIN via vi ON vi.nombre_estado = v.estado AND vi.nombre_municipio = v.municipio AND vi.nombre_via = v.via
+LEFT JOIN v_tramo_primera_activa pa ON pa.te = v.estado AND pa.tm = v.municipio AND pa.tv = v.via
+                                   AND pa.tn = v.tramo;
+
 -- ------------------------------------------
 -- VA-1: la secuencia de hitos de la ruta (`conforma`, sin las paradas) con, por cada
 -- hito, el porcentaje de los recorridos terminados de la ruta (completados y
@@ -51,6 +126,22 @@ SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
     v_visitante visitante.cedula_pasaporte%TYPE;
+    v_total INTEGER;
+    v_completados INTEGER;
+    v_abandonados INTEGER;
+    v_max_abandonos INTEGER;
+    v_pasaron INTEGER;
+    -- La secuencia de hitos de la ruta (sin las paradas), cada uno con el hito anterior.
+    c_hitos CURSOR FOR
+        SELECT c.orden AS o, c.estado_hito AS he, c.municipio_hito AS hm, c.parroquia_hito AS hp,
+               c.nombre_hito AS hn,
+               lag(c.estado_hito) OVER w AS ae, lag(c.municipio_hito) OVER w AS am,
+               lag(c.parroquia_hito) OVER w AS ap, lag(c.nombre_hito) OVER w AS an
+        FROM conforma c
+        WHERE c.estado_ruta = p_estado AND c.municipio_ruta = p_municipio AND c.nombre_ruta = p_ruta
+        WINDOW w AS (ORDER BY c.orden)
+        ORDER BY c.orden;
+    h RECORD;
 BEGIN
     -- Comprobar la identidad del actor.
     v_visitante := fn_visitante_actual();
@@ -59,60 +150,69 @@ BEGIN
         RAISE EXCEPTION 'La fecha inicial del rango es posterior a la final.'
             USING ERRCODE = 'invalid_parameter_value';
     END IF;
-    RETURN QUERY
-        WITH recorridos AS (
-            SELECT r.id_recorrido, r.estado_recorrido
-            FROM recorrido r
-            JOIN sobre s ON s.id_recorrido = r.id_recorrido
-            WHERE s.nombre_estado = p_estado AND s.nombre_municipio = p_municipio AND s.nombre_ruta = p_ruta
-              AND r.estado_recorrido IS NOT NULL
-              AND (p_desde IS NULL OR r.fecha_hora_inicio::DATE >= p_desde)
-              AND (p_hasta IS NULL OR r.fecha_hora_inicio::DATE <= p_hasta)
-        ), total AS (
-            SELECT count(*)::INTEGER AS n,
-                   count(*) FILTER (WHERE rc.estado_recorrido = 'completado')::INTEGER AS completos,
-                   count(*) FILTER (WHERE rc.estado_recorrido = 'abandonado')::INTEGER AS abandonos_total
-            FROM recorridos rc
-        ), hitos AS (
-            SELECT c.orden AS o, c.estado_hito AS he, c.municipio_hito AS hm, c.parroquia_hito AS hp,
-                   c.nombre_hito AS hn,
-                   lag(c.estado_hito) OVER w AS ae, lag(c.municipio_hito) OVER w AS am,
-                   lag(c.parroquia_hito) OVER w AS ap, lag(c.nombre_hito) OVER w AS an
-            FROM conforma c
-            WHERE c.estado_ruta = p_estado AND c.municipio_ruta = p_municipio AND c.nombre_ruta = p_ruta
-            WINDOW w AS (ORDER BY c.orden)
-        ), pasos AS (
-            SELECT t.id_recorrido, t.nombre_estado AS he, t.nombre_municipio AS hm, t.nombre_parroquia AS hp,
-                   t.nombre_hito AS hn, t.fecha_hora_paso
-            FROM transita t
-            JOIN recorridos rc ON rc.id_recorrido = t.id_recorrido
-        ), ultimos AS (
-            -- El último paso de cada recorrido abandonado: el hito después del cual se abandonó.
-            SELECT DISTINCT ON (p.id_recorrido) p.he, p.hm, p.hp, p.hn
-            FROM pasos p
-            JOIN recorridos rc ON rc.id_recorrido = p.id_recorrido
-            WHERE rc.estado_recorrido = 'abandonado'
-            ORDER BY p.id_recorrido, p.fecha_hora_paso DESC
-        ), medidas AS (
-            SELECT h.o, h.he, h.hm, h.hp, h.hn,
-                   (SELECT count(*) FROM pasos p
-                    WHERE (p.he, p.hm, p.hp, p.hn) = (h.he, h.hm, h.hp, h.hn)) AS pasaron,
-                   (SELECT avg(extract(EPOCH FROM p.fecha_hora_paso - a.fecha_hora_paso) / 60)
-                    FROM pasos p
-                    JOIN pasos a ON a.id_recorrido = p.id_recorrido
-                                AND (a.he, a.hm, a.hp, a.hn) = (h.ae, h.am, h.ap, h.an)
-                    WHERE (p.he, p.hm, p.hp, p.hn) = (h.he, h.hm, h.hp, h.hn)) AS minutos,
-                   (SELECT count(*) FROM ultimos u
-                    WHERE (u.he, u.hm, u.hp, u.hn) = (h.he, h.hm, h.hp, h.hn)) AS abandonados
-            FROM hitos h
-        )
-        SELECT m.o, m.he, m.hm, m.hp, m.hn, t.n, round(100.0 * m.pasaron / t.n, 2), round(m.minutos, 2),
-               m.abandonados::INTEGER, m.abandonados > 0 AND m.abandonados = max(m.abandonados) OVER (),
-               t.completos, t.abandonos_total
-        FROM medidas m
-        CROSS JOIN total t
-        WHERE t.n > 0
-        ORDER BY m.o;
+    -- Los recorridos terminados del rango: sin ninguno, la lista viene vacía (criterio 5).
+    SELECT count(*), count(*) FILTER (WHERE rt.estado_recorrido = 'completado'),
+           count(*) FILTER (WHERE rt.estado_recorrido = 'abandonado')
+    INTO v_total, v_completados, v_abandonados
+    FROM v_recorrido_terminado rt
+    WHERE rt.nombre_estado = p_estado AND rt.nombre_municipio = p_municipio AND rt.nombre_ruta = p_ruta
+      AND (p_desde IS NULL OR rt.dia >= p_desde) AND (p_hasta IS NULL OR rt.dia <= p_hasta);
+    IF v_total = 0 THEN
+        RETURN;
+    END IF;
+    -- Criterio 2: el mayor número de abandonos en un hito de la ruta (NULL si no hay).
+    SELECT count(*) INTO v_max_abandonos
+    FROM v_ultimo_paso_abandono u
+    JOIN conforma c ON c.estado_ruta = u.nombre_estado AND c.municipio_ruta = u.nombre_municipio
+                   AND c.nombre_ruta = u.nombre_ruta AND c.estado_hito = u.estado_hito
+                   AND c.municipio_hito = u.municipio_hito AND c.parroquia_hito = u.parroquia_hito
+                   AND c.nombre_hito = u.nombre_hito
+    WHERE u.nombre_estado = p_estado AND u.nombre_municipio = p_municipio AND u.nombre_ruta = p_ruta
+      AND (p_desde IS NULL OR u.dia >= p_desde) AND (p_hasta IS NULL OR u.dia <= p_hasta)
+    GROUP BY c.orden
+    ORDER BY count(*) DESC
+    LIMIT 1;
+    -- Un renglón por hito de la secuencia, con un cursor explícito; cada medida es un
+    -- SELECT … INTO sobre los pasos del rango.
+    FOR h IN c_hitos LOOP
+        orden := h.o;
+        estado_hito := h.he;
+        municipio_hito := h.hm;
+        parroquia_hito := h.hp;
+        nombre_hito := h.hn;
+        total_recorridos := v_total;
+        completados := v_completados;
+        abandonados := v_abandonados;
+        -- Criterio 1: el porcentaje de los recorridos terminados que pasaron por el hito.
+        SELECT count(*) INTO v_pasaron
+        FROM v_paso_terminado p
+        WHERE p.nombre_estado = p_estado AND p.nombre_municipio = p_municipio AND p.nombre_ruta = p_ruta
+          AND (p_desde IS NULL OR p.dia >= p_desde) AND (p_hasta IS NULL OR p.dia <= p_hasta)
+          AND p.estado_hito = h.he AND p.municipio_hito = h.hm AND p.parroquia_hito = h.hp
+          AND p.nombre_hito = h.hn;
+        porcentaje_paso := round(100.0 * v_pasaron / v_total, 2);
+        -- Criterio 3: minutos promedio desde el hito anterior, en los recorridos que
+        -- pasaron por los dos (el primer hito no tiene anterior: NULL).
+        SELECT round(avg(extract(EPOCH FROM p.fecha_hora_paso - a.fecha_hora_paso) / 60), 2)
+        INTO minutos_desde_anterior
+        FROM v_paso_terminado p
+        JOIN v_paso_terminado a ON a.id_recorrido = p.id_recorrido
+                               AND a.estado_hito = h.ae AND a.municipio_hito = h.am
+                               AND a.parroquia_hito = h.ap AND a.nombre_hito = h.an
+        WHERE p.nombre_estado = p_estado AND p.nombre_municipio = p_municipio AND p.nombre_ruta = p_ruta
+          AND (p_desde IS NULL OR p.dia >= p_desde) AND (p_hasta IS NULL OR p.dia <= p_hasta)
+          AND p.estado_hito = h.he AND p.municipio_hito = h.hm AND p.parroquia_hito = h.hp
+          AND p.nombre_hito = h.hn;
+        -- Criterio 2: los abandonados cuyo último paso es este hito, y si es el de más.
+        SELECT count(*) INTO abandonos
+        FROM v_ultimo_paso_abandono u
+        WHERE u.nombre_estado = p_estado AND u.nombre_municipio = p_municipio AND u.nombre_ruta = p_ruta
+          AND (p_desde IS NULL OR u.dia >= p_desde) AND (p_hasta IS NULL OR u.dia <= p_hasta)
+          AND u.estado_hito = h.he AND u.municipio_hito = h.hm AND u.parroquia_hito = h.hp
+          AND u.nombre_hito = h.hn;
+        hito_abandono := abandonos > 0 AND abandonos = v_max_abandonos;
+        RETURN NEXT;
+    END LOOP;
 END;
 $$;
 
@@ -155,6 +255,16 @@ DECLARE
     v_rtn guia.rtn%TYPE;
     v_licencia guia.codigo_licencia%TYPE;
     v_modo VARCHAR;
+    -- Los tramos de la ruta con incidencias activas o preliminares.
+    c_afectados CURSOR FOR
+        SELECT tr.te, tr.tm, tr.tv, tr.tn, k.activas::INTEGER AS activas, k.preliminares::INTEGER AS preliminares
+        FROM v_ruta_tramo tr
+        JOIN v_tramo_incidencias_conteo k ON k.te = tr.te AND k.tm = tr.tm AND k.tv = tr.tv AND k.tn = tr.tn
+        WHERE tr.estado_ruta = p_estado AND tr.municipio_ruta = p_municipio AND tr.nombre_ruta = p_ruta
+          AND (k.activas > 0 OR k.preliminares > 0)
+        ORDER BY tr.tv, tr.tn, tr.te, tr.tm;
+    af RECORD;
+    d RECORD;
 BEGIN
     -- Comprobar la identidad del actor: un visitante o, si no lo es, un guía.
     BEGIN
@@ -167,89 +277,70 @@ BEGIN
         RAISE EXCEPTION 'Elija el modo de transporte: a pie, bicicleta, transporte público o vehículo adaptado.'
             USING ERRCODE = 'invalid_parameter_value';
     END IF;
-    RETURN QUERY
-        WITH tramos_ruta AS (
-            SELECT s.estado_tramo AS te, s.municipio_tramo AS tm, s.nombre_via AS tv, s.numero_tramo AS tn
-            FROM conforma c
-            JOIN se_ubica_en s ON s.estado_hito = c.estado_hito AND s.municipio_hito = c.municipio_hito
-                              AND s.parroquia_hito = c.parroquia_hito AND s.nombre_hito = c.nombre_hito
-            WHERE c.estado_ruta = p_estado AND c.municipio_ruta = p_municipio AND c.nombre_ruta = p_ruta
-            UNION
-            SELECT e.nombre_estado, e.nombre_municipio, e.nombre_via, e.numero_tramo
-            FROM usa u
-            JOIN esta_en e ON e.codigo_terminal = u.codigo_terminal
-            WHERE u.nombre_estado = p_estado AND u.nombre_municipio = p_municipio AND u.nombre_ruta = p_ruta
-        ), conteo AS (
-            SELECT a.nombre_estado AS te, a.nombre_municipio AS tm, a.nombre_via AS tv, a.numero_tramo AS tn,
-                   count(*) FILTER (WHERE i.estado_operativo = 'activa') AS activas,
-                   count(*) FILTER (WHERE i.estado_operativo = 'preliminar') AS preliminares
-            FROM afecta_tramo a
-            JOIN incidencia i ON i.numero_reporte = a.numero_reporte
-            GROUP BY a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo
-        ), afectados AS (
-            SELECT tr.te, tr.tm, tr.tv, tr.tn, k.activas, k.preliminares
-            FROM tramos_ruta tr
-            JOIN conteo k ON (k.te, k.tm, k.tv, k.tn) = (tr.te, tr.tm, tr.tv, tr.tn)
-            WHERE k.activas > 0 OR k.preliminares > 0
-        ), vecinos AS (
-            SELECT af.te, af.tm, af.tv, af.tn,
-                   c.estado_destino AS de, c.municipio_destino AS dm, c.via_destino AS dv, c.tramo_destino AS dn
-            FROM afectados af
-            JOIN conecta c ON (c.estado_origen, c.municipio_origen, c.via_origen, c.tramo_origen)
-                            = (af.te, af.tm, af.tv, af.tn)
-            WHERE af.activas > 0
-            UNION
-            SELECT af.te, af.tm, af.tv, af.tn, c.estado_origen, c.municipio_origen, c.via_origen, c.tramo_origen
-            FROM afectados af
-            JOIN conecta c ON (c.estado_destino, c.municipio_destino, c.via_destino, c.tramo_destino)
-                            = (af.te, af.tm, af.tv, af.tn)
-            WHERE af.activas > 0
-        ), candidatos AS (
-            SELECT v.te, v.tm, v.tv, v.tn, v.de, v.dm, v.dv, v.dn,
-                   vi.estado_via = 'cierre total por mantenimiento' AS cerrada,
-                   EXISTS (SELECT 1 FROM via_modo vm
-                           WHERE vm.nombre_estado = v.de AND vm.nombre_municipio = v.dm AND vm.nombre_via = v.dv
-                             AND vm.modo = v_modo) AS permite,
-                   (SELECT jsonb_build_object('numero', i.numero_reporte, 'narrativa', i.narrativa_evento)
-                    FROM afecta_tramo a
-                    JOIN incidencia i ON i.numero_reporte = a.numero_reporte
-                    WHERE (a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo) = (v.de, v.dm, v.dv, v.dn)
-                      AND i.estado_operativo = 'activa'
-                    ORDER BY i.numero_reporte
-                    LIMIT 1) AS incidencia
-            FROM vecinos v
-            JOIN via vi ON vi.nombre_estado = v.de AND vi.nombre_municipio = v.dm AND vi.nombre_via = v.dv
-        ), desvios AS (
-            SELECT c.te, c.tm, c.tv, c.tn, c.de, c.dm, c.dv, c.dn
-            FROM candidatos c
-            WHERE NOT c.cerrada AND c.permite AND c.incidencia IS NULL
-        ), detalle AS (
-            SELECT af.te, af.tm, af.tv, af.tn,
-                   (SELECT COALESCE(jsonb_agg(jsonb_build_object('numero', i.numero_reporte,
-                                                                 'severidad', i.nivel_severidad,
-                                                                 'estado', i.estado_operativo,
-                                                                 'narrativa', i.narrativa_evento)
-                                              ORDER BY i.estado_operativo, i.numero_reporte), '[]'::JSONB)
-                    FROM afecta_tramo a
-                    JOIN incidencia i ON i.numero_reporte = a.numero_reporte
-                    WHERE (a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo) = (af.te, af.tm, af.tv, af.tn)
-                      AND i.estado_operativo IN ('activa', 'preliminar')) AS incidencias,
-                   (SELECT COALESCE(jsonb_agg(jsonb_build_object('estado', c.de, 'municipio', c.dm, 'via', c.dv,
-                                                                 'tramo', c.dn, 'via_cerrada', c.cerrada,
-                                                                 'permite_modo', c.permite, 'incidencia', c.incidencia)
-                                              ORDER BY c.dv, c.dn), '[]'::JSONB)
-                    FROM candidatos c
-                    WHERE (c.te, c.tm, c.tv, c.tn) = (af.te, af.tm, af.tv, af.tn)) AS conectados
-            FROM afectados af
-        )
-        SELECT af.te, af.tm, af.tv, af.tn, af.activas::INTEGER, af.preliminares::INTEGER,
-               (CASE WHEN af.activas = 0 THEN 'informativo'
-                     WHEN d.dv IS NULL THEN 'sin desvío'
-                     ELSE 'desvío' END)::VARCHAR,
-               d.de, d.dm, d.dv, d.dn, v_modo, dt.incidencias, dt.conectados
-        FROM afectados af
-        JOIN detalle dt ON (dt.te, dt.tm, dt.tv, dt.tn) = (af.te, af.tm, af.tv, af.tn)
-        LEFT JOIN desvios d ON (d.te, d.tm, d.tv, d.tn) = (af.te, af.tm, af.tv, af.tn)
-        ORDER BY af.tv, af.tn, d.dv NULLS FIRST, d.dn;
+    modo := v_modo;
+    -- Un renglón por tramo afectado de la ruta (cursor explícito) o uno por cada desvío.
+    FOR af IN c_afectados LOOP
+        estado_tramo := af.te;
+        municipio_tramo := af.tm;
+        nombre_via := af.tv;
+        numero_tramo := af.tn;
+        incidencias_activas := af.activas;
+        incidencias_preliminares := af.preliminares;
+        -- Las incidencias activas y preliminares del tramo afectado (V06).
+        SELECT COALESCE(jsonb_agg(jsonb_build_object('numero', i.numero_reporte, 'severidad', i.nivel_severidad,
+                                                     'estado', i.estado_operativo,
+                                                     'narrativa', i.narrativa_evento)
+                                  ORDER BY i.estado_operativo, i.numero_reporte), '[]'::JSONB)
+        INTO incidencias
+        FROM afecta_tramo a
+        JOIN incidencia i ON i.numero_reporte = a.numero_reporte
+        WHERE a.nombre_estado = af.te AND a.nombre_municipio = af.tm AND a.nombre_via = af.tv
+          AND a.numero_tramo = af.tn AND i.estado_operativo IN ('activa', 'preliminar');
+        estado_desvio := NULL;
+        municipio_desvio := NULL;
+        via_desvio := NULL;
+        tramo_desvio := NULL;
+        IF af.activas = 0 THEN
+            -- Criterio 1: solo preliminares, un aviso sin desvíos.
+            aviso := 'informativo';
+            conectados := '[]'::JSONB;
+            RETURN NEXT;
+            CONTINUE;
+        END IF;
+        -- Todos los tramos conectados, con lo que descarta a cada uno (V06). La vía
+        -- permite el modo si tiene una fila en via_modo (LEFT JOIN).
+        SELECT COALESCE(jsonb_agg(jsonb_build_object('estado', c.de, 'municipio', c.dm, 'via', c.dv,
+                                                     'tramo', c.dn, 'via_cerrada', c.cerrada,
+                                                     'permite_modo', vm.modo IS NOT NULL,
+                                                     'incidencia', c.incidencia)
+                                  ORDER BY c.dv, c.dn), '[]'::JSONB)
+        INTO conectados
+        FROM v_tramo_candidato c
+        LEFT JOIN via_modo vm ON vm.nombre_estado = c.de AND vm.nombre_municipio = c.dm
+                             AND vm.nombre_via = c.dv AND vm.modo = v_modo
+        WHERE c.te = af.te AND c.tm = af.tm AND c.tv = af.tv AND c.tn = af.tn;
+        -- Criterio 2: cada conectado sin cierre, que permite el modo y sin incidencia activa.
+        aviso := 'desvío';
+        FOR d IN
+            SELECT c.de, c.dm, c.dv, c.dn
+            FROM v_tramo_candidato c
+            JOIN via_modo vm ON vm.nombre_estado = c.de AND vm.nombre_municipio = c.dm
+                            AND vm.nombre_via = c.dv AND vm.modo = v_modo
+            WHERE c.te = af.te AND c.tm = af.tm AND c.tv = af.tv AND c.tn = af.tn
+              AND NOT c.cerrada AND c.incidencia IS NULL
+            ORDER BY c.dv, c.dn
+        LOOP
+            estado_desvio := d.de;
+            municipio_desvio := d.dm;
+            via_desvio := d.dv;
+            tramo_desvio := d.dn;
+            RETURN NEXT;
+        END LOOP;
+        -- Criterio 3: ningún conectado sirve.
+        IF via_desvio IS NULL THEN
+            aviso := 'sin desvío';
+            RETURN NEXT;
+        END IF;
+    END LOOP;
 END;
 $$;

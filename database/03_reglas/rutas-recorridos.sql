@@ -470,6 +470,15 @@ END;
 $$;
 
 -- ------------------------------------------
+-- Cuántos pasos (transita) tiene cada recorrido, para unirlo con LEFT JOIN en vez de
+-- una subconsulta en el SELECT. Sin GRANT: solo la leen las funciones SECURITY DEFINER.
+-- ------------------------------------------------------------
+CREATE VIEW v_recorrido_pasos AS
+SELECT t.id_recorrido, count(*)::INTEGER AS pasos
+FROM transita t
+GROUP BY t.id_recorrido;
+
+-- ------------------------------------------
 -- HU-21, criterio 7: los recorridos del visitante de la sesión, con su ruta, fechas,
 -- estado y cuántos hitos pasó; los más recientes primero.
 -- ------------------------------------------------------------
@@ -496,18 +505,19 @@ BEGIN
     RETURN QUERY
         SELECT x.id_recorrido, s.nombre_estado, s.nombre_municipio, s.nombre_ruta,
                x.fecha_hora_inicio, x.fecha_hora_fin, x.estado_recorrido,
-               (SELECT count(*)::INTEGER FROM transita t WHERE t.id_recorrido = x.id_recorrido),
-               CASE WHEN EXISTS (SELECT 1 FROM ruta_fija f
-                                 WHERE f.nombre_estado = s.nombre_estado AND f.nombre_municipio = s.nombre_municipio
-                                   AND f.nombre_ruta = s.nombre_ruta) THEN 'fija' ELSE 'dinámica' END,
-               (SELECT count(*)::INTEGER FROM conforma c
-                WHERE c.estado_ruta = s.nombre_estado AND c.municipio_ruta = s.nombre_municipio
-                  AND c.nombre_ruta = s.nombre_ruta),
+               COALESCE(t.pasos, 0),
+               CASE WHEN f.nombre_ruta IS NOT NULL THEN 'fija' ELSE 'dinámica' END,
+               COALESCE(h.hitos, 0),
                CASE WHEN x.estado_recorrido IS NULL
                     THEN greatest(0, extract(EPOCH FROM clock_timestamp()::TIMESTAMP - x.fecha_hora_inicio))::INTEGER END
         FROM realiza r
         JOIN recorrido x ON x.id_recorrido = r.id_recorrido
         JOIN sobre s ON s.id_recorrido = r.id_recorrido
+        LEFT JOIN v_recorrido_pasos t ON t.id_recorrido = x.id_recorrido
+        LEFT JOIN ruta_fija f ON f.nombre_estado = s.nombre_estado AND f.nombre_municipio = s.nombre_municipio
+                             AND f.nombre_ruta = s.nombre_ruta
+        LEFT JOIN v_ruta_conteo_hitos h ON h.estado_ruta = s.nombre_estado AND h.municipio_ruta = s.nombre_municipio
+                                       AND h.nombre_ruta = s.nombre_ruta
         WHERE r.cedula_pasaporte = v_visitante
         ORDER BY x.fecha_hora_inicio DESC, x.id_recorrido DESC;
 END;

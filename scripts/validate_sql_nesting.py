@@ -84,16 +84,49 @@ def sql_of_typescript(text: str) -> str:
     return "".join(out)
 
 
+CASE_WORDS = {"CASE", "WHEN", "THEN", "ELSE", "AND", "OR", "NOT"}
+
+
+def condition_clause(tokens: list[tuple[str, int]], idx: int) -> str:
+    """Para EXISTS, IN, ANY y ALL: la cláusula donde está la condición.
+
+    En el WHERE, el HAVING, el ON o una condición de PL/pgSQL (IF, :=) está permitida;
+    dentro de la lista del SELECT (por ejemplo CASE WHEN EXISTS (…)) es una consulta en
+    el SELECT.
+    """
+    depth = 0
+    for j in range(idx - 2, -1, -1):
+        tok = tokens[j][0]
+        upper = tok.upper()
+        if tok == ")":
+            depth += 1
+            continue
+        if tok == "(":
+            if depth == 0:
+                continue  # paréntesis de agrupación alrededor de la condición
+            depth -= 1
+            continue
+        if depth or upper in CASE_WORDS:
+            continue
+        if upper in ("SELECT", "PERFORM", "RETURNING"):
+            return "SELECT"
+        if upper in CLAUSES or upper in PL_BOUNDARIES:
+            return "WHERE"
+    return "WHERE"
+
+
 def classify(tokens: list[tuple[str, int]], idx: int) -> str:
     """tokens[idx] es el paréntesis que abre una subconsulta; devuelve dónde está."""
     prev = tokens[idx - 1][0].upper() if idx > 0 else ""
     prev2 = tokens[idx - 2][0].upper() if idx > 1 else ""
     if prev == "EXISTS":
-        return "WHERE"
+        return condition_clause(tokens, idx)
     if prev == "IN":
-        return "LOOP" if idx > 2 and tokens[idx - 3][0].upper() == "FOR" else "WHERE"
+        if idx > 2 and tokens[idx - 3][0].upper() == "FOR":
+            return "LOOP"
+        return condition_clause(tokens, idx)
     if prev in ("ANY", "ALL", "SOME") and prev2 != "UNION":
-        return "WHERE"
+        return condition_clause(tokens, idx)
     if prev in ("UNION", "INTERSECT", "EXCEPT") or (prev == "ALL" and prev2 == "UNION"):
         return "SET-OPERATOR"
     if prev in ("FROM", "JOIN", "LATERAL"):

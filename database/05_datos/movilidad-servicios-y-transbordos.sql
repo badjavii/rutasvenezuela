@@ -31,7 +31,7 @@ BEGIN
                             fecha_estimada_resolucion)
         VALUES ((v_hoy - 2) + TIME '07:30', 'medio', 'DEMO-S: Obras en la avenida, paso cerrado', 'activa', v_hoy + 10)
         RETURNING numero_reporte INTO v_numero;
-    INSERT INTO genera VALUES (v_numero, (SELECT id_cuenta FROM cuenta_funcionario WHERE cedula_funcionario = 'DEMO-J-F'));
+    INSERT INTO genera SELECT v_numero, f.id_cuenta FROM cuenta_funcionario f WHERE f.cedula_funcionario = 'DEMO-J-F';
     INSERT INTO afecta_tramo VALUES (v_numero, 'Miranda', 'Chacao', 'Avenida Principal de Chacao', 1);
 
     -- Preliminar, reportada por un visitante (RR-87): sin verificación ni cierre.
@@ -39,7 +39,7 @@ BEGIN
                             fecha_estimada_resolucion)
         VALUES ((v_hoy - 1) + TIME '18:00', 'bajo', 'DEMO-S: Semáforo intermitente', 'preliminar', v_hoy + 3)
         RETURNING numero_reporte INTO v_numero;
-    INSERT INTO genera VALUES (v_numero, (SELECT id_cuenta FROM cuenta_visitante WHERE cedula_pasaporte = 'DEMO-S-V1'));
+    INSERT INTO genera SELECT v_numero, v.id_cuenta FROM cuenta_visitante v WHERE v.cedula_pasaporte = 'DEMO-S-V1';
     INSERT INTO afecta_tramo VALUES (v_numero, 'Miranda', 'Sucre', 'Calle Miranda de Petare', 1);
 END
 $$;
