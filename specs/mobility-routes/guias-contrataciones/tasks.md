@@ -16,7 +16,7 @@ El estado de implementación se registra solo aquí. Tablas, claves y reglas: RE
 ## T-02. Capa de aplicación
 
 - [x] Escribir las server actions de HU-29.1, HU-29.2, HU-29.3, HU-29.4, HU-28, VA-3 con `SET LOCAL ROLE`.
-  - [x] HU-29: registrar, consultar, modificar y eliminar guías desde V18 (`web/server/repositories/guides.ts` y `web/server/actions/guides-admin.ts`; RED y GREEN en vitest). `fn_consultar_guias` amplía sus columnas: RED `463a88d`, GREEN `58c2c3c`.
+  - [x] HU-29: registrar, consultar, modificar y eliminar guías desde V18 (`web/server/repositories/guides.ts` y `web/server/actions/guides-admin.ts`; RED y GREEN en vitest). `fn_consultar_guias` amplía sus columnas: RED `463a88d`, GREEN `58c2c3c`. Suma las credenciales validadas (`valida`): RED `30bb11a`, GREEN `8cb98b2` en la base y RED `4e2375d`, GREEN `b4308f7` en la web.
   - [x] VA-3: contratar un guía adscrito desde V04 (`web/server/actions/guides.ts`).
   - [x] HU-28: adscribir y quitar guías desde el editor de V17 (`web/server/actions/fixed-routes.ts`).
 - [x] Probar que un rol sin privilegio recibe el rechazo: las acciones rechazan otra sesión antes de llamar al gestor, y las pruebas SQL de privilegios cubren las rutinas.
