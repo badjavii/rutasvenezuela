@@ -1,3 +1,19 @@
+-- ============================================================
+/**
+ * @file database/tests/datos-credenciales.sql
+ * @brief Disponibilidad y coherencia de las credenciales de demostración.
+ * @spec SDD-AC-03, SDD-AC-06
+ * @test Disponibilidad y coherencia de las credenciales de demostración.
+ * @scenario Inspecciona los registros existentes después de cargar el conjunto de
+ * demostración.
+ * @expected Las reservas y relaciones de demostración cumplen las aserciones del script.
+ * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
+ * @note 8 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
+ * también forman parte de los casos.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+-- ============================================================
+
 -- V08 y V10 comparten la credencial de demostración a través de sus rutinas.
 BEGIN;
 SET LOCAL ROLE rv_owner;

@@ -1,3 +1,18 @@
+-- ============================================================
+/**
+ * @file database/tests/cuentas-tecnicas.sql
+ * @brief Separación de cuentas técnicas y membresías de roles.
+ * @spec SDD-SEG
+ * @test Separación de cuentas técnicas y membresías de roles.
+ * @scenario Ejecuta los casos y las comprobaciones definidos en el script.
+ * @expected Cada login puede asumir exclusivamente los roles que le corresponden.
+ * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
+ * @note 5 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
+ * también forman parte de los casos.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+-- ============================================================
+
 -- Verificar la separación efectiva de logins técnicos.
 BEGIN;
 DO $$

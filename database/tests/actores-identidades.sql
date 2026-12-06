@@ -1,9 +1,17 @@
 -- ============================================================
 /**
  * @file database/tests/actores-identidades.sql
- * @brief Comprueba las asociaciones y restricciones de identidad.
- * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
  * @author Valeria Loreto
+ * @brief Integridad de la especialización de cuentas y asociaciones de actores.
+ * @spec SDD-AC-01
+ * @test Integridad de la especialización de cuentas y asociaciones de actores.
+ * @scenario Ejecuta los casos y las comprobaciones definidos en el script.
+ * @expected Las cuentas y actores válidos cumplen las participaciones y exclusividades
+ * declaradas.
+ * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
+ * @note 3 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
+ * también forman parte de los casos.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

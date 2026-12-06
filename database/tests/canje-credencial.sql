@@ -1,3 +1,20 @@
+-- ============================================================
+/**
+ * @file database/tests/canje-credencial.sql
+ * @brief Canje de credenciales y autorización de sus validadores.
+ * @spec SDD-AC-03
+ * @test Canje de credenciales y autorización de sus validadores.
+ * @scenario Ejecuta los casos y las comprobaciones definidos en el script.
+ * @expected El canje autorizado cumple las condiciones temporales y de estado; los intentos
+ * inválidos se rechazan.
+ * @fixture fixtures/experiencias-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
+ * @note 21 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
+ * también forman parte de los casos.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+-- ============================================================
+
 \encoding UTF8
 BEGIN;
 SET LOCAL ROLE rv_owner;

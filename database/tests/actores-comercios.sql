@@ -1,9 +1,18 @@
 -- ============================================================
 /**
  * @file database/tests/actores-comercios.sql
- * @brief Comprueba las restricciones y relaciones de comercios.
- * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
  * @author Valeria Loreto
+ * @brief Restricciones de comercios, cuentas, ubicaciones y disponibilidad.
+ * @spec SDD-AC-02
+ * @test Restricciones de comercios, cuentas, ubicaciones y disponibilidad.
+ * @scenario Ejecuta los casos y las comprobaciones definidos en el script.
+ * @expected Se aceptan asociaciones válidas y se rechazan dominios, participaciones u
+ * horarios incompatibles.
+ * @restriction RR-47, RR-119, RR-60, RR-121, RR-61, RR-48, RR-63, RR-66, RR-67
+ * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
+ * @note 1 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
+ * también forman parte de los casos.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 
