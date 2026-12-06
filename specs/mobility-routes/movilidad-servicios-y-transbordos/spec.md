@@ -1,5 +1,7 @@
 # Especificación: movilidad servicios y transbordos
 
+**Identificador SDD:** `SDD-MR-06`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de movilidad servicios y transbordos: 2 historias de Sebastián Armas (HU-04, HU-05), conforme a la primera entrega.

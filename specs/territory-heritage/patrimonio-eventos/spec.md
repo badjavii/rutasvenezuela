@@ -1,5 +1,7 @@
 # Especificación: patrimonio eventos
 
+**Identificador SDD:** `SDD-TP-05`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de patrimonio eventos: 4 historias de Javier Otero (HU-24.1, HU-24.2, HU-24.3, HU-24.4), conforme a la primera entrega.

@@ -1,5 +1,7 @@
 # Especificación: reportes afluencia
 
+**Identificador SDD:** `SDD-MR-07`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de reportes afluencia: 1 historia de Sebastián Armas (RP-3), conforme a la primera entrega.

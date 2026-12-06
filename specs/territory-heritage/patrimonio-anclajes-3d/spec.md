@@ -1,5 +1,7 @@
 # Especificación: patrimonio anclajes 3d
 
+**Identificador SDD:** `SDD-TP-04`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de patrimonio anclajes 3d: 9 historias de Javier Otero (HU-02, HU-13.1, HU-13.2, HU-13.3, HU-13.4, HU-14.1, HU-14.2, HU-14.3, HU-14.4), conforme a la primera entrega.

@@ -1,5 +1,7 @@
 # Especificación: rutas tiempos y desvios
 
+**Identificador SDD:** `SDD-MR-08`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de rutas tiempos y desvios: 2 historias de Sebastián Armas (VA-1, VA-2), conforme a la primera entrega.

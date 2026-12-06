@@ -1,5 +1,7 @@
 # Especificación: incidencias gestion
 
+**Identificador SDD:** `SDD-TP-02`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de incidencias gestion: 4 historias de Javier Otero (HU-19, HU-20, HU-36, HU-37), conforme a la primera entrega.
