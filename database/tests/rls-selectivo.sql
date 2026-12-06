@@ -1,3 +1,17 @@
+/**
+ * @file database/tests/rls-selectivo.sql
+ * @brief Aislamiento territorial y permisos del lector interno.
+ * @spec SDD-SEG
+ * @test Aislamiento territorial y permisos del lector interno.
+ * @scenario Dos instituciones con funcionarios y municipios diferentes; comprobar las
+ * políticas bajo el rol lector y las consultas de los actores.
+ * @expected Las políticas y consultas excluyen registros ajenos y el rol lector conserva sus
+ * restricciones.
+ * @fixture fixtures/hitos-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- RLS selectivo: se comprueba la política con el rol interno y las API con actores.
 BEGIN;
 SET LOCAL ROLE rv_owner;

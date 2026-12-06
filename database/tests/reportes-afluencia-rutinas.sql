@@ -1,3 +1,16 @@
+/**
+ * @file database/tests/reportes-afluencia-rutinas.sql
+ * @author Sebastián Armas
+ * @brief Indicadores de afluencia y calidad percibida por ruta.
+ * @spec SDD-MR-07
+ * @test Indicadores de afluencia y calidad percibida por ruta.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Los resultados agregados, fechas y alcance territorial cumplen las aserciones.
+ * @fixture fixtures/cuentas-rutinas.sql, fixtures/hitos-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- ==========================================
 -- tests/reportes-afluencia-rutinas.sql
 -- Responsable: Sebastián Armas
