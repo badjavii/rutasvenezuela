@@ -479,13 +479,13 @@ $$;
 /**
  * @brief Lista los guías registrados. Para V18 devuelve además los municipios de su zona y
  * cuántas experiencias dirige y cuántas contrataciones tiene (sección 8 de la spec).
- * @return Resultado de tipo TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas INTEGER, rutas INTEGER, municipios JSONB, experiencias INTEGER, contrataciones INTEGER).
+ * @return Resultado de tipo TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas INTEGER, rutas INTEGER, municipios JSONB, experiencias INTEGER, contrataciones INTEGER, validaciones INTEGER).
  * @security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_guias()
 RETURNS TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER,
                tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas INTEGER, rutas INTEGER,
-               municipios JSONB, experiencias INTEGER, contrataciones INTEGER)
+               municipios JSONB, experiencias INTEGER, contrataciones INTEGER, validaciones INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = rutasvzla, pg_temp
@@ -509,7 +509,10 @@ BEGIN
                (SELECT count(*)::INTEGER FROM dirige d
                 WHERE d.rtn = g.rtn AND d.codigo_licencia = g.codigo_licencia),
                (SELECT count(*)::INTEGER FROM contrata_guia c
-                WHERE c.rtn = g.rtn AND c.codigo_licencia = g.codigo_licencia)
+                WHERE c.rtn = g.rtn AND c.codigo_licencia = g.codigo_licencia),
+               -- Credenciales que validó con su cuenta (valida, de Valeria).
+               (SELECT count(*)::INTEGER FROM cuenta_guia cg JOIN valida v ON v.id_cuenta = cg.id_cuenta
+                WHERE cg.rtn = g.rtn AND cg.codigo_licencia = g.codigo_licencia)
         FROM guia g
         ORDER BY g.rtn, g.codigo_licencia;
 END;

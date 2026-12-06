@@ -53,11 +53,11 @@ async function guides(): Promise<void> {
     rtn: "0187-2214", codigo_licencia: "LIC-DC-5530", acreditacion: "INATUR", anios_trayectoria: 8, tarifa_horaria: "320.00",
     idiomas: ["español", "inglés"], especialidades: ["historia"], zonas: 2, rutas: 1,
     municipios: [{ estado: "Distrito Capital", municipio: "Libertador" }, { estado: "Miranda", municipio: "Sucre" }],
-    experiencias: 0, contrataciones: 3,
+    experiencias: 0, contrataciones: 3, validaciones: 4,
   }]];
   expect(await loadGuides(session)).toEqual([{
     key: KEY, accreditation: "INATUR", years: 8, specialties: ["historia"], languages: ["español", "inglés"], hourlyRate: 320,
-    zone: ["Libertador", "Sucre"], activity: { routes: 1, experiences: 0, hires: 3, validations: 0 },
+    zone: ["Libertador", "Sucre"], activity: { routes: 1, experiences: 0, hires: 3, validations: 4 },
   }]);
   expect(calls).toEqual([{ statement: "SELECT * FROM rutasvzla.fn_consultar_guias()", values: [] }]);
 }

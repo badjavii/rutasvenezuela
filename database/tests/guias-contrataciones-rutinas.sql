@@ -384,5 +384,43 @@ BEGIN
     END IF;
 END
 $$;
+
+-- ------------------------------------------
+-- V18: las credenciales que el guía validó (valida, de Valeria) cuentan en su actividad
+-- y también impiden eliminarlo (HU-29.4, criterio 2).
+SET CONSTRAINTS ALL DEFERRED;
+RESET ROLE;
+SET SESSION AUTHORIZATION app_rv_admin;
+SET LOCAL ROLE rol_administrador;
+SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
+CALL sp_registrar_guia('RTN-G3', 'LIC-3', 'Intérprete', 2, 18.00, 'clave-del-guia-3',
+                       ARRAY['español'], ARRAY['historia'], jsonb_build_array(pg_temp.zona('Municipio A')));
+RESET SESSION AUTHORIZATION;
+SET LOCAL ROLE rv_owner;
+INSERT INTO credencial_digital VALUES ('CRED-GCR-1', '2026-12-20 10:00', 10.00, 1, 'canjeado'),
+                                      ('CRED-GCR-2', '2026-12-20 11:00', 10.00, 2, 'canjeado');
+INSERT INTO valida SELECT 'CRED-GCR-1', id_cuenta FROM cuenta_guia WHERE rtn = 'RTN-G3';
+INSERT INTO valida SELECT 'CRED-GCR-2', id_cuenta FROM cuenta_guia WHERE rtn = 'RTN-G1';
+RESET ROLE;
+SET SESSION AUTHORIZATION app_rv_admin;
+SET LOCAL ROLE rol_administrador;
+SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
+DO $$
+BEGIN
+    IF (SELECT array_agg(rtn || '/' || validaciones ORDER BY rtn) FROM fn_consultar_guias() WHERE rtn IN ('RTN-G1', 'RTN-G3'))
+       IS DISTINCT FROM ARRAY['RTN-G1/1', 'RTN-G3/1'] THEN
+        RAISE EXCEPTION 'V18 no cuenta las credenciales que validó cada guía';
+    END IF;
+    BEGIN
+        CALL sp_eliminar_guia('RTN-G3', 'LIC-3');
+        RAISE EXCEPTION 'Se eliminó un guía con credenciales validadas (HU-29.4, criterio 2)';
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
+        IF SQLERRM NOT LIKE '%credenciales validadas%' THEN
+            RAISE EXCEPTION 'El mensaje no dice que el guía validó credenciales: %', SQLERRM;
+        END IF;
+    END;
+END
+$$;
+RESET SESSION AUTHORIZATION;
 ROLLBACK;
 \echo 'OK: guias-contrataciones (rutinas de HU-28, HU-29 y VA-3)'
