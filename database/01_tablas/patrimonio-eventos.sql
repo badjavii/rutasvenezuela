@@ -2,27 +2,32 @@
 /**
  * @file database/01_tablas/patrimonio-eventos.sql
  * @author Javier Otero
- * @brief Relaciones y restricciones de patrimonio eventos.
+ * @brief Eventos culturales asociados a hitos patrimoniales.
+ * @spec SDD-TP-05
+ *
+ * @tables
+ * 1. evento
+ *
  * @note Las claves foráneas se incorporan en la fase 02.
+ * Las comprobaciones entre relaciones se completan en la fase 03.
+ * Los privilegios se definen en la fase 04.
  */
 -- ============================================================
 
--- ==========================================
--- 01_tablas/patrimonio-eventos.sql
--- Responsable: Javier Otero
--- ==========================================
--- Tablas: evento
--- Spec: specs/territory-heritage/patrimonio-eventos/spec.md (sección 5)
--- CREATE TABLE con clave primaria, NOT NULL, UNIQUE y CHECK simples, sin claves foráneas.
--- Cada restricción que implementa una RR lleva su comentario -- RR-n.
-
+/**
+ * @brief Configura la ruta de búsqueda para la sesión de construcción.
+ * @details Prioriza rutasvzla, seguido de public y extensions para los objetos
+ * compartidos y de extensiones.
+ * @note PostgreSQL conserva sus reglas implícitas para pg_catalog y pg_temp.
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de confianza.
+ */
 SET search_path TO rutasvzla, public, extensions;
 
--- Capítulo 6.1: identidad de evento dentro de un hito por nombre y fecha.
--- Tabla "evento"
--- ------------------------------------------------------------
 /**
  * @brief Evento cultural identificado por hito, nombre y fecha.
+ *
+ * @details Clave natural por hito, nombre y fecha de inicio (capítulo 6.1); permite repetir
+ * el nombre en otras fechas o hitos.
  */
 CREATE TABLE evento (
     nombre_estado VARCHAR(100) NOT NULL,

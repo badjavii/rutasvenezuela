@@ -2,27 +2,34 @@
 /**
  * @file database/01_tablas/territorio-catalogo.sql
  * @author Javier Otero
- * @brief Relaciones y restricciones de territorio catalogo.
+ * @brief Catálogo jerárquico de estados, municipios y parroquias.
+ * @spec SDD-TP-07
+ *
+ * @tables
+ * 1. estado
+ * 2. municipio
+ * 3. parroquia
+ *
  * @note Las claves foráneas se incorporan en la fase 02.
+ * Las comprobaciones entre relaciones se completan en la fase 03.
+ * Los privilegios se definen en la fase 04.
  */
 -- ============================================================
 
--- ==========================================
--- 01_tablas/territorio-catalogo.sql
--- Responsable: Javier Otero
--- ==========================================
--- Tablas: estado, municipio, parroquia
--- Spec: specs/territory-heritage/territorio-catalogo/spec.md (sección 5)
--- CREATE TABLE con clave primaria, NOT NULL, UNIQUE y CHECK simples, sin claves foráneas.
--- Cada restricción que implementa una RR lleva su comentario -- RR-n.
-
+/**
+ * @brief Configura la ruta de búsqueda para la sesión de construcción.
+ * @details Prioriza rutasvzla, seguido de public y extensions para los objetos
+ * compartidos y de extensiones.
+ * @note PostgreSQL conserva sus reglas implícitas para pg_catalog y pg_temp.
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de confianza.
+ */
 SET search_path TO rutasvzla, public, extensions;
 
--- Capítulo 6.1: claves naturales; HU-12.1, HU-33.1 y HU-34.1.
--- Tabla "estado"
--- ------------------------------------------------------------
 /**
  * @brief Entidad federal que agrupa municipios.
+ *
+ * @details Clave natural por nombre (HU-12.1, capítulo 6.1); referencia raíz de la
+ * jerarquía territorial.
  */
 CREATE TABLE estado (
     nombre_estado VARCHAR(100) NOT NULL,
@@ -30,10 +37,11 @@ CREATE TABLE estado (
     CONSTRAINT pk_estado PRIMARY KEY (nombre_estado)
 );
 
--- Tabla "municipio"
--- ------------------------------------------------------------
 /**
  * @brief División territorial identificada por estado y nombre.
+ *
+ * @details Clave compuesta por estado y municipio (HU-33.1); permite nombres iguales en
+ * estados distintos. La FK al estado se agrega en fase 02.
  */
 CREATE TABLE municipio (
     nombre_estado VARCHAR(100) NOT NULL,
@@ -42,10 +50,11 @@ CREATE TABLE municipio (
     CONSTRAINT pk_municipio PRIMARY KEY (nombre_estado, nombre_municipio)
 );
 
--- Tabla "parroquia"
--- ------------------------------------------------------------
 /**
  * @brief División de un municipio identificada por su clave territorial completa.
+ *
+ * @details Clave compuesta por estado, municipio y parroquia (HU-34.1); permite nombres
+ * iguales en municipios distintos. La FK al municipio se agrega en fase 02.
  */
 CREATE TABLE parroquia (
     nombre_estado VARCHAR(100) NOT NULL,
