@@ -1,3 +1,24 @@
+-- ============================================================
+/**
+ * @file database/05_datos/actores-v18.sql
+ * @author Valeria Loreto
+ * @brief Actores ficticios para búsqueda, ordenamiento y paginación de V18.
+ * @spec SDD-AC-01, SDD-AC-02
+ * @dataset Visitantes, funcionarios y comercios ficticios con sus cuentas y relaciones.
+ * @dependencies instituciones-entes, catálogos de horarios y ubicaciones.
+ * @tables visitante, cuenta, cuenta_visitante, funcionario, cuenta_funcionario, pertenece_a,
+ * horario, comercio, cuenta_comercio, ubicacion_geografica, ubicado, disponible
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ * @security Los hashes se generan con valores aleatorios; las claves DEMO se habilitan
+ * mediante demo-acceso.sql.
+ */
+-- ============================================================
+
 -- Valeria Loreto · Actores ficticios para buscar, ordenar y paginar en V18.
 -- Las claves con prefijo de demostración funcionan con database/demo-acceso.sql.
 SET LOCAL search_path TO rutasvzla, pg_catalog;

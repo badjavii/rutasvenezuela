@@ -1,7 +1,24 @@
--- ==========================================
+-- ============================================================
+/**
+ * @file database/05_datos/patrimonio-hitos.sql
+ * @author Javier Otero
+ * @brief Carga hitos ficticios con categorías, ubicaciones y horarios.
+ * @spec SDD-TP-06
+ * @dataset Coordenadas y elevaciones aproximadas, nombres ficticios y horarios simulados.
+ * @dependencies territorio-catalogo.
+ * @tables categoria, ubicacion_geografica, horario, hito, clasifica, registra, abre
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ */
+-- ============================================================
+
 -- 05_datos/patrimonio-hitos.sql
 -- Responsable: Javier Otero
--- ==========================================
+
 -- Hitos FICTICIOS, coordenadas y elevaciones aproximadas, horarios simulados.
 -- Los nombres no representan lugares turísticos verificados.
 -- Se cargan después del territorio. SE_UBICA_EN se completa al integrar vías/tramos.
@@ -9,7 +26,7 @@
 
 SET search_path TO rutasvzla, public, extensions;
 
--- ------------------------------------------
+
 -- Catálogos compartidos
 INSERT INTO categoria (denominacion) VALUES
     ('Patrimonio histórico'),
@@ -42,7 +59,7 @@ INSERT INTO horario (dia_semana, hora_apertura, hora_cierre) VALUES
     ('domingo', '09:00', '17:00')
 ON CONFLICT DO NOTHING;
 
--- ------------------------------------------
+
 -- Hitos y asociaciones obligatorias
 INSERT INTO hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, descripcion, libre_acceso, estado_operativo, altura_dentro_estructura) VALUES
     ('Distrito Capital', 'Libertador', 'Catedral', 'Centro histórico de demostración', 'Registro ficticio para demostrar las funciones de RutasVenezuela.', TRUE, 'disponible', NULL),

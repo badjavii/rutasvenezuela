@@ -2,11 +2,23 @@
 /**
  * @file database/05_datos/instituciones-entes.sql
  * @author Javier Otero
- * @brief Cinco instituciones ficticias con cuenta y competencia territorial.
- * @security Las contraseñas aleatorias no se guardan ni se publican.
- * @note Solo datos de demostración; no representan entidades reales.
+ * @brief Carga instituciones ficticias y su competencia territorial.
+ * @spec SDD-TP-03
+ * @dataset Cinco entes de nivel municipal, estadal o nacional, con cuenta y competencia.
+ * @dependencies territorio-catalogo, cuentas y rutinas de hash de fase 03.
+ * @tables ente_publico, cuenta, cuenta_ente_publico, competencia
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ * @security No se publican contraseñas; los entes no representan instituciones reales.
+ * @note Las contraseñas aleatorias no se guardan ni se publican. Solo datos de demostración;
+ * no representan entidades reales.
  */
 -- ============================================================
+
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
 -- Crear la cuenta obligatoria de cada ente y su asociación, RR-17 y RR-61.

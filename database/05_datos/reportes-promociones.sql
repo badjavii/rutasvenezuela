@@ -1,3 +1,25 @@
+-- ============================================================
+/**
+ * @file database/05_datos/reportes-promociones.sql
+ * @brief Carga experiencias y credenciales para demostrar el desempeño de promociones.
+ * @spec SDD-AC-06, SDD-AC-04, SDD-AC-03
+ * @dataset Vincula la reserva de defensa a una experiencia y carga ediciones ficticias para
+ * V11 y V20.
+ * @dependencies credenciales-gestion, demo-dependencias-sebastian, guias-contrataciones,
+ * rutas-gestion, patrimonio-hitos.
+ * @tables rutasvzla.experiencia_turistica, rutasvzla.promueve, rutasvzla.dirige,
+ * rutasvzla.transcurre, rutasvzla.incluye, rutasvzla.ampara, rutasvzla.incluye_comercio,
+ * rutasvzla.credencial_digital, rutasvzla.adquiere, rutasvzla.reserva_comercio,
+ * rutasvzla.valida, rutasvzla.reserva_hito
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ */
+-- ============================================================
+
 -- RP-2. La reserva de defensa se mantiene en su hito original y ampara
 -- una visita del comercio y el guía de Caracas que ya existen en el catálogo.
 DO $$

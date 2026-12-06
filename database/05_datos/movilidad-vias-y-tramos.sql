@@ -1,7 +1,25 @@
--- ==========================================
+-- ============================================================
+/**
+ * @file database/05_datos/movilidad-vias-y-tramos.sql
+ * @author Sebastián Armas
+ * @brief Carga vías, modos, tramos y conexiones ficticias.
+ * @spec SDD-MR-03
+ * @dataset Tipos de vía, modos, pendientes, escalinatas y conexiones entre vías y
+ * municipios.
+ * @dependencies territorio-catalogo.
+ * @tables via, via_modo, tramo, conecta
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ */
+-- ============================================================
+
 -- 05_datos/movilidad-vias-y-tramos.sql
 -- Responsable: Sebastián Armas
--- ==========================================
+
 -- Vías, modos, tramos y conexiones FICTICIOS para la demostración (HU-15 y HU-35).
 -- Usan los municipios de 05_datos/territorio-catalogo.sql (Javier). Los nombres son
 -- genéricos y las condiciones simuladas: no describen calles reales.

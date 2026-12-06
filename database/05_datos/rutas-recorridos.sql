@@ -2,7 +2,18 @@
 /**
  * @file database/05_datos/rutas-recorridos.sql
  * @author Sebastián Armas
- * @brief Recorridos ficticios para demostrar HU-21, VA-1 y RP-3.
+ * @brief Carga recorridos ficticios para HU-21, VA-1 y RP-3.
+ * @spec SDD-MR-05
+ * @dataset Recorridos completos, abandonados y en curso, con pasos y fechas de noviembre y
+ * diciembre.
+ * @dependencies rutas-gestion, demo-dependencias-sebastian, patrimonio-hitos.
+ * @tables recorrido, realiza, sobre, transita
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
  * @note RR-44, RR-45, RR-112, RR-114 y RR-115 se verifican al COMMIT de build.sql.
  */
 -- ============================================================

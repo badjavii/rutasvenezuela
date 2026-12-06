@@ -1,7 +1,24 @@
--- ==========================================
+-- ============================================================
+/**
+ * @file database/05_datos/territorio-catalogo.sql
+ * @author Javier Otero
+ * @brief Carga el subconjunto territorial de referencia.
+ * @spec SDD-TP-07
+ * @dataset Siete entidades federales, diez municipios y sus parroquias seleccionadas;
+ * nombres normalizados.
+ * @dependencies Tablas estado, municipio y parroquia; orden jerárquico.
+ * @tables estado, municipio, parroquia
+ * @source https://github.com/zokeber/venezuela-json/blob/master/venezuela.json
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ */
+-- ============================================================
+
 -- 05_datos/territorio-catalogo.sql
 -- Responsable: Javier Otero
--- ==========================================
+
 -- Subconjunto de la división político-territorial para los diez municipios solicitados.
 -- Fuente de referencia: https://github.com/zokeber/venezuela-json/blob/master/venezuela.json
 -- Normalización de nombres y tildes; no es un censo oficial exhaustivo.
@@ -9,7 +26,7 @@
 
 SET search_path TO rutasvzla, public, extensions;
 
--- ------------------------------------------
+
 -- Estados / entidades federales
 INSERT INTO estado (nombre_estado) VALUES
     ('Distrito Capital'),
@@ -21,7 +38,7 @@ INSERT INTO estado (nombre_estado) VALUES
     ('Falcón')
 ON CONFLICT DO NOTHING;
 
--- ------------------------------------------
+
 -- Municipios
 INSERT INTO municipio (nombre_estado, nombre_municipio) VALUES
     ('Distrito Capital', 'Libertador'),
@@ -36,7 +53,7 @@ INSERT INTO municipio (nombre_estado, nombre_municipio) VALUES
     ('Falcón', 'Miranda')
 ON CONFLICT DO NOTHING;
 
--- ------------------------------------------
+
 -- Parroquias de los municipios seleccionados
 INSERT INTO parroquia (nombre_estado, nombre_municipio, nombre_parroquia) VALUES
     ('Distrito Capital', 'Libertador', '23 de Enero'),
