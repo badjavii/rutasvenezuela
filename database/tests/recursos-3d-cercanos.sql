@@ -2,8 +2,15 @@
 /**
  * @file database/tests/recursos-3d-cercanos.sql
  * @author Javier Otero
- * @brief HU-02: proximidad, contenido de la respuesta y autorización.
- * @note Fixtures aislados, rollback. No prueba la cámara del navegador.
+ * @brief Consulta de recursos tridimensionales cercanos.
+ * @spec SDD-TP-04
+ * @test Consulta de recursos tridimensionales cercanos.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected La selección por cercanía y las comprobaciones asociadas producen los resultados
+ * esperados.
+ * @fixture fixtures/hitos-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 BEGIN;

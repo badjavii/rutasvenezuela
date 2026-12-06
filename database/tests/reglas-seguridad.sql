@@ -1,8 +1,14 @@
 -- ============================================================
 /**
  * @file database/tests/reglas-seguridad.sql
- * @brief Verifica los privilegios efectivos de las reglas y triggers.
- * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @brief Controles de privilegios de las rutinas y relaciones.
+ * @spec SDD-SEG
+ * @test Controles de privilegios de las rutinas y relaciones.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Los permisos y rechazos comprobados respetan la separación de responsabilidades.
+ * @restriction RR-29, RR-30
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

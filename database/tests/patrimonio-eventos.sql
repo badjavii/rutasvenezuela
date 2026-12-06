@@ -2,8 +2,13 @@
 /**
  * @file database/tests/patrimonio-eventos.sql
  * @author Javier Otero
- * @brief Verifica las restricciones y operaciones de eventos culturales.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Integridad de los eventos vinculados con hitos.
+ * @spec SDD-TP-05
+ * @test Integridad de los eventos vinculados con hitos.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las asociaciones y operaciones válidas cumplen las restricciones declaradas.
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

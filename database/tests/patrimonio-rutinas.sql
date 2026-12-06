@@ -2,8 +2,14 @@
 /**
  * @file database/tests/patrimonio-rutinas.sql
  * @author Javier Otero
- * @brief Comprueba operaciones administrativas de hitos y recursos 3D, dependencias y permisos.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Rutinas de gestión patrimonial.
+ * @spec SDD-TP-06, SDD-TP-04
+ * @test Rutinas de gestión patrimonial.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las operaciones de administración y consulta satisfacen las aserciones.
+ * @restriction RR-13
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

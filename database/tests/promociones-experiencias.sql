@@ -1,3 +1,16 @@
+/**
+ * @file database/tests/promociones-experiencias.sql
+ * @brief Restricciones relacionales de experiencias y promociones.
+ * @spec SDD-AC-04
+ * @test Restricciones relacionales de experiencias y promociones.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las relaciones válidas se aceptan y las infracciones previstas se rechazan.
+ * @fixture fixtures/experiencias-prueba.sql
+ * @restriction RR-69, RR-70, RR-71, RR-124, RR-125, RR-126
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- Integridad de las seis relaciones de experiencias turísticas.
 BEGIN;
 SET LOCAL ROLE rv_owner;
