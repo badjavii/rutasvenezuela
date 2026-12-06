@@ -59,10 +59,10 @@ const DETAIL = {
   evaluaciones: 2,
   guias: ["0187-2214"],
   pasos: [
-    { orden: 1, tipo: "hito", nombre: "Plaza Bolívar", modalidad: null, latitud: 10.5, longitud: -66.9, distancia_m: null },
+    { orden: 1, tipo: "hito", nombre: "Plaza Bolívar", estado: "Distrito Capital", municipio: "Libertador", parroquia: "Catedral", modalidad: null, latitud: 10.5, longitud: -66.9, distancia_m: null },
     { orden: 2, tipo: "parada", nombre: "Estación Capitolio", modalidad: "metro", latitud: 10.51, longitud: -66.9, distancia_m: 350 },
     { orden: 3, tipo: "parada", nombre: "Parada Baralt", modalidad: "autobús", latitud: 10.52, longitud: -66.9, distancia_m: 610 },
-    { orden: 4, tipo: "hito", nombre: "Panteón Nacional", modalidad: null, latitud: 10.53, longitud: -66.9, distancia_m: 560 },
+    { orden: 4, tipo: "hito", nombre: "Panteón Nacional", estado: "Distrito Capital", municipio: "Libertador", parroquia: "Altagracia", modalidad: null, latitud: 10.53, longitud: -66.9, distancia_m: 560 },
   ],
 };
 
@@ -86,10 +86,12 @@ async function detail(): Promise<void> {
   });
   expect(found?.stops).toBe(2);
   expect(found?.steps).toEqual([
-    { order: 1, kind: "hito", name: "Plaza Bolívar", detail: "Hito", distanceFromPrevious: null, position: { latitude: 10.5, longitude: -66.9 }, unavailable: false },
-    { order: 2, kind: "parada", name: "Estación Capitolio", detail: "Parada · Metro", distanceFromPrevious: 350, position: { latitude: 10.51, longitude: -66.9 }, unavailable: false },
-    { order: 3, kind: "parada", name: "Parada Baralt", detail: "Parada · Autobús", distanceFromPrevious: 610, position: { latitude: 10.52, longitude: -66.9 }, unavailable: true },
-    { order: 4, kind: "hito", name: "Panteón Nacional", detail: "Hito", distanceFromPrevious: 560, position: { latitude: 10.53, longitude: -66.9 }, unavailable: false },
+    { order: 1, kind: "hito", name: "Plaza Bolívar", detail: "Hito", distanceFromPrevious: null, position: { latitude: 10.5, longitude: -66.9 }, unavailable: false,
+      landmark: { state: "Distrito Capital", municipality: "Libertador", parish: "Catedral", name: "Plaza Bolívar" } },
+    { order: 2, kind: "parada", name: "Estación Capitolio", detail: "Parada · Metro", distanceFromPrevious: 350, position: { latitude: 10.51, longitude: -66.9 }, unavailable: false, landmark: null },
+    { order: 3, kind: "parada", name: "Parada Baralt", detail: "Parada · Autobús", distanceFromPrevious: 610, position: { latitude: 10.52, longitude: -66.9 }, unavailable: true, landmark: null },
+    { order: 4, kind: "hito", name: "Panteón Nacional", detail: "Hito", distanceFromPrevious: 560, position: { latitude: 10.53, longitude: -66.9 }, unavailable: false,
+      landmark: { state: "Distrito Capital", municipality: "Libertador", parish: "Altagracia", name: "Panteón Nacional" } },
   ]);
 }
 it("arma la cabecera y la secuencia, y marca las paradas sin transbordo", detail);

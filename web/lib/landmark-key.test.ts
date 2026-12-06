@@ -1,7 +1,7 @@
 // El editor de rutas envía cada hito de la secuencia con su clave del modelo
 // (estado, municipio, parroquia y nombre). La server action la lee con decodeLandmarkKey.
 import { describe, expect, it } from "vitest";
-import { decodeLandmarkKey, encodeLandmarkKey } from "./landmark-key";
+import { decodeLandmarkKey, encodeLandmarkKey, landmarkHref } from "./landmark-key";
 import type { LandmarkKey } from "./landmark-key";
 
 const catedral: LandmarkKey = { state: "Distrito Capital", municipality: "Libertador", parish: "Catedral", name: "Catedral de Caracas" };
@@ -32,3 +32,12 @@ function describeLandmarkKey(): void {
 }
 
 describe("encodeLandmarkKey y decodeLandmarkKey", describeLandmarkKey);
+
+// La ficha del hito (V03) vive en /hitos/estado/municipio/parroquia/nombre, con cada
+// parte codificada para la URL.
+function linksToProfile(): void {
+  expect(landmarkHref(catedral)).toBe("/hitos/Distrito%20Capital/Libertador/Catedral/Catedral%20de%20Caracas");
+  expect(landmarkHref({ state: "Miranda", municipality: "Brión", parish: "Higuerote", name: "Mirador / costa" }))
+    .toBe("/hitos/Miranda/Bri%C3%B3n/Higuerote/Mirador%20%2F%20costa");
+}
+it("arma el enlace a la ficha del hito", linksToProfile);
