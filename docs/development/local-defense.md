@@ -40,3 +40,7 @@ python3 scripts/defense.py logs web
 ```
 
 Los logs de ambos servicios tienen rotación por tamaño (5 archivos de 10 MB por contenedor), no retención temporal garantizada. `down` o recrear contenedores puede eliminar el historial. No compartir logs sin revisión. Véase [auditoría de operaciones sensibles](sensitive-operation-audit.md).
+
+## Entornos independientes de defensa
+
+Ver [despliegue y perfiles](deployment.md) para usar la aplicación local con Supabase, desplegar la misma imagen web en un servidor y preparar un arranque sin Internet. Tras construir y probar ambas imágenes, `python3 scripts/defense.py start web --offline` no solicita descargas ni reconstrucciones.

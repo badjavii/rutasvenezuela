@@ -51,8 +51,14 @@ def psql(*args, capture=False):
                "-U", "postgres", "-d", "rutasvenezuela", *args, capture=capture)
 
 
-def start_db():
-    run("up", "-d", "--wait", "--build", "db")
+def start_db(offline=False):
+    """@brief Iniciar PostgreSQL local; offline reutiliza la imagen preparada.
+    @param offline Prohíbe construir o descargar imágenes.
+    """
+    if offline:
+        run("up", "-d", "--wait", "--no-build", "--pull", "never", "db")
+    else:
+        run("up", "-d", "--wait", "--build", "db")
 
 
 def configure():
@@ -93,6 +99,8 @@ def main():
     for action in ("start", "stop", "logs"):
         cmd = sub.add_parser(action)
         cmd.add_argument("target", choices=("db", "web", "all"), default="all", nargs="?")
+        if action == "start":
+            cmd.add_argument("--offline", action="store_true", help="Reutilizar imágenes locales sin descargas")
     sub.add_parser("status")
     sub.add_parser("test")
     rebuild = sub.add_parser("rebuild", help="Reconstruir el esquema local (borra datos)")
@@ -107,14 +115,17 @@ def main():
         parser.error("Ejecute init primero.")
     if args.command == "start":
         if args.target == "db":
-            start_db()
+            start_db(args.offline)
         else:
-            start_db()
+            start_db(args.offline)
             if not schema_exists():
                 parser.error("Falta el esquema; ejecute init.")
             if not isolated_roles_exist():
                 parser.error("Faltan roles técnicos. Actualice el esquema antes de iniciar web; no se borraron datos.")
-            run("--profile", "web", "up", "-d", "--wait", "--build", "web")
+            if args.offline:
+                run("--profile", "web", "up", "-d", "--wait", "--no-build", "--pull", "never", "web")
+            else:
+                run("--profile", "web", "up", "-d", "--wait", "--build", "web")
     elif args.command == "stop":
         if args.target == "db":
             # No dejar el servidor web ejecutándose con su dependencia parada.

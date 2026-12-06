@@ -71,6 +71,7 @@ services:
       context: ./web
       dockerfile: Dockerfile
     environment:
+      RV_DB_TARGET: local
       DATABASE_URL: postgresql://app_rv:${RV_APP_PASSWORD}@db:5432/rutasvenezuela
       RV_AUTH_DATABASE_URL: postgresql://app_rv_auth:${RV_AUTH_PASSWORD}@db:5432/rutasvenezuela
       RV_ADMIN_DATABASE_URL: postgresql://app_rv_admin:${RV_ADMIN_PASSWORD}@db:5432/rutasvenezuela

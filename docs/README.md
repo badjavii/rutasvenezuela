@@ -62,3 +62,5 @@ El contenido se redacta en español. Los identificadores de archivos, ramas, com
 Para preparar el entorno PostgreSQL alojado, consultar [configuración de Supabase](development/supabase-setup.md).
 
 - [Estándar de documentación de código (Doxygen/JSDoc)](development/code-documentation-guide.md)
+
+- [Despliegue y perfiles local/Supabase](development/deployment.md)
