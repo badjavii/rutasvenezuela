@@ -2,7 +2,7 @@
 /**
  * @file database/02_claves/credenciales-gestion.sql
  * @author Valeria Loreto
- * @brief Establece la integridad referencial de Adquisición, destinos, experiencias y
+ * @brief Establece la integridad referencial de adquisición, destinos, experiencias y
  * cuentas validadoras de credenciales.
  * @spec SDD-AC-03
  *

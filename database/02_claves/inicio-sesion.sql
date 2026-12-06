@@ -2,7 +2,7 @@
 /**
  * @file database/02_claves/inicio-sesion.sql
  * @author Sebastián Armas
- * @brief Establece la integridad referencial de Sesiones web y su cuenta de
+ * @brief Establece la integridad referencial de sesiones web y su cuenta de
  * autenticación (HU-08, sección 8).
  * @spec SDD-AC-01
  *

@@ -2,7 +2,7 @@
 /**
  * @file database/02_claves/movilidad-paradas.sql
  * @author Sebastián Armas
- * @brief Establece la integridad referencial de Paradas, equipamiento, tramos,
+ * @brief Establece la integridad referencial de paradas, equipamiento, tramos,
  * ubicaciones, horarios e hitos cercanos.
  * @spec SDD-MR-02
  *
@@ -159,8 +159,7 @@ ALTER TABLE esta_en
  * ON DELETE RESTRICT: Impide eliminar la fila de ubicacion_geografica mientras
  * se_localiza la referencie.
  * @note La ubicación y los horarios son los catálogos compartidos de patrimonio-hitos:
- * una ubicación o un horario en uso por una parada no se eliminan. Acción por defecto,
- * ON DELETE RESTRICT, como registra y abre en patrimonio-hitos.
+ * una ubicación o un horario en uso por una parada no se eliminan. acción explícita ON DELETE RESTRICT, como registra y abre en patrimonio-hitos.
  */
 ALTER TABLE se_localiza
     ADD CONSTRAINT fk_se_localiza_ubicacion_geografica

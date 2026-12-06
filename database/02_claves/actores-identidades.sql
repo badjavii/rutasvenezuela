@@ -2,7 +2,7 @@
 /**
  * @file database/02_claves/actores-identidades.sql
  * @author Valeria Loreto
- * @brief Establece la integridad referencial de Identidades de actores, cuentas lógicas
+ * @brief Establece la integridad referencial de identidades de actores, cuentas lógicas
  * y adscripción institucional.
  * @spec SDD-AC-01
  *

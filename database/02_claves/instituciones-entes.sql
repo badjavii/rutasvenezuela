@@ -2,7 +2,7 @@
 /**
  * @file database/02_claves/instituciones-entes.sql
  * @author Javier Otero
- * @brief Establece la integridad referencial de Entes públicos, cuentas y competencia
+ * @brief Establece la integridad referencial de entes públicos, cuentas y competencia
  * territorial.
  * @spec SDD-TP-03
  *

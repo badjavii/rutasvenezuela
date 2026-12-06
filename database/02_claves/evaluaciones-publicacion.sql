@@ -2,7 +2,7 @@
 /**
  * @file database/02_claves/evaluaciones-publicacion.sql
  * @author Javier Otero
- * @brief Establece la integridad referencial de Evaluaciones, recorrido de respaldo y
+ * @brief Establece la integridad referencial de evaluaciones, recorrido de respaldo y
  * destino evaluado.
  * @spec SDD-TP-01
  *

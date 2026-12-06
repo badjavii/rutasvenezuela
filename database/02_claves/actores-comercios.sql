@@ -2,7 +2,7 @@
 /**
  * @file database/02_claves/actores-comercios.sql
  * @author Valeria Loreto
- * @brief Establece la integridad referencial de Comercios, sus cuentas y catálogos
+ * @brief Establece la integridad referencial de comercios, sus cuentas y catálogos
  * compartidos de ubicación y horarios.
  * @spec SDD-AC-02
  *

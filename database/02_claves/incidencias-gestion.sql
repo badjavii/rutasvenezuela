@@ -2,7 +2,7 @@
 /**
  * @file database/02_claves/incidencias-gestion.sql
  * @author Javier Otero
- * @brief Establece la integridad referencial de Reportes de incidencias, afectados,
+ * @brief Establece la integridad referencial de reportes de incidencias, afectados,
  * generadores, verificadores y cierre.
  * @spec SDD-TP-02
  *

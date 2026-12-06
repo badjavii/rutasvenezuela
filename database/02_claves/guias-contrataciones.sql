@@ -2,7 +2,7 @@
 /**
  * @file database/02_claves/guias-contrataciones.sql
  * @author Sebastián Armas
- * @brief Establece la integridad referencial de Guías, zonas, adscripciones y
+ * @brief Establece la integridad referencial de guías, zonas, adscripciones y
  * contrataciones.
  * @spec SDD-MR-01
  *
@@ -121,7 +121,7 @@ ALTER TABLE trabaja
  * ON UPDATE CASCADE: Propaga los cambios de la clave referenciada a trabaja.
  * ON DELETE RESTRICT: Impide eliminar la fila de municipio mientras trabaja la
  * referencie.
- * @note Un municipio con zonas de guías no se elimina: acción por defecto.
+ * @note Un municipio con zonas de guías no se elimina: acción explícita RESTRICT.
  */
 ALTER TABLE trabaja
     ADD CONSTRAINT fk_trabaja_municipio
@@ -185,7 +185,7 @@ ALTER TABLE sirve
  * ON UPDATE CASCADE: Propaga los cambios de la clave referenciada a contrata_visitante.
  * ON DELETE RESTRICT: Impide eliminar la fila de contratacion mientras
  * contrata_visitante la referencie.
- * @note No hay rutinas para eliminar contrataciones: acción por defecto.
+ * @note No hay rutinas para eliminar contrataciones: acción explícita RESTRICT.
  */
 ALTER TABLE contrata_visitante
     ADD CONSTRAINT fk_contrata_visitante_contratacion
@@ -315,7 +315,7 @@ ALTER TABLE cuenta_guia
  * ON DELETE RESTRICT: Impide eliminar la fila de visitante mientras contrata_visitante
  * la referencie.
  * @note Eliminar visitante (actores-identidades), criterio 2: un visitante con
- * contrataciones de guía no se elimina. Acción por defecto, ON DELETE RESTRICT.
+ * contrataciones de guía no se elimina. acción explícita ON DELETE RESTRICT.
  */
 ALTER TABLE contrata_visitante
     ADD CONSTRAINT fk_contrata_visitante_visitante
