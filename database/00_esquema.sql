@@ -97,8 +97,8 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 -- Si un build anterior la instaló en public, se mueve.
 DO $$
 BEGIN
-    IF (SELECT extnamespace::regnamespace::text FROM pg_extension WHERE extname = 'pgcrypto')
-       <> 'extensions' THEN
+    IF EXISTS (SELECT 1 FROM pg_extension
+               WHERE extname = 'pgcrypto' AND extnamespace::regnamespace::text <> 'extensions') THEN
         ALTER EXTENSION pgcrypto SET SCHEMA extensions;
     END IF;
 END

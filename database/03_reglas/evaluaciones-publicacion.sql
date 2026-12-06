@@ -41,8 +41,10 @@ DECLARE
 BEGIN
     SELECT * INTO v_evaluacion FROM evaluacion_experiencia WHERE codigo_resena = p_codigo FOR NO KEY UPDATE;
     IF NOT FOUND THEN RETURN; END IF;
-    SELECT EXISTS (SELECT 1 FROM evalua_hito WHERE codigo_resena = p_codigo) INTO v_hito;
-    SELECT EXISTS (SELECT 1 FROM evalua_ruta WHERE codigo_resena = p_codigo) INTO v_ruta;
+    PERFORM 1 FROM evalua_hito WHERE codigo_resena = p_codigo;
+    v_hito := FOUND;
+    PERFORM 1 FROM evalua_ruta WHERE codigo_resena = p_codigo;
+    v_ruta := FOUND;
     IF v_hito = v_ruta THEN
         RAISE EXCEPTION 'RR-95: la evaluación requiere exactamente un objetivo' USING ERRCODE = 'check_violation';
     END IF;
@@ -288,6 +290,39 @@ $$;
 -- ============================================================
 -- HU-22: objetivos de evaluación por recorrido
 -- ============================================================
+-- Vistas de apoyo de fn_consultar_objetivos_evaluacion, en vez de LEFT JOIN LATERAL y
+-- de una subconsulta en el SELECT. Sin GRANT: solo las lee la función SECURITY DEFINER.
+-- La evaluación de ruta y las de hito que respalda cada recorrido.
+CREATE VIEW v_evaluacion_ruta_recorrido AS
+SELECT bp.id_recorrido, e.codigo_resena
+FROM evalua_ruta e
+JOIN respaldada_por bp USING(codigo_resena);
+
+CREATE VIEW v_evaluacion_hito_recorrido AS
+SELECT bp.id_recorrido, e.nombre_estado, e.nombre_municipio, e.nombre_parroquia, e.nombre_hito, e.codigo_resena
+FROM evalua_hito e
+JOIN respaldada_por bp USING(codigo_resena);
+
+-- RR-97 y RR-100: los pasos históricos de cada recorrido, con su evaluación si la tiene.
+CREATE VIEW v_recorrido_hitos_evaluables AS
+SELECT t.id_recorrido,
+       jsonb_agg(jsonb_build_object(
+           'nombre_estado', t.nombre_estado,
+           'nombre_municipio', t.nombre_municipio,
+           'nombre_parroquia', t.nombre_parroquia,
+           'nombre_hito', t.nombre_hito,
+           'fecha_hora_paso', t.fecha_hora_paso,
+           'elegible', r.estado_recorrido IS NOT NULL AND eh.codigo_resena IS NULL,
+           'codigo_resena', eh.codigo_resena
+       ) ORDER BY t.fecha_hora_paso,t.nombre_estado,t.nombre_municipio,t.nombre_parroquia,t.nombre_hito) AS hitos
+FROM transita t
+JOIN recorrido r ON r.id_recorrido = t.id_recorrido
+LEFT JOIN v_evaluacion_hito_recorrido eh
+       ON eh.id_recorrido = t.id_recorrido
+      AND (eh.nombre_estado,eh.nombre_municipio,eh.nombre_parroquia,eh.nombre_hito)
+        = (t.nombre_estado,t.nombre_municipio,t.nombre_parroquia,t.nombre_hito)
+GROUP BY t.id_recorrido;
+
 /**
  * @brief Recupera los recorridos del visitante y sus objetivos evaluables.
  * @return JSONB con identificador, fechas, estado, ruta, hitos transitados,
@@ -303,55 +338,33 @@ RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_visitante VARCHAR := fn_visitante_actual();
+    v_objetivos JSONB;
 BEGIN
     -- Restringir la consulta a los recorridos propios, incluidos los no terminados
     -- para explicar su estado sin habilitar una publicación inválida.
-    RETURN (
-        SELECT coalesce(jsonb_agg(
-            jsonb_build_object(
-                'id_recorrido', r.id_recorrido,
-                'fecha_hora_inicio', r.fecha_hora_inicio,
-                'fecha_hora_fin', r.fecha_hora_fin,
-                'estado_recorrido', r.estado_recorrido,
-                'ruta', jsonb_build_object(
-                    'nombre_estado', s.nombre_estado,
-                    'nombre_municipio', s.nombre_municipio,
-                    'nombre_ruta', s.nombre_ruta,
-                    'elegible', coalesce(r.estado_recorrido = 'completado', false) AND er.codigo_resena IS NULL,
-                    'codigo_resena', er.codigo_resena
-                ),
-                'hitos', (
-                    -- RR-97 y RR-100: mostrar únicamente los pasos históricos del recorrido.
-                    SELECT coalesce(jsonb_agg(jsonb_build_object(
-                        'nombre_estado', t.nombre_estado,
-                        'nombre_municipio', t.nombre_municipio,
-                        'nombre_parroquia', t.nombre_parroquia,
-                        'nombre_hito', t.nombre_hito,
-                        'fecha_hora_paso', t.fecha_hora_paso,
-                        'elegible', r.estado_recorrido IS NOT NULL AND eh.codigo_resena IS NULL,
-                        'codigo_resena', eh.codigo_resena
-                    ) ORDER BY t.fecha_hora_paso,t.nombre_estado,t.nombre_municipio,t.nombre_parroquia,t.nombre_hito), '[]'::jsonb)
-                    FROM transita t
-                    LEFT JOIN LATERAL (
-                        SELECT e.codigo_resena FROM evalua_hito e
-                        JOIN respaldada_por bp USING(codigo_resena)
-                        WHERE bp.id_recorrido=r.id_recorrido
-                          AND (e.nombre_estado,e.nombre_municipio,e.nombre_parroquia,e.nombre_hito)
-                            = (t.nombre_estado,t.nombre_municipio,t.nombre_parroquia,t.nombre_hito)
-                    ) eh ON true
-                    WHERE t.id_recorrido=r.id_recorrido
-                )
-            ) ORDER BY r.fecha_hora_inicio DESC,r.id_recorrido DESC
-        ),'[]'::jsonb)
-        FROM recorrido r
-        JOIN realiza a USING(id_recorrido)
-        JOIN sobre s USING(id_recorrido)
-        LEFT JOIN LATERAL (
-            SELECT e.codigo_resena FROM evalua_ruta e
-            JOIN respaldada_por bp USING(codigo_resena)
-            WHERE bp.id_recorrido=r.id_recorrido
-        ) er ON true
-        WHERE a.cedula_pasaporte=v_visitante
-    );
+    SELECT coalesce(jsonb_agg(
+        jsonb_build_object(
+            'id_recorrido', r.id_recorrido,
+            'fecha_hora_inicio', r.fecha_hora_inicio,
+            'fecha_hora_fin', r.fecha_hora_fin,
+            'estado_recorrido', r.estado_recorrido,
+            'ruta', jsonb_build_object(
+                'nombre_estado', s.nombre_estado,
+                'nombre_municipio', s.nombre_municipio,
+                'nombre_ruta', s.nombre_ruta,
+                'elegible', coalesce(r.estado_recorrido = 'completado', false) AND er.codigo_resena IS NULL,
+                'codigo_resena', er.codigo_resena
+            ),
+            'hitos', coalesce(h.hitos, '[]'::jsonb)
+        ) ORDER BY r.fecha_hora_inicio DESC,r.id_recorrido DESC
+    ),'[]'::jsonb)
+    INTO v_objetivos
+    FROM recorrido r
+    JOIN realiza a USING(id_recorrido)
+    JOIN sobre s USING(id_recorrido)
+    LEFT JOIN v_evaluacion_ruta_recorrido er ON er.id_recorrido = r.id_recorrido
+    LEFT JOIN v_recorrido_hitos_evaluables h ON h.id_recorrido = r.id_recorrido
+    WHERE a.cedula_pasaporte=v_visitante;
+    RETURN v_objetivos;
 END;
 $$;

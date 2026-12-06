@@ -17,12 +17,12 @@ $$;
 
 -- El dueño consulta competencia sin recursión en las políticas.
 CREATE FUNCTION fn_rls_incidencia(p_reporte integer) RETURNS boolean
-LANGUAGE sql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
-    SELECT EXISTS (
-        SELECT 1 FROM competencia c
-        JOIN fn_territorio_incidencia(p_reporte) t USING(nombre_estado,nombre_municipio)
-        WHERE fn_rls_institucion(c.rif_institucional)
-    );
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    RETURN EXISTS (SELECT 1 FROM competencia c
+                   JOIN fn_territorio_incidencia(p_reporte) t USING(nombre_estado,nombre_municipio)
+                   WHERE fn_rls_institucion(c.rif_institucional));
+END;
 $$;
 
 ALTER TABLE competencia ENABLE ROW LEVEL SECURITY;

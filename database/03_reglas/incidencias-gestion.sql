@@ -44,7 +44,8 @@ DECLARE
 BEGIN
     SELECT * INTO v_incidencia FROM incidencia WHERE numero_reporte = p_reporte FOR NO KEY UPDATE;
     IF NOT FOUND THEN RETURN; END IF;
-    SELECT EXISTS (SELECT 1 FROM afecta_hito WHERE numero_reporte = p_reporte) INTO v_hito;
+    PERFORM 1 FROM afecta_hito WHERE numero_reporte = p_reporte;
+    v_hito := FOUND;
     SELECT count(*) INTO v_tramos FROM afecta_tramo WHERE numero_reporte = p_reporte;
     IF v_hito = (v_tramos > 0) THEN
         RAISE EXCEPTION 'RR-84: la incidencia debe afectar un hito o tramos, no ambos' USING ERRCODE = 'check_violation';
@@ -106,11 +107,16 @@ BEGIN
 
     -- RR-86 a RR-88: el origen se deriva de las relaciones de cuenta, no del cliente.
     SELECT id_cuenta INTO v_cuenta FROM genera WHERE numero_reporte=p_reporte;
-    SELECT EXISTS (SELECT 1 FROM cuenta_funcionario WHERE id_cuenta=v_cuenta),
-           EXISTS (SELECT 1 FROM cuenta_visitante WHERE id_cuenta=v_cuenta)
-           OR EXISTS (SELECT 1 FROM cuenta_guia WHERE id_cuenta=v_cuenta),
-           EXISTS (SELECT 1 FROM verifica WHERE numero_reporte=p_reporte)
-        INTO v_funcionario,v_visitante_guia,v_verificada;
+    PERFORM 1 FROM cuenta_funcionario WHERE id_cuenta=v_cuenta;
+    v_funcionario := FOUND;
+    PERFORM 1 FROM cuenta_visitante WHERE id_cuenta=v_cuenta;
+    v_visitante_guia := FOUND;
+    IF NOT v_visitante_guia THEN
+        PERFORM 1 FROM cuenta_guia WHERE id_cuenta=v_cuenta;
+        v_visitante_guia := FOUND;
+    END IF;
+    PERFORM 1 FROM verifica WHERE numero_reporte=p_reporte;
+    v_verificada := FOUND;
     IF NOT (v_funcionario OR v_visitante_guia) THEN
         RAISE EXCEPTION 'RR-86: la cuenta generadora debe ser de visitante, guía o funcionario' USING ERRCODE='check_violation';
     END IF;
@@ -381,11 +387,20 @@ $$;
  * @return Resultado de tipo VARCHAR.
  */
 CREATE FUNCTION fn_estado_incidencia_vigente(p_reporte INTEGER,p_estado VARCHAR,p_limite DATE) RETURNS VARCHAR
-LANGUAGE sql STABLE SET search_path = rutasvzla, pg_temp AS $$
-    SELECT CASE WHEN p_estado IN ('activa','vencida') THEN
-        CASE WHEN greatest(p_limite,(SELECT max(nueva_fecha) FROM prorroga WHERE numero_reporte=p_reporte)) >= (statement_timestamp() AT TIME ZONE 'America/Caracas')::date
-             THEN 'activa'::varchar ELSE 'vencida'::varchar END
-        ELSE p_estado END;
+LANGUAGE plpgsql STABLE SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_prorroga DATE;
+BEGIN
+    IF p_estado NOT IN ('activa','vencida') THEN
+        RETURN p_estado;
+    END IF;
+    -- La última prórroga, si tiene, extiende la fecha estimada.
+    SELECT max(nueva_fecha) INTO v_prorroga FROM prorroga WHERE numero_reporte=p_reporte;
+    IF greatest(p_limite,v_prorroga) >= (statement_timestamp() AT TIME ZONE 'America/Caracas')::date THEN
+        RETURN 'activa';
+    END IF;
+    RETURN 'vencida';
+END;
 $$;
 
 -- Territorio afectado sin duplicados: puede tener un hito o varios tramos.
@@ -625,6 +640,9 @@ $$;
  */
 CREATE FUNCTION fn_consultar_objetivos_incidencia() RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_hitos JSONB;
+    v_tramos JSONB;
 BEGIN
     CASE current_setting('role',true)
         WHEN 'rol_visitante' THEN PERFORM fn_visitante_actual();
@@ -632,16 +650,17 @@ BEGIN
         WHEN 'rol_funcionario' THEN PERFORM fn_funcionario_actual();
         ELSE RAISE EXCEPTION 'Rol no autorizado' USING ERRCODE='42501';
     END CASE;
-    RETURN jsonb_build_object(
-        'hitos',(SELECT coalesce(jsonb_agg(jsonb_build_object(
-            'nombre_estado',h.nombre_estado,'nombre_municipio',h.nombre_municipio,
-            'nombre_parroquia',h.nombre_parroquia,'nombre_hito',h.nombre_hito)
-            ORDER BY h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito),'[]'::jsonb) FROM hito h),
-        'tramos',(SELECT coalesce(jsonb_agg(jsonb_build_object(
-            'nombre_estado',t.nombre_estado,'nombre_municipio',t.nombre_municipio,
-            'nombre_via',t.nombre_via,'numero_tramo',t.numero_tramo)
-            ORDER BY t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo),'[]'::jsonb) FROM tramo t)
-    );
+    SELECT coalesce(jsonb_agg(jsonb_build_object(
+        'nombre_estado',h.nombre_estado,'nombre_municipio',h.nombre_municipio,
+        'nombre_parroquia',h.nombre_parroquia,'nombre_hito',h.nombre_hito)
+        ORDER BY h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito),'[]'::jsonb)
+    INTO v_hitos FROM hito h;
+    SELECT coalesce(jsonb_agg(jsonb_build_object(
+        'nombre_estado',t.nombre_estado,'nombre_municipio',t.nombre_municipio,
+        'nombre_via',t.nombre_via,'numero_tramo',t.numero_tramo)
+        ORDER BY t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo),'[]'::jsonb)
+    INTO v_tramos FROM tramo t;
+    RETURN jsonb_build_object('hitos',v_hitos,'tramos',v_tramos);
 END;
 $$;
 
@@ -654,16 +673,27 @@ $$;
  */
 CREATE FUNCTION fn_detalle_incidencias_gestion() RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_detalle JSONB := '[]'::jsonb;
+    v_prorroga DATE;
+    v_hito JSONB;
+    v_tramos JSONB;
+    i RECORD;
 BEGIN
-    RETURN (
-        SELECT coalesce(jsonb_agg(to_jsonb(i) || jsonb_build_object(
-            'fecha_limite',greatest(i.fecha_estimada_resolucion,(SELECT max(p.nueva_fecha) FROM prorroga p WHERE p.numero_reporte=i.numero_reporte)),
-            'hito',(SELECT to_jsonb(h)-'numero_reporte' FROM afecta_hito h WHERE h.numero_reporte=i.numero_reporte),
-            'tramos',(SELECT coalesce(jsonb_agg(to_jsonb(t)-'numero_reporte'
-                ORDER BY t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo),'[]'::jsonb)
-                FROM afecta_tramo t WHERE t.numero_reporte=i.numero_reporte)
-        ) ORDER BY i.numero_reporte),'[]'::jsonb)
-        FROM fn_consultar_incidencias() i
-    );
+    -- Una incidencia a la vez (fn_consultar_incidencias ya filtra por competencia);
+    -- cada dato con su SELECT … INTO, sin subconsultas en el SELECT. La función es de
+    -- rv_reader y lee las tablas directamente, así que la política RLS sigue aplicando.
+    FOR i IN SELECT * FROM fn_consultar_incidencias() c ORDER BY c.numero_reporte LOOP
+        SELECT max(p.nueva_fecha) INTO v_prorroga FROM prorroga p WHERE p.numero_reporte=i.numero_reporte;
+        SELECT to_jsonb(h)-'numero_reporte' INTO v_hito FROM afecta_hito h WHERE h.numero_reporte=i.numero_reporte;
+        SELECT coalesce(jsonb_agg(to_jsonb(t)-'numero_reporte'
+            ORDER BY t.nombre_estado,t.nombre_municipio,t.nombre_via,t.numero_tramo),'[]'::jsonb)
+        INTO v_tramos FROM afecta_tramo t WHERE t.numero_reporte=i.numero_reporte;
+        v_detalle := v_detalle || jsonb_build_array(to_jsonb(i) || jsonb_build_object(
+            'fecha_limite',greatest(i.fecha_estimada_resolucion,v_prorroga),
+            'hito',v_hito,
+            'tramos',v_tramos));
+    END LOOP;
+    RETURN v_detalle;
 END;
 $$;
