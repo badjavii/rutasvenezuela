@@ -21,24 +21,25 @@ SET search_path = rutasvzla, pg_temp;
 CREATE FUNCTION fn_verificar_cuenta_actor(p_id integer) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
-    total integer;
+    total integer := 0;
+    parcial integer;
 BEGIN
     PERFORM 1 FROM cuenta WHERE id_cuenta = p_id FOR NO KEY UPDATE;
     IF NOT FOUND THEN RETURN; END IF;
 
-    SELECT count(*) INTO total FROM (
-        SELECT id_cuenta FROM cuenta_visitante WHERE id_cuenta = p_id
-        UNION ALL
-        SELECT id_cuenta FROM cuenta_guia WHERE id_cuenta = p_id
-        UNION ALL
-        SELECT id_cuenta FROM cuenta_comercio WHERE id_cuenta = p_id
-        UNION ALL
-        SELECT id_cuenta FROM cuenta_ente_publico WHERE id_cuenta = p_id
-        UNION ALL
-        SELECT id_cuenta FROM cuenta_funcionario WHERE id_cuenta = p_id
-        UNION ALL
-        SELECT id_cuenta FROM cuenta_administrador WHERE id_cuenta = p_id
-    ) AS actores;
+    -- Cuántos actores tiene la cuenta, sumando una categoría a la vez (sin subconsulta en el FROM).
+    SELECT count(*) INTO parcial FROM cuenta_visitante WHERE id_cuenta = p_id;
+    total := total + parcial;
+    SELECT count(*) INTO parcial FROM cuenta_guia WHERE id_cuenta = p_id;
+    total := total + parcial;
+    SELECT count(*) INTO parcial FROM cuenta_comercio WHERE id_cuenta = p_id;
+    total := total + parcial;
+    SELECT count(*) INTO parcial FROM cuenta_ente_publico WHERE id_cuenta = p_id;
+    total := total + parcial;
+    SELECT count(*) INTO parcial FROM cuenta_funcionario WHERE id_cuenta = p_id;
+    total := total + parcial;
+    SELECT count(*) INTO parcial FROM cuenta_administrador WHERE id_cuenta = p_id;
+    total := total + parcial;
     IF total <> 1 THEN
         RAISE EXCEPTION 'RR-61: cada cuenta requiere exactamente un actor' USING ERRCODE = '23514';
     END IF;

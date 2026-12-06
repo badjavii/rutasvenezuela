@@ -7,6 +7,7 @@ import "server-only";
 import { parseListParams, type RawSearchParams } from "@/server/lists";
 import { withActor, type DatabaseClient } from "./actor";
 import type { Session } from "./session";
+import { itemsOf } from "./rows";
 
 export const performanceLabels = {
   titulo: "Experiencia",
@@ -30,18 +31,13 @@ export async function experiencePerformance(session: Session, raw: RawSearchPara
   });
   // La columna viene de la lista de claves permitidas y la dirección de parseListParams.
   const order = `${params.sort} ${params.direction}, titulo, fecha_activacion`;
+  // Dos consultas sin subconsultas en el SELECT ni WITH: el total y la página.
+  const matches = "FROM rutasvzla.fn_desempeno_experiencias() d WHERE strpos(lower(d.titulo),lower($1)) > 0";
   async function load(client: DatabaseClient) {
-    const result = await client.query(`
-      WITH resultados AS MATERIALIZED (
-        SELECT * FROM rutasvzla.fn_desempeno_experiencias()
-        WHERE strpos(lower(titulo),lower($1)) > 0
-      ), pagina AS (
-        SELECT * FROM resultados ORDER BY ${order} LIMIT $2 OFFSET $3
-      )
-      SELECT (SELECT count(*)::integer FROM resultados) AS total,
-             coalesce(jsonb_agg(to_jsonb(pagina) ORDER BY ${order}), '[]'::jsonb) AS items
-      FROM pagina`, [params.query, params.limit, params.offset]);
-    return { params, total: Number(result.rows[0].total), items: result.rows[0].items as PerformanceRow[] };
+    const total = await client.query(`SELECT count(*)::integer AS total ${matches}`, [params.query]);
+    const page = await client.query(`SELECT to_jsonb(d) AS item ${matches} ORDER BY ${order} LIMIT $2 OFFSET $3`,
+      [params.query, params.limit, params.offset]);
+    return { params, total: Number(total.rows[0].total), items: itemsOf<PerformanceRow>(page.rows) };
   }
   return withActor(session, load);
 }

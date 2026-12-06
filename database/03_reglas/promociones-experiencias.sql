@@ -183,28 +183,61 @@ BEGIN
 END;
 $$;
 
+-- Vistas de apoyo de V11, en vez de subconsultas en el SELECT y en el FROM. Sin GRANT:
+-- solo las leen las funciones SECURITY DEFINER.
+-- Las rutas que admiten experiencias: las fijas y las dinámicas públicas.
+CREATE VIEW v_ruta_para_experiencia AS
+SELECT nombre_estado,nombre_municipio,nombre_ruta FROM ruta_fija
+UNION ALL
+SELECT nombre_estado,nombre_municipio,nombre_ruta FROM ruta_dinamica WHERE visibilidad='pública';
+
+-- Los hitos de cada ruta en orden de visita.
+CREATE VIEW v_ruta_paradas_experiencia AS
+SELECT c.estado_ruta,c.municipio_ruta,c.nombre_ruta,
+    jsonb_agg(jsonb_build_array(c.estado_hito,c.municipio_hito,c.parroquia_hito,c.nombre_hito) ORDER BY c.orden) AS stops
+FROM conforma c
+GROUP BY c.estado_ruta,c.municipio_ruta,c.nombre_ruta;
+
+-- Los hitos y los comercios incluidos en cada experiencia.
+CREATE VIEW v_experiencia_paradas AS
+SELECT i.titulo,i.fecha_activacion,
+    jsonb_agg(jsonb_build_array(i.nombre_estado,i.nombre_municipio,i.nombre_parroquia,i.nombre_hito)
+        ORDER BY i.nombre_estado,i.nombre_municipio,i.nombre_parroquia,i.nombre_hito) AS stops
+FROM incluye i
+GROUP BY i.titulo,i.fecha_activacion;
+
+CREATE VIEW v_experiencia_servicios AS
+SELECT i.titulo,i.fecha_activacion,jsonb_agg(s.razon_social ORDER BY s.razon_social) AS services
+FROM incluye_comercio i JOIN comercio s USING(rif_juridico)
+GROUP BY i.titulo,i.fecha_activacion;
+
 CREATE FUNCTION fn_opciones_experiencia() RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
-DECLARE actor record;
+DECLARE
+    actor record;
+    comercios jsonb;
+    guias jsonb;
+    rutas jsonb;
 BEGIN
     SELECT * INTO actor FROM fn_actor_experiencias();
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('id',rif_juridico,'name',razon_social) ORDER BY razon_social),'[]'::jsonb)
+    INTO comercios FROM comercio;
+    SELECT COALESCE(jsonb_agg(jsonb_build_array(rtn,codigo_licencia) ORDER BY rtn,codigo_licencia),'[]'::jsonb)
+    INTO guias FROM guia;
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'key',jsonb_build_array(r.nombre_estado,r.nombre_municipio,r.nombre_ruta),
+        'stops',COALESCE(p.stops,'[]'::jsonb))
+        ORDER BY r.nombre_estado,r.nombre_municipio,r.nombre_ruta),'[]'::jsonb)
+    INTO rutas
+    FROM v_ruta_para_experiencia r
+    LEFT JOIN v_ruta_paradas_experiencia p
+        ON (p.estado_ruta,p.municipio_ruta,p.nombre_ruta)=(r.nombre_estado,r.nombre_municipio,r.nombre_ruta);
     RETURN jsonb_build_object(
         'ownMerchant',actor.rif,
         'ownGuide',CASE WHEN actor.rtn IS NOT NULL THEN jsonb_build_array(actor.rtn,actor.licencia) END,
-        'merchants',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',rif_juridico,'name',razon_social)
-                              ORDER BY razon_social) FROM comercio),'[]'::jsonb),
-        'guides',COALESCE((SELECT jsonb_agg(jsonb_build_array(rtn,codigo_licencia) ORDER BY rtn,codigo_licencia)
-                          FROM guia),'[]'::jsonb),
-        'routes',COALESCE((SELECT jsonb_agg(jsonb_build_object(
-            'key',jsonb_build_array(r.nombre_estado,r.nombre_municipio,r.nombre_ruta),
-            'stops',COALESCE((SELECT jsonb_agg(jsonb_build_array(c.estado_hito,c.municipio_hito,c.parroquia_hito,c.nombre_hito)
-                ORDER BY c.orden) FROM conforma c WHERE (c.estado_ruta,c.municipio_ruta,c.nombre_ruta)=
-                    (r.nombre_estado,r.nombre_municipio,r.nombre_ruta)),'[]'::jsonb))
-            ORDER BY r.nombre_estado,r.nombre_municipio,r.nombre_ruta)
-            FROM (SELECT nombre_estado,nombre_municipio,nombre_ruta FROM ruta_fija
-                  UNION ALL SELECT nombre_estado,nombre_municipio,nombre_ruta FROM ruta_dinamica WHERE visibilidad='pública') r
-        ),'[]'::jsonb)
-    );
+        'merchants',comercios,
+        'guides',guias,
+        'routes',rutas);
 END;
 $$;
 
@@ -216,15 +249,13 @@ BEGIN
     RETURN QUERY SELECT to_jsonb(e) || jsonb_build_object(
         'merchant',c.razon_social,'guide',jsonb_build_array(d.rtn,d.codigo_licencia),
         'route',jsonb_build_array(t.nombre_estado,t.nombre_municipio,t.nombre_ruta),
-        'stops',COALESCE((SELECT jsonb_agg(jsonb_build_array(i.nombre_estado,i.nombre_municipio,i.nombre_parroquia,i.nombre_hito)
-            ORDER BY i.nombre_estado,i.nombre_municipio,i.nombre_parroquia,i.nombre_hito)
-            FROM incluye i WHERE (i.titulo,i.fecha_activacion)=(e.titulo,e.fecha_activacion)),'[]'::jsonb),
-        'services',COALESCE((SELECT jsonb_agg(s.razon_social ORDER BY s.razon_social)
-            FROM incluye_comercio i JOIN comercio s USING(rif_juridico)
-            WHERE (i.titulo,i.fecha_activacion)=(e.titulo,e.fecha_activacion)),'[]'::jsonb))
+        'stops',COALESCE(x.stops,'[]'::jsonb),
+        'services',COALESCE(sv.services,'[]'::jsonb))
         FROM experiencia_turistica e JOIN promueve p USING(titulo,fecha_activacion)
         JOIN comercio c USING(rif_juridico) JOIN dirige d USING(titulo,fecha_activacion)
         JOIN transcurre t USING(titulo,fecha_activacion)
+        LEFT JOIN v_experiencia_paradas x ON (x.titulo,x.fecha_activacion)=(e.titulo,e.fecha_activacion)
+        LEFT JOIN v_experiencia_servicios sv ON (sv.titulo,sv.fecha_activacion)=(e.titulo,e.fecha_activacion)
         WHERE p.rif_juridico=actor.rif OR (d.rtn,d.codigo_licencia)=(actor.rtn,actor.licencia)
         ORDER BY e.fecha_activacion DESC,e.titulo;
 END;

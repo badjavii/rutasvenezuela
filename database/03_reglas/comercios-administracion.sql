@@ -3,6 +3,15 @@
  * @author Valeria Loreto
  * @brief Registro, actualización y eliminación de comercios con sus relaciones.
  */
+-- Los horarios de cada comercio, para unirlos con LEFT JOIN en vez de una subconsulta en
+-- el SELECT. Sin GRANT: solo la lee la función SECURITY DEFINER.
+CREATE VIEW v_comercio_horarios_admin AS
+SELECT d.rif_juridico,
+       jsonb_agg(jsonb_build_object('day',d.dia_semana,'opens',d.hora_apertura,'closes',d.hora_cierre)
+           ORDER BY d.dia_semana,d.hora_apertura) AS horarios
+FROM disponible d
+GROUP BY d.rif_juridico;
+
 -- HU-30. El id de cuenta identifica al comercio aun después de cambiar su RIF.
 CREATE FUNCTION rutasvzla.fn_comercios_admin(p_cuenta integer)
 RETURNS TABLE (id_cuenta integer,rif_juridico varchar,razon_social varchar,categoria_comercial varchar,
@@ -12,10 +21,9 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
     PERFORM fn_administrador_actual();
     RETURN QUERY SELECT cc.id_cuenta,c.rif_juridico,c.razon_social,c.categoria_comercial,c.aforo,
-        c.permiso_sanitario,c.cuenta_bancaria,u.latitud,u.longitud,u.elevacion,
-        (SELECT jsonb_agg(jsonb_build_object('day',d.dia_semana,'opens',d.hora_apertura,'closes',d.hora_cierre)
-            ORDER BY d.dia_semana,d.hora_apertura) FROM disponible d WHERE d.rif_juridico=c.rif_juridico)
+        c.permiso_sanitario,c.cuenta_bancaria,u.latitud,u.longitud,u.elevacion,h.horarios
         FROM comercio c JOIN cuenta_comercio cc USING (rif_juridico) JOIN ubicado u USING (rif_juridico)
+        LEFT JOIN v_comercio_horarios_admin h ON h.rif_juridico=c.rif_juridico
         WHERE p_cuenta IS NULL OR cc.id_cuenta=p_cuenta;
 END;
 $$;

@@ -5,35 +5,32 @@ import { withActor, type DatabaseClient } from "./actor";
 import type { RawSearchParams } from "@/server/lists";
 import { experienceListParams } from "@/server/experience-list";
 import type { Session } from "./session";
+import { itemsOf } from "./rows";
 import type { Experience, ExperienceDetails, ExperienceInput, ExperienceOptions } from "@/lib/experiences";
 
 export async function listExperiences(session: Session, raw: RawSearchParams) {
   const params = experienceListParams(raw);
   // La columna y la dirección provienen de las listas permitidas de experienceListParams.
   const order = `${params.sort} ${params.direction}, titulo, fecha_activacion`;
+  // Dos consultas sin subconsultas en el SELECT ni WITH: el total y la página. Cada
+  // experiencia (JSON) se abre en columnas con jsonb_to_record para filtrar y ordenar.
+  const matches = `FROM rutasvzla.fn_mis_experiencias() AS e(value)
+      CROSS JOIN LATERAL jsonb_to_record(value) AS fields(
+        titulo text, fecha_activacion date, fecha_vencimiento date, precio_total numeric,
+        porcentaje_descuento numeric, cupo_maximo integer, codigo_promocional text, guide jsonb)
+      WHERE strpos(lower(concat_ws(' ', titulo, value->'route'->>2, codigo_promocional)), lower($1)) > 0
+        AND CASE $2::text
+              WHEN 'vigente' THEN (statement_timestamp() AT TIME ZONE 'America/Caracas')::date
+                                  BETWEEN fecha_activacion AND fecha_vencimiento
+              WHEN 'proxima' THEN fecha_activacion > (statement_timestamp() AT TIME ZONE 'America/Caracas')::date
+              WHEN 'vencida' THEN fecha_vencimiento < (statement_timestamp() AT TIME ZONE 'America/Caracas')::date
+              ELSE true END`;
+  const period = params.filters?.vigencia ?? "";
   async function load(client: DatabaseClient) {
-    const result = await client.query(`
-      WITH propias AS (
-        SELECT value, fields.*, (statement_timestamp() AT TIME ZONE 'America/Caracas')::date AS hoy
-        FROM rutasvzla.fn_mis_experiencias() AS e(value)
-        CROSS JOIN LATERAL jsonb_to_record(value) AS fields(
-          titulo text, fecha_activacion date, fecha_vencimiento date, precio_total numeric,
-          porcentaje_descuento numeric, cupo_maximo integer, codigo_promocional text, guide jsonb)
-      ), filtradas AS MATERIALIZED (
-        SELECT * FROM propias
-        WHERE strpos(lower(concat_ws(' ', titulo, value->'route'->>2, codigo_promocional)), lower($1)) > 0
-          AND CASE $2::text
-                WHEN 'vigente' THEN hoy BETWEEN fecha_activacion AND fecha_vencimiento
-                WHEN 'proxima' THEN fecha_activacion > hoy
-                WHEN 'vencida' THEN fecha_vencimiento < hoy
-                ELSE true END
-      ), pagina AS (
-        SELECT * FROM filtradas ORDER BY ${order} LIMIT $3 OFFSET $4
-      )
-      SELECT (SELECT count(*)::integer FROM filtradas) AS total,
-             coalesce(jsonb_agg(value ORDER BY ${order}), '[]'::jsonb) AS items FROM pagina
-    `, [params.query, params.filters?.vigencia ?? "", params.limit, params.offset]);
-    return { params, total: Number(result.rows[0].total), items: result.rows[0].items as Experience[] };
+    const total = await client.query(`SELECT count(*)::integer AS total ${matches}`, [params.query, period]);
+    const page = await client.query(`SELECT value AS item ${matches} ORDER BY ${order} LIMIT $3 OFFSET $4`,
+      [params.query, period, params.limit, params.offset]);
+    return { params, total: Number(total.rows[0].total), items: itemsOf<Experience>(page.rows) };
   }
   return withActor(session, load);
 }
@@ -62,13 +59,15 @@ export async function promotionRoutes(session: Session): Promise<RouteKey[]> {
 
 export async function routePromotions(session: Session, key: RouteKey): Promise<RoutePromotion[] | null> {
   async function load(client: DatabaseClient): Promise<RoutePromotion[] | null> {
-    const result = await client.query(`
-      SELECT ARRAY(SELECT to_jsonb(e) FROM rutasvzla.fn_experiencias_vigentes(r.nombre_estado,r.nombre_municipio,r.nombre_ruta) e
-                   ORDER BY e.titulo,e.fecha_activacion) AS promotions
-      FROM rutasvzla.fn_rutas_para_promociones() r
+    // Primero si la ruta admite promociones; luego sus experiencias vigentes, sin subconsulta en el SELECT.
+    const route = await client.query(`
+      SELECT 1 FROM rutasvzla.fn_rutas_para_promociones() r
       WHERE (r.nombre_estado,r.nombre_municipio,r.nombre_ruta)=($1,$2,$3)`, [key.state,key.municipality,key.name]);
-    if (!result.rows.length) return null;
-    return result.rows[0].promotions;
+    if (!route.rows.length) return null;
+    const promotions = await client.query(`
+      SELECT to_jsonb(e) AS item FROM rutasvzla.fn_experiencias_vigentes($1,$2,$3) e
+      ORDER BY e.titulo,e.fecha_activacion`, [key.state,key.municipality,key.name]);
+    return itemsOf<RoutePromotion>(promotions.rows);
   }
   return withActor(session, load);
 }

@@ -9,22 +9,24 @@ import type { ScheduleEntry } from "@/lib/schedule";
 import { parseListParams, type RawSearchParams } from "@/server/lists";
 import { withActor, type DatabaseClient } from "./actor";
 import type { Session } from "./session";
+import { itemsOf } from "./rows";
 
 export async function listMerchants(session: Session, raw: RawSearchParams) {
   const params = parseListParams(raw, { sortable: ["rif_juridico","razon_social","categoria_comercial","aforo"],
     defaultSort: "razon_social", pageSize: 10 });
   const order = `${params.sort} ${params.direction}, id_cuenta`;
+  // Dos consultas sin subconsultas en el SELECT ni WITH: el total y la página.
+  const matches = `FROM rutasvzla.fn_comercios_admin(NULL)
+        WHERE strpos(lower(concat_ws(' ',rif_juridico,razon_social,categoria_comercial)),lower($1))>0`;
   async function list(client: DatabaseClient) {
-    const result = await client.query(`
-      WITH coincidencias AS MATERIALIZED (
-        SELECT id_cuenta,rif_juridico,razon_social,categoria_comercial,aforo FROM rutasvzla.fn_comercios_admin(NULL)
-        WHERE strpos(lower(concat_ws(' ',rif_juridico,razon_social,categoria_comercial)),lower($1))>0
-      ), pagina AS (SELECT * FROM coincidencias ORDER BY ${order} LIMIT $2 OFFSET $3)
-      SELECT (SELECT count(*)::integer FROM coincidencias) AS total,
-             coalesce(jsonb_agg(to_jsonb(pagina) ORDER BY ${order}),'[]') AS items FROM pagina`,
+    const total = await client.query(`SELECT count(*)::integer AS total ${matches}`, [params.query]);
+    const page = await client.query(`
+      SELECT jsonb_build_object('id_cuenta',id_cuenta,'rif_juridico',rif_juridico,'razon_social',razon_social,
+               'categoria_comercial',categoria_comercial,'aforo',aforo) AS item
+      ${matches} ORDER BY ${order} LIMIT $2 OFFSET $3`,
     [params.query,params.limit,params.offset]);
-    const row = result.rows[0];
-    return { params, total: Number(row.total), items: row.items as MerchantSummary[] };
+    return { params, total: Number(total.rows[0].total),
+      items: itemsOf<MerchantSummary>(page.rows) };
   }
   return withActor(session,list);
 }

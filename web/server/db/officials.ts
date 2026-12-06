@@ -9,6 +9,7 @@ import type { InstitutionOption, Official } from "@/lib/officials";
 import { firstValue, parseListParams, type RawSearchParams } from "@/server/lists";
 import { withActor, type DatabaseClient } from "./actor";
 import type { Session } from "./session";
+import { itemsOf } from "./rows";
 
 export async function officialsPage(session: Session, raw: RawSearchParams) {
   const params = parseListParams(raw, { sortable: ["cedula_funcionario","nombre_funcionario","cargo","denominacion"],
@@ -16,20 +17,18 @@ export async function officialsPage(session: Session, raw: RawSearchParams) {
   const institution = firstValue(raw.institucion);
   if (institution) params.filters = { institucion: institution };
   const order = `${params.sort} ${params.direction}, id_cuenta`;
+  // Tres consultas sin subconsultas en el SELECT ni WITH: el total, la página y las instituciones.
+  const matches = `FROM rutasvzla.fn_funcionarios_admin($1) f
+        WHERE strpos(lower(concat_ws(' ',f.cedula_funcionario,f.nombre_funcionario,f.cargo)),lower($2))>0`;
   async function read(client: DatabaseClient) {
-    const result = await client.query(`
-      WITH resultados AS MATERIALIZED (
-        SELECT * FROM rutasvzla.fn_funcionarios_admin($1)
-        WHERE strpos(lower(concat_ws(' ',cedula_funcionario,nombre_funcionario,cargo)),lower($2))>0
-      ), pagina AS (SELECT * FROM resultados ORDER BY ${order} LIMIT $3 OFFSET $4)
-      SELECT (SELECT count(*)::integer FROM resultados) AS total,
-             coalesce(jsonb_agg(to_jsonb(pagina) ORDER BY ${order}),'[]') AS items,
-             (SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.denominacion),'[]')
-              FROM rutasvzla.fn_instituciones_para_funcionarios() e) AS institutions FROM pagina`,
-    [institution || null,params.query,params.limit,params.offset]);
-    const row = result.rows[0];
-    return { params, institution, items: row.items as Official[], institutions: row.institutions as InstitutionOption[],
-      total: Number(row.total) };
+    const total = await client.query(`SELECT count(*)::integer AS total ${matches}`, [institution || null,params.query]);
+    const page = await client.query(`SELECT to_jsonb(f) AS item ${matches} ORDER BY ${order} LIMIT $3 OFFSET $4`,
+      [institution || null,params.query,params.limit,params.offset]);
+    const institutions = await client.query(
+      "SELECT to_jsonb(e) AS item FROM rutasvzla.fn_instituciones_para_funcionarios() e ORDER BY e.denominacion");
+    return { params, institution, items: itemsOf<Official>(page.rows),
+      institutions: itemsOf<InstitutionOption>(institutions.rows),
+      total: Number(total.rows[0].total) };
   }
   return withActor(session,read);
 }
