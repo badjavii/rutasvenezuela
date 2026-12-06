@@ -954,11 +954,17 @@ BEGIN
                      ORDER BY s.rtn),
                (SELECT COALESCE(jsonb_agg(jsonb_build_object(
                            'orden', x.orden, 'tipo', x.tipo, 'nombre', x.nombre, 'modalidad', x.modalidad,
+                           'estado', x.estado_hito, 'municipio', x.municipio_hito, 'parroquia', x.parroquia_hito,
                            'latitud', x.latitud::DOUBLE PRECISION, 'longitud', x.longitud::DOUBLE PRECISION,
                            'distancia_m', x.distancia_m) ORDER BY x.orden), '[]'::jsonb)
                 FROM (SELECT pr.orden, pr.tipo, pr.nombre, pt.modalidad, pr.latitud, pr.longitud,
+                             c.estado_hito, c.municipio_hito, c.parroquia_hito,
                              round(pr.acumulado_m - lag(pr.acumulado_m) OVER (ORDER BY pr.orden)) AS distancia_m
                       FROM fn_puntos_ruta(p_estado, p_municipio, p_ruta) pr
+                      -- Clave del hito para enlazar su ficha (V03); una parada no la tiene.
+                      LEFT JOIN conforma c ON pr.tipo = 'hito' AND c.estado_ruta = p_estado
+                                          AND c.municipio_ruta = p_municipio AND c.nombre_ruta = p_ruta
+                                          AND c.orden = pr.orden
                       LEFT JOIN usa u ON pr.tipo = 'parada' AND u.nombre_estado = p_estado
                                      AND u.nombre_municipio = p_municipio AND u.nombre_ruta = p_ruta
                                      AND u.orden = pr.orden

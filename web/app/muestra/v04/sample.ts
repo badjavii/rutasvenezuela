@@ -32,14 +32,14 @@ export const OVERVIEW: RouteOverview = {
 };
 
 export const STEPS: RouteStep[] = [
-  { order: 1, kind: "hito", name: "Plaza Bolívar", detail: "Hito", distanceFromPrevious: null, position: { latitude: 10.50612, longitude: -66.91464 }, unavailable: false },
-  { order: 2, kind: "parada", name: "Estación Capitolio", detail: "Parada · Metro", distanceFromPrevious: 350, position: { latitude: 10.5052, longitude: -66.9172 }, unavailable: false },
-  { order: 3, kind: "hito", name: "Catedral de Caracas", detail: "Hito", distanceFromPrevious: 260, position: { latitude: 10.5069, longitude: -66.9137 }, unavailable: false },
-  { order: 4, kind: "hito", name: "Casa Natal del Libertador", detail: "Hito", distanceFromPrevious: 300, position: { latitude: 10.5049, longitude: -66.9122 }, unavailable: false },
-  { order: 5, kind: "parada", name: "Estación La Hoyada", detail: "Parada · Metro", distanceFromPrevious: 540, position: { latitude: 10.5025, longitude: -66.9101 }, unavailable: false },
-  { order: 6, kind: "parada", name: "Parada Av. Baralt", detail: "Parada · Autobús", distanceFromPrevious: 610, position: { latitude: 10.5094, longitude: -66.9171 }, unavailable: true },
-  { order: 7, kind: "parada", name: "Parada Av. Urdaneta", detail: "Parada · Autobús", distanceFromPrevious: 480, position: { latitude: 10.5101, longitude: -66.9131 }, unavailable: false },
-  { order: 8, kind: "hito", name: "Panteón Nacional", detail: "Hito", distanceFromPrevious: 560, position: { latitude: 10.5131, longitude: -66.9118 }, unavailable: false },
+  { order: 1, kind: "hito", name: "Plaza Bolívar", detail: "Hito", distanceFromPrevious: null, position: { latitude: 10.50612, longitude: -66.91464 }, unavailable: false, landmark: null },
+  { order: 2, kind: "parada", name: "Estación Capitolio", detail: "Parada · Metro", distanceFromPrevious: 350, position: { latitude: 10.5052, longitude: -66.9172 }, unavailable: false, landmark: null },
+  { order: 3, kind: "hito", name: "Catedral de Caracas", detail: "Hito", distanceFromPrevious: 260, position: { latitude: 10.5069, longitude: -66.9137 }, unavailable: false, landmark: null },
+  { order: 4, kind: "hito", name: "Casa Natal del Libertador", detail: "Hito", distanceFromPrevious: 300, position: { latitude: 10.5049, longitude: -66.9122 }, unavailable: false, landmark: null },
+  { order: 5, kind: "parada", name: "Estación La Hoyada", detail: "Parada · Metro", distanceFromPrevious: 540, position: { latitude: 10.5025, longitude: -66.9101 }, unavailable: false, landmark: null },
+  { order: 6, kind: "parada", name: "Parada Av. Baralt", detail: "Parada · Autobús", distanceFromPrevious: 610, position: { latitude: 10.5094, longitude: -66.9171 }, unavailable: true, landmark: null },
+  { order: 7, kind: "parada", name: "Parada Av. Urdaneta", detail: "Parada · Autobús", distanceFromPrevious: 480, position: { latitude: 10.5101, longitude: -66.9131 }, unavailable: false, landmark: null },
+  { order: 8, kind: "hito", name: "Panteón Nacional", detail: "Hito", distanceFromPrevious: 560, position: { latitude: 10.5131, longitude: -66.9118 }, unavailable: false, landmark: null },
 ];
 
 // Ruta dinámica privada de otro visitante: la muestra no la deja iniciar.
@@ -56,9 +56,9 @@ export const PRIVATE_OVERVIEW: RouteOverview = {
 };
 
 export const PRIVATE_STEPS: RouteStep[] = [
-  { order: 1, kind: "hito", name: "Iglesia de La Pastora", detail: "Hito", distanceFromPrevious: null, position: null, unavailable: false },
-  { order: 2, kind: "hito", name: "Plaza La Pastora", detail: "Hito", distanceFromPrevious: 240, position: null, unavailable: false },
-  { order: 3, kind: "hito", name: "Panteón Nacional", detail: "Hito", distanceFromPrevious: 900, position: null, unavailable: false },
+  { order: 1, kind: "hito", name: "Iglesia de La Pastora", detail: "Hito", distanceFromPrevious: null, position: null, unavailable: false, landmark: null },
+  { order: 2, kind: "hito", name: "Plaza La Pastora", detail: "Hito", distanceFromPrevious: 240, position: null, unavailable: false, landmark: null },
+  { order: 3, kind: "hito", name: "Panteón Nacional", detail: "Hito", distanceFromPrevious: 900, position: null, unavailable: false, landmark: null },
 ];
 
 export const COUNTS = { paradas: 4, valoraciones: REVIEWS.length, promociones: 2, guias: 2 };
