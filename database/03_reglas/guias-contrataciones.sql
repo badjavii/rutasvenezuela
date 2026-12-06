@@ -4,6 +4,8 @@
  * @author Sebastián Armas
  * @brief Reglas y operaciones de guias contrataciones.
  * @note Las restricciones conservan la autoridad del gestor.
+ * @spec SDD-MR-01
+ * @note Las firmas y el SQL de esta fase conservan su implementación original.
  */
 -- ============================================================
 
@@ -27,12 +29,24 @@ SET search_path TO rutasvzla, public, extensions;
 -- RR-37, RR-38, RR-39 y RR-40
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación verificar guia según el contrato de la capacidad.
- * @param[in] p_rtn Valor de rtn utilizado en la operación.
- * @param[in] p_codigo_licencia Valor de codigo licencia utilizado en la operación.
- * @return Sin valor de retorno.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-37, RR-38, RR-39, RR-40
+ * @brief Verificar guia.
+ * @spec SDD-MR-01
+ * @restriction RR-37, RR-38, RR-39, RR-40
+ * @param p_rtn Registro turístico nacional del guía (guia.rtn%TYPE).
+ * @param p_codigo_licencia Código de licencia del guía (guia.codigo_licencia%TYPE).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: guia, cuenta_guia, guia_idioma, guia_especialidad, trabaja.
+ * @exception check_violation RR-37: el guía % % debe tener su cuenta.; RR-38: el guía % %
+ * debe hablar al menos un idioma.; RR-39: el guía % % debe tener al menos una especialidad.;
+ * RR-40: el guía % % debe tener al menos una zona asignada..
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_rtn Valor de rtn utilizado en la operación.
+ * param[in] p_codigo_licencia Valor de codigo licencia utilizado en la operación.
+ * return Sin valor de retorno.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-37, RR-38, RR-39, RR-40
  */
 CREATE FUNCTION fn_verificar_guia(p_rtn guia.rtn%TYPE, p_codigo_licencia guia.codigo_licencia%TYPE)
 RETURNS void
@@ -67,7 +81,12 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición guia completo según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @spec SDD-MR-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Delega comprobaciones o cálculos en fn_verificar_guia.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_guia
  */
 CREATE FUNCTION tf_guia_completo() RETURNS trigger
 LANGUAGE plpgsql
@@ -86,26 +105,76 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_guia_completo ante cambios en guia.
+ * @spec SDD-MR-01
+ * @event INSERT OR UPDATE OF rtn, codigo_licencia
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_guia_completo
+ */
 CREATE CONSTRAINT TRIGGER tg_guia_completo
     AFTER INSERT OR UPDATE OF rtn, codigo_licencia ON guia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
+/**
+ * @brief Ejecuta tf_guia_completo ante cambios en cuenta_guia.
+ * @spec SDD-MR-01
+ * @event DELETE OR UPDATE OF rtn, codigo_licencia
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_guia_completo
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_guia_completo
     AFTER DELETE OR UPDATE OF rtn, codigo_licencia ON cuenta_guia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
+/**
+ * @brief Ejecuta tf_guia_completo ante cambios en guia_idioma.
+ * @spec SDD-MR-01
+ * @event DELETE OR UPDATE OF rtn, codigo_licencia
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_guia_completo
+ */
 CREATE CONSTRAINT TRIGGER tg_guia_idioma_completo
     AFTER DELETE OR UPDATE OF rtn, codigo_licencia ON guia_idioma
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
+/**
+ * @brief Ejecuta tf_guia_completo ante cambios en guia_especialidad.
+ * @spec SDD-MR-01
+ * @event DELETE OR UPDATE OF rtn, codigo_licencia
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_guia_completo
+ */
 CREATE CONSTRAINT TRIGGER tg_guia_especialidad_completo
     AFTER DELETE OR UPDATE OF rtn, codigo_licencia ON guia_especialidad
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
+/**
+ * @brief Ejecuta tf_guia_completo ante cambios en trabaja.
+ * @spec SDD-MR-01
+ * @event DELETE OR UPDATE OF rtn, codigo_licencia
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_guia_completo
+ */
 CREATE CONSTRAINT TRIGGER tg_trabaja_completo
     AFTER DELETE OR UPDATE OF rtn, codigo_licencia ON trabaja
     DEFERRABLE INITIALLY DEFERRED
@@ -114,11 +183,23 @@ CREATE CONSTRAINT TRIGGER tg_trabaja_completo
 -- RR-41, RR-42 y RR-43
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación verificar contratacion según el contrato de la capacidad.
- * @param[in] p_nro Valor de nro utilizado en la operación.
- * @return Sin valor de retorno.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-41, RR-42, RR-43
+ * @brief Verificar contratacion.
+ * @spec SDD-MR-01
+ * @restriction RR-41, RR-42, RR-43
+ * @param p_nro nro (contratacion.nro_contratacion%TYPE).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: contratacion, contrata_visitante, contrata_guia,
+ * contrata_ruta.
+ * @exception check_violation RR-41: la contratación % debe tener el visitante que la hace.;
+ * RR-42: la contratación % debe ser de un guía.; RR-43: la contratación % debe ser para una
+ * ruta fija..
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nro Valor de nro utilizado en la operación.
+ * return Sin valor de retorno.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-41, RR-42, RR-43
  */
 CREATE FUNCTION fn_verificar_contratacion(p_nro contratacion.nro_contratacion%TYPE)
 RETURNS void
@@ -149,7 +230,12 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición contratacion completa según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @spec SDD-MR-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Delega comprobaciones o cálculos en fn_verificar_contratacion.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_contratacion
  */
 CREATE FUNCTION tf_contratacion_completa() RETURNS trigger
 LANGUAGE plpgsql
@@ -168,21 +254,61 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_contratacion_completa ante cambios en contratacion.
+ * @spec SDD-MR-01
+ * @event INSERT
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_contratacion_completa
+ */
 CREATE CONSTRAINT TRIGGER tg_contratacion_completa
     AFTER INSERT ON contratacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_completa();
 
+/**
+ * @brief Ejecuta tf_contratacion_completa ante cambios en contrata_visitante.
+ * @spec SDD-MR-01
+ * @event DELETE OR UPDATE OF nro_contratacion
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_contratacion_completa
+ */
 CREATE CONSTRAINT TRIGGER tg_contrata_visitante_completa
     AFTER DELETE OR UPDATE OF nro_contratacion ON contrata_visitante
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_completa();
 
+/**
+ * @brief Ejecuta tf_contratacion_completa ante cambios en contrata_guia.
+ * @spec SDD-MR-01
+ * @event DELETE OR UPDATE OF nro_contratacion
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_contratacion_completa
+ */
 CREATE CONSTRAINT TRIGGER tg_contrata_guia_completa
     AFTER DELETE OR UPDATE OF nro_contratacion ON contrata_guia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_completa();
 
+/**
+ * @brief Ejecuta tf_contratacion_completa ante cambios en contrata_ruta.
+ * @spec SDD-MR-01
+ * @event DELETE OR UPDATE OF nro_contratacion
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_contratacion_completa
+ */
 CREATE CONSTRAINT TRIGGER tg_contrata_ruta_completa
     AFTER DELETE OR UPDATE OF nro_contratacion ON contrata_ruta
     DEFERRABLE INITIALLY DEFERRED
@@ -196,13 +322,27 @@ CREATE CONSTRAINT TRIGGER tg_contrata_ruta_completa
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba que las adscripciones del guía en un municipio tienen esa zona.
- * @param[in] p_rtn RTN del guía.
- * @param[in] p_codigo_licencia Código de licencia del guía.
- * @param[in] p_estado Estado del municipio.
- * @param[in] p_municipio Municipio de las rutas adscritas.
- * @return Sin valor de retorno.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-117
+ * @spec SDD-MR-01
+ * @restriction RR-117
+ * @param p_rtn Registro turístico nacional del guía (guia.rtn%TYPE).
+ * @param p_codigo_licencia Código de licencia del guía (guia.codigo_licencia%TYPE).
+ * @param p_estado Nombre del estado (trabaja.nombre_estado%TYPE).
+ * @param p_municipio Nombre del municipio (trabaja.nombre_municipio%TYPE).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: sirve, trabaja.
+ * @exception check_violation RR-117: el guía % % está adscrito a una ruta de %, %, que no es
+ * una de sus zonas..
+ *
+ * @note Documentación previa conservada:
+ * brief Comprueba que las adscripciones del guía en un municipio tienen esa zona.
+ * param[in] p_rtn RTN del guía.
+ * param[in] p_codigo_licencia Código de licencia del guía.
+ * param[in] p_estado Estado del municipio.
+ * param[in] p_municipio Municipio de las rutas adscritas.
+ * return Sin valor de retorno.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-117
  */
 CREATE FUNCTION fn_verificar_zona_guia(
     p_rtn guia.rtn%TYPE, p_codigo_licencia guia.codigo_licencia%TYPE,
@@ -232,9 +372,16 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición sirve en zona según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-117
+ * @spec SDD-MR-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Delega comprobaciones o cálculos en fn_verificar_zona_guia.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_zona_guia
+ *
+ * @note Documentación previa conservada:
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-117
  */
 CREATE FUNCTION tf_sirve_en_zona() RETURNS trigger
 LANGUAGE plpgsql
@@ -264,11 +411,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_sirve_en_zona ante cambios en sirve.
+ * @spec SDD-MR-01
+ * @event INSERT OR UPDATE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_sirve_en_zona
+ */
 CREATE CONSTRAINT TRIGGER tg_sirve_en_zona
     AFTER INSERT OR UPDATE ON sirve
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_sirve_en_zona();
 
+/**
+ * @brief Ejecuta tf_sirve_en_zona ante cambios en trabaja.
+ * @spec SDD-MR-01
+ * @event DELETE OR UPDATE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_sirve_en_zona
+ */
 CREATE CONSTRAINT TRIGGER tg_trabaja_en_zona
     AFTER DELETE OR UPDATE ON trabaja
     DEFERRABLE INITIALLY DEFERRED
@@ -281,10 +448,21 @@ CREATE CONSTRAINT TRIGGER tg_trabaja_en_zona
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba que el guía de una contratación está adscrito a su ruta fija.
- * @param[in] p_nro Número de la contratación.
- * @return Sin valor de retorno.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-118
+ * @spec SDD-MR-01
+ * @restriction RR-118
+ * @param p_nro nro (contratacion.nro_contratacion%TYPE).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: contrata_guia, contrata_ruta, sirve.
+ * @exception check_violation RR-118: en la contratación %, el guía no está adscrito a la ruta
+ * fija contratada..
+ *
+ * @note Documentación previa conservada:
+ * brief Comprueba que el guía de una contratación está adscrito a su ruta fija.
+ * param[in] p_nro Número de la contratación.
+ * return Sin valor de retorno.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-118
  */
 CREATE FUNCTION fn_verificar_contratacion_adscrita(p_nro contratacion.nro_contratacion%TYPE) RETURNS void
 LANGUAGE plpgsql
@@ -313,9 +491,16 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición contratacion guia adscrito según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-118
+ * @spec SDD-MR-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Delega comprobaciones o cálculos en fn_verificar_contratacion_adscrita.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_contratacion_adscrita
+ *
+ * @note Documentación previa conservada:
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-118
  */
 CREATE FUNCTION tf_contratacion_guia_adscrito() RETURNS trigger
 LANGUAGE plpgsql
@@ -329,11 +514,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_contratacion_guia_adscrito ante cambios en contrata_guia.
+ * @spec SDD-MR-01
+ * @event INSERT
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_contratacion_guia_adscrito
+ */
 CREATE CONSTRAINT TRIGGER tg_contrata_guia_adscrito
     AFTER INSERT ON contrata_guia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_guia_adscrito();
 
+/**
+ * @brief Ejecuta tf_contratacion_guia_adscrito ante cambios en contrata_ruta.
+ * @spec SDD-MR-01
+ * @event INSERT
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_contratacion_guia_adscrito
+ */
 CREATE CONSTRAINT TRIGGER tg_contrata_ruta_adscrito
     AFTER INSERT ON contrata_ruta
     DEFERRABLE INITIALLY DEFERRED
@@ -350,10 +555,17 @@ CREATE CONSTRAINT TRIGGER tg_contrata_ruta_adscrito
 -- ------------------------------------------------------------
 /**
  * @brief Calcula el hash bcrypt de la contraseña de un guía.
- * @param[in] p_contrasena Contraseña en claro, de 1 a 72 bytes (límite de bcrypt).
- * @return Hash que se guarda en cuenta.
- * @throws 22023: contraseña vacía o demasiado larga.
- * @security Interna: sin EXECUTE para los roles. La contraseña no se guarda en claro.
+ * @spec SDD-MR-01
+ * @param p_contrasena Contraseña recibida para la operación; no registrar su valor (TEXT).
+ * @return TEXT. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @exception invalid_parameter_value La contraseña del guía debe tener entre 1 y 72 bytes..
+ *
+ * @note Documentación previa conservada:
+ * brief Calcula el hash bcrypt de la contraseña de un guía.
+ * param[in] p_contrasena Contraseña en claro, de 1 a 72 bytes (límite de bcrypt).
+ * return Hash que se guarda en cuenta.
+ * throws 22023: contraseña vacía o demasiado larga.
+ * security Interna: sin EXECUTE para los roles. La contraseña no se guarda en claro.
  */
 CREATE FUNCTION fn_hash_contrasena_guia(p_contrasena TEXT) RETURNS TEXT
 LANGUAGE plpgsql
@@ -371,17 +583,34 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Reemplaza los idiomas, las especialidades y las zonas de un guía.
- * @param[in] p_rtn RTN del guía.
- * @param[in] p_codigo_licencia Código de licencia del guía.
- * @param[in] p_idiomas Idiomas que habla.
- * @param[in] p_especialidades Especialidades temáticas.
- * @param[in] p_zonas Arreglo JSON de municipios {"estado", "municipio"}.
- * @throws 22023: las zonas no son un arreglo.
- * @throws 23503: una zona no existe.
- * @throws 23514: queda sin idioma, especialidad o zona (RR-38 a RR-40), o una ruta
- *         adscrita queda fuera de sus zonas (RR-117).
- * @security Interna: sin EXECUTE para los roles.
- * @rr RR-38, RR-39, RR-40, RR-117
+ * @spec SDD-MR-01
+ * @restriction RR-37, RR-40, RR-117
+ * @param p_rtn Registro turístico nacional del guía (VARCHAR).
+ * @param p_codigo_licencia Código de licencia del guía (VARCHAR).
+ * @param p_idiomas idiomas (VARCHAR[]).
+ * @param p_especialidades especialidades (VARCHAR[]).
+ * @param p_zonas zonas (JSONB).
+ * @details Orígenes consultados: guia_idioma, guia_especialidad, trabaja, sirve. Escrituras
+ * declaradas: DELETE FROM guia_idioma; DELETE FROM guia_especialidad; DELETE FROM trabaja;
+ * INSERT INTO guia_idioma; INSERT INTO guia_especialidad; INSERT INTO trabaja. Delega
+ * comprobaciones o cálculos en fn_verificar_guia, fn_verificar_zona_guia.
+ * @exception invalid_parameter_value Las zonas del guía deben ser una lista de municipios..
+ * @see fn_verificar_guia
+ * @see fn_verificar_zona_guia
+ *
+ * @note Documentación previa conservada:
+ * brief Reemplaza los idiomas, las especialidades y las zonas de un guía.
+ * param[in] p_rtn RTN del guía.
+ * param[in] p_codigo_licencia Código de licencia del guía.
+ * param[in] p_idiomas Idiomas que habla.
+ * param[in] p_especialidades Especialidades temáticas.
+ * param[in] p_zonas Arreglo JSON de municipios {"estado", "municipio"}.
+ * throws 22023: las zonas no son un arreglo.
+ * throws 23503: una zona no existe.
+ * throws 23514: queda sin idioma, especialidad o zona (RR-38 a RR-40), o una ruta
+ * adscrita queda fuera de sus zonas (RR-117).
+ * security Interna: sin EXECUTE para los roles.
+ * rr RR-38, RR-39, RR-40, RR-117
  */
 CREATE PROCEDURE sp_guardar_listas_guia(
     p_rtn VARCHAR, p_codigo_licencia VARCHAR, p_idiomas VARCHAR[], p_especialidades VARCHAR[], p_zonas JSONB)
@@ -429,22 +658,43 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Registra un guía con su cuenta, idiomas, especialidades y zonas.
- * @param[in] p_rtn Número de Registro Turístico Nacional.
- * @param[in] p_codigo_licencia Código de licencia.
- * @param[in] p_acreditacion Acreditación oficial.
- * @param[in] p_anios_trayectoria Años de trayectoria.
- * @param[in] p_tarifa_horaria Tarifa horaria.
- * @param[in] p_contrasena Contraseña para entrar.
- * @param[in] p_idiomas Idiomas que habla.
- * @param[in] p_especialidades Especialidades temáticas.
- * @param[in] p_zonas Arreglo JSON de municipios {"estado", "municipio"}.
- * @throws 23505: ya existe un guía con ese RTN y esa licencia.
- * @throws 23503: una zona no existe.
- * @throws 23514: incumple RR-38 a RR-40 o RR-116.
- * @throws 22023: contraseña inválida o zonas que no son una lista.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
- * @rr RR-37, RR-38, RR-39, RR-40, RR-116
+ * @spec SDD-MR-01
+ * @param p_rtn Registro turístico nacional del guía (VARCHAR).
+ * @param p_codigo_licencia Código de licencia del guía (VARCHAR).
+ * @param p_acreditacion acreditacion (VARCHAR).
+ * @param p_anios_trayectoria anios trayectoria (INTEGER).
+ * @param p_tarifa_horaria tarifa horaria (NUMERIC).
+ * @param p_contrasena Contraseña recibida para la operación; no registrar su valor (TEXT).
+ * @param p_idiomas idiomas (VARCHAR[]).
+ * @param p_especialidades especialidades (VARCHAR[]).
+ * @param p_zonas zonas (JSONB).
+ * @details Escrituras declaradas: INSERT INTO guia; INSERT INTO cuenta; INSERT INTO
+ * cuenta_guia. Delega comprobaciones o cálculos en fn_administrador_actual,
+ * fn_hash_contrasena_guia, sp_guardar_listas_guia.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ * @see fn_hash_contrasena_guia
+ * @see sp_guardar_listas_guia
+ *
+ * @note Documentación previa conservada:
+ * brief Registra un guía con su cuenta, idiomas, especialidades y zonas.
+ * param[in] p_rtn Número de Registro Turístico Nacional.
+ * param[in] p_codigo_licencia Código de licencia.
+ * param[in] p_acreditacion Acreditación oficial.
+ * param[in] p_anios_trayectoria Años de trayectoria.
+ * param[in] p_tarifa_horaria Tarifa horaria.
+ * param[in] p_contrasena Contraseña para entrar.
+ * param[in] p_idiomas Idiomas que habla.
+ * param[in] p_especialidades Especialidades temáticas.
+ * param[in] p_zonas Arreglo JSON de municipios {"estado", "municipio"}.
+ * throws 23505: ya existe un guía con ese RTN y esa licencia.
+ * throws 23503: una zona no existe.
+ * throws 23514: incumple RR-38 a RR-40 o RR-116.
+ * throws 22023: contraseña inválida o zonas que no son una lista.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
+ * rr RR-37, RR-38, RR-39, RR-40, RR-116
  */
 CREATE PROCEDURE sp_registrar_guia(
     p_rtn VARCHAR, p_codigo_licencia VARCHAR, p_acreditacion VARCHAR, p_anios_trayectoria INTEGER,
@@ -480,16 +730,40 @@ $$;
 -- con LEFT JOIN, así las consultas no ponen una subconsulta en el SELECT.
 -- Sin GRANT: solo las leen las funciones SECURITY DEFINER de este archivo.
 -- ------------------------------------------------------------
+/**
+ * @brief Expone la relación auxiliar de guia idiomas.
+ * @spec SDD-MR-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * guia_idioma. Agrupa las filas para obtener resultados por clave.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_guia_idiomas AS
 SELECT i.rtn, i.codigo_licencia, array_agg(i.idioma ORDER BY i.idioma) AS idiomas
 FROM guia_idioma i
 GROUP BY i.rtn, i.codigo_licencia;
 
+/**
+ * @brief Expone la relación auxiliar de guia especialidades.
+ * @spec SDD-MR-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * guia_especialidad. Agrupa las filas para obtener resultados por clave.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_guia_especialidades AS
 SELECT e.rtn, e.codigo_licencia, array_agg(e.especialidad ORDER BY e.especialidad) AS especialidades
 FROM guia_especialidad e
 GROUP BY e.rtn, e.codigo_licencia;
 
+/**
+ * @brief Expone la relación auxiliar de guia zonas.
+ * @spec SDD-MR-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * trabaja. Agrupa las filas para obtener resultados por clave. Construye agregados JSONB.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_guia_zonas AS
 SELECT t.rtn, t.codigo_licencia, count(*)::INTEGER AS zonas,
        jsonb_agg(jsonb_build_object('estado', t.nombre_estado, 'municipio', t.nombre_municipio)
@@ -497,6 +771,14 @@ SELECT t.rtn, t.codigo_licencia, count(*)::INTEGER AS zonas,
 FROM trabaja t
 GROUP BY t.rtn, t.codigo_licencia;
 
+/**
+ * @brief Expone la relación auxiliar de guia rutas.
+ * @spec SDD-MR-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos: sirve.
+ * Agrupa las filas para obtener resultados por clave. Construye agregados JSONB.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_guia_rutas AS
 SELECT s.rtn, s.codigo_licencia, count(*)::INTEGER AS rutas,
        jsonb_agg(jsonb_build_object('estado', s.nombre_estado, 'municipio', s.nombre_municipio,
@@ -505,17 +787,41 @@ SELECT s.rtn, s.codigo_licencia, count(*)::INTEGER AS rutas,
 FROM sirve s
 GROUP BY s.rtn, s.codigo_licencia;
 
+/**
+ * @brief Expone la relación auxiliar de guia experiencias.
+ * @spec SDD-MR-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * dirige. Agrupa las filas para obtener resultados por clave.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_guia_experiencias AS
 SELECT d.rtn, d.codigo_licencia, count(*)::INTEGER AS experiencias
 FROM dirige d
 GROUP BY d.rtn, d.codigo_licencia;
 
+/**
+ * @brief Expone la relación auxiliar de guia contrataciones.
+ * @spec SDD-MR-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * contrata_guia. Agrupa las filas para obtener resultados por clave.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_guia_contrataciones AS
 SELECT c.rtn, c.codigo_licencia, count(*)::INTEGER AS contrataciones
 FROM contrata_guia c
 GROUP BY c.rtn, c.codigo_licencia;
 
 -- Credenciales que validó el guía con su cuenta (valida, de Valeria).
+/**
+ * @brief Expone la relación auxiliar de guia validaciones.
+ * @spec SDD-MR-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * cuenta_guia, valida. Agrupa las filas para obtener resultados por clave.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_guia_validaciones AS
 SELECT cg.rtn, cg.codigo_licencia, count(*)::INTEGER AS validaciones
 FROM cuenta_guia cg
@@ -523,6 +829,15 @@ JOIN valida v ON v.id_cuenta = cg.id_cuenta
 GROUP BY cg.rtn, cg.codigo_licencia;
 
 -- Un renglón por guía con todas sus listas; las vacías quedan en '{}', '[]' o 0.
+/**
+ * @brief Expone la relación auxiliar de guia resumen.
+ * @spec SDD-MR-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos: guia,
+ * v_guia_idiomas, v_guia_especialidades, v_guia_zonas, v_guia_rutas, v_guia_experiencias,
+ * v_guia_contrataciones, v_guia_validaciones.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_guia_resumen AS
 SELECT g.rtn, g.codigo_licencia, g.acreditacion, g.anios_trayectoria, g.tarifa_horaria,
        COALESCE(i.idiomas, '{}') AS idiomas,
@@ -547,10 +862,27 @@ LEFT JOIN v_guia_validaciones v ON v.rtn = g.rtn AND v.codigo_licencia = g.codig
 -- HU-29.2, criterio 1: el listado de guías con sus idiomas y especialidades.
 -- ------------------------------------------------------------
 /**
- * @brief Lista los guías registrados. Para V18 devuelve además los municipios de su zona y
+ * @brief Lista los guías registrados. Para V18 devuelve además los municipios de su zona y.
+ * @spec SDD-MR-01
+ * @return TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR,
+ * anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades
+ * VARCHAR[], zonas INTEGER, rutas INTEGER, municipios JSONB, experiencias INTEGER,
+ * contrataciones INTEGER, validaciones INTEGER). Resultado según los parámetros y las
+ * comprobaciones de la rutina.
+ * @details Orígenes consultados: v_guia_resumen. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Lista los guías registrados. Para V18 devuelve además los municipios de su zona y
  * cuántas experiencias dirige y cuántas contrataciones tiene (sección 8 de la spec).
- * @return Resultado de tipo TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas INTEGER, rutas INTEGER, municipios JSONB, experiencias INTEGER, contrataciones INTEGER, validaciones INTEGER).
- * @security Resuelve la identidad mediante fn_administrador_actual.
+ * return Resultado de tipo TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR,
+ * anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades
+ * VARCHAR[], zonas INTEGER, rutas INTEGER, municipios JSONB, experiencias INTEGER,
+ * contrataciones INTEGER, validaciones INTEGER).
+ * security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_guias()
 RETURNS TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER,
@@ -577,11 +909,28 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Muestra un guía con todos sus datos.
- * @param[in] p_rtn RTN del guía.
- * @param[in] p_codigo_licencia Código de licencia del guía.
- * @return Resultado de tipo TABLE (acreditacion VARCHAR, anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas JSONB, rutas JSONB).
- * @throws P0002: el guía no existe.
- * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @spec SDD-MR-01
+ * @param p_rtn Registro turístico nacional del guía (VARCHAR).
+ * @param p_codigo_licencia Código de licencia del guía (VARCHAR).
+ * @return TABLE (acreditacion VARCHAR, anios_trayectoria INTEGER, tarifa_horaria NUMERIC,
+ * idiomas VARCHAR[], especialidades VARCHAR[], zonas JSONB, rutas JSONB). Resultado según los
+ * parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: v_guia_resumen. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found No hay un guía con RTN % y licencia %..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Muestra un guía con todos sus datos.
+ * param[in] p_rtn RTN del guía.
+ * param[in] p_codigo_licencia Código de licencia del guía.
+ * return Resultado de tipo TABLE (acreditacion VARCHAR, anios_trayectoria INTEGER,
+ * tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[], zonas JSONB, rutas
+ * JSONB).
+ * throws P0002: el guía no existe.
+ * security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_guia(p_rtn VARCHAR, p_codigo_licencia VARCHAR)
 RETURNS TABLE (acreditacion VARCHAR, anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[],
@@ -613,23 +962,49 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Modifica un guía.
- * @param[in] p_rtn RTN actual.
- * @param[in] p_codigo_licencia Código de licencia actual.
- * @param[in] p_nuevo_rtn RTN nuevo.
- * @param[in] p_nuevo_codigo_licencia Código de licencia nuevo.
- * @param[in] p_acreditacion Acreditación oficial.
- * @param[in] p_anios_trayectoria Años de trayectoria.
- * @param[in] p_tarifa_horaria Tarifa horaria.
- * @param[in] p_contrasena Contraseña nueva, o NULL para conservarla.
- * @param[in] p_idiomas Idiomas que habla.
- * @param[in] p_especialidades Especialidades temáticas.
- * @param[in] p_zonas Arreglo JSON de municipios {"estado", "municipio"}.
- * @throws P0002: el guía no existe.
- * @throws 23505: ya existe otro guía con el RTN y la licencia nuevos.
- * @throws 23514: incumple RR-38 a RR-40, RR-116 o RR-117.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
- * @rr RR-38, RR-39, RR-40, RR-116, RR-117
+ * @spec SDD-MR-01
+ * @param p_rtn Registro turístico nacional del guía (VARCHAR).
+ * @param p_codigo_licencia Código de licencia del guía (VARCHAR).
+ * @param p_nuevo_rtn nuevo rtn (VARCHAR).
+ * @param p_nuevo_codigo_licencia nuevo codigo licencia (VARCHAR).
+ * @param p_acreditacion acreditacion (VARCHAR).
+ * @param p_anios_trayectoria anios trayectoria (INTEGER).
+ * @param p_tarifa_horaria tarifa horaria (NUMERIC).
+ * @param p_contrasena Contraseña recibida para la operación; no registrar su valor (TEXT).
+ * @param p_idiomas idiomas (VARCHAR[]).
+ * @param p_especialidades especialidades (VARCHAR[]).
+ * @param p_zonas zonas (JSONB).
+ * @details Orígenes consultados: guia, cuenta_guia. Escrituras declaradas: UPDATE guia;
+ * UPDATE cuenta. Delega comprobaciones o cálculos en fn_administrador_actual,
+ * fn_hash_contrasena_guia, sp_guardar_listas_guia.
+ * @note Bloqueos explícitos de filas: FOR UPDATE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found No hay un guía con RTN % y licencia %..
+ * @see fn_administrador_actual
+ * @see fn_hash_contrasena_guia
+ * @see sp_guardar_listas_guia
+ *
+ * @note Documentación previa conservada:
+ * brief Modifica un guía.
+ * param[in] p_rtn RTN actual.
+ * param[in] p_codigo_licencia Código de licencia actual.
+ * param[in] p_nuevo_rtn RTN nuevo.
+ * param[in] p_nuevo_codigo_licencia Código de licencia nuevo.
+ * param[in] p_acreditacion Acreditación oficial.
+ * param[in] p_anios_trayectoria Años de trayectoria.
+ * param[in] p_tarifa_horaria Tarifa horaria.
+ * param[in] p_contrasena Contraseña nueva, o NULL para conservarla.
+ * param[in] p_idiomas Idiomas que habla.
+ * param[in] p_especialidades Especialidades temáticas.
+ * param[in] p_zonas Arreglo JSON de municipios {"estado", "municipio"}.
+ * throws P0002: el guía no existe.
+ * throws 23505: ya existe otro guía con el RTN y la licencia nuevos.
+ * throws 23514: incumple RR-38 a RR-40, RR-116 o RR-117.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
+ * rr RR-38, RR-39, RR-40, RR-116, RR-117
  */
 CREATE PROCEDURE sp_modificar_guia(
     p_rtn VARCHAR, p_codigo_licencia VARCHAR, p_nuevo_rtn VARCHAR, p_nuevo_codigo_licencia VARCHAR,
@@ -677,12 +1052,26 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Elimina un guía y su cuenta.
- * @param[in] p_rtn RTN del guía.
- * @param[in] p_codigo_licencia Código de licencia del guía.
- * @throws P0002: el guía no existe.
- * @throws 23001: tiene rutas, experiencias, contrataciones o credenciales validadas.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @spec SDD-MR-01
+ * @param p_rtn Registro turístico nacional del guía (VARCHAR).
+ * @param p_codigo_licencia Código de licencia del guía (VARCHAR).
+ * @details Orígenes consultados: guia, cuenta_guia, cuenta. Escrituras declaradas: DELETE
+ * FROM guia; DELETE FROM cuenta. Delega comprobaciones o cálculos en fn_administrador_actual.
+ * @note Bloqueos explícitos de filas: FOR UPDATE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found No hay un guía con RTN % y licencia %..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Elimina un guía y su cuenta.
+ * param[in] p_rtn RTN del guía.
+ * param[in] p_codigo_licencia Código de licencia del guía.
+ * throws P0002: el guía no existe.
+ * throws 23001: tiene rutas, experiencias, contrataciones o credenciales validadas.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_eliminar_guia(p_rtn VARCHAR, p_codigo_licencia VARCHAR)
 LANGUAGE plpgsql
@@ -728,17 +1117,33 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Adscribe un guía a una ruta fija.
- * @param[in] p_rtn RTN del guía.
- * @param[in] p_codigo_licencia Código de licencia del guía.
- * @param[in] p_estado Estado de la ruta.
- * @param[in] p_municipio Municipio de la ruta.
- * @param[in] p_ruta Nombre de la ruta fija.
- * @throws 23503: el guía no está registrado o la ruta fija no existe.
- * @throws 23505: el guía ya está adscrito a esa ruta.
- * @throws 23514: la ruta está fuera de las zonas del guía (RR-117).
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
- * @rr RR-117
+ * @spec SDD-MR-01
+ * @restriction RR-117
+ * @param p_rtn Registro turístico nacional del guía (VARCHAR).
+ * @param p_codigo_licencia Código de licencia del guía (VARCHAR).
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ * @details Escrituras declaradas: INSERT INTO sirve. Delega comprobaciones o cálculos en
+ * fn_administrador_actual, fn_verificar_zona_guia.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ * @see fn_verificar_zona_guia
+ *
+ * @note Documentación previa conservada:
+ * brief Adscribe un guía a una ruta fija.
+ * param[in] p_rtn RTN del guía.
+ * param[in] p_codigo_licencia Código de licencia del guía.
+ * param[in] p_estado Estado de la ruta.
+ * param[in] p_municipio Municipio de la ruta.
+ * param[in] p_ruta Nombre de la ruta fija.
+ * throws 23503: el guía no está registrado o la ruta fija no existe.
+ * throws 23505: el guía ya está adscrito a esa ruta.
+ * throws 23514: la ruta está fuera de las zonas del guía (RR-117).
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
+ * rr RR-117
  */
 CREATE PROCEDURE sp_adscribir_guia(
     p_rtn VARCHAR, p_codigo_licencia VARCHAR, p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR)
@@ -777,14 +1182,29 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Quita la adscripción de un guía a una ruta fija.
- * @param[in] p_rtn RTN del guía.
- * @param[in] p_codigo_licencia Código de licencia del guía.
- * @param[in] p_estado Estado de la ruta.
- * @param[in] p_municipio Municipio de la ruta.
- * @param[in] p_ruta Nombre de la ruta fija.
- * @throws P0002: el guía no está adscrito a esa ruta.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @spec SDD-MR-01
+ * @param p_rtn Registro turístico nacional del guía (VARCHAR).
+ * @param p_codigo_licencia Código de licencia del guía (VARCHAR).
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ * @details Orígenes consultados: sirve. Escrituras declaradas: DELETE FROM sirve. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found El guía % % no está adscrito a la ruta %..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Quita la adscripción de un guía a una ruta fija.
+ * param[in] p_rtn RTN del guía.
+ * param[in] p_codigo_licencia Código de licencia del guía.
+ * param[in] p_estado Estado de la ruta.
+ * param[in] p_municipio Municipio de la ruta.
+ * param[in] p_ruta Nombre de la ruta fija.
+ * throws P0002: el guía no está adscrito a esa ruta.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_quitar_adscripcion(
     p_rtn VARCHAR, p_codigo_licencia VARCHAR, p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR)
@@ -811,12 +1231,30 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Lista los guías adscritos a una ruta fija, para el visitante.
- * @param[in] p_estado Estado de la ruta.
- * @param[in] p_municipio Municipio de la ruta.
- * @param[in] p_ruta Nombre de la ruta fija.
- * @return Resultado de tipo TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades VARCHAR[]).
- * @throws P0002: la ruta fija no existe.
- * @security Resuelve la identidad mediante fn_visitante_actual.
+ * @spec SDD-MR-01
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ * @return TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR,
+ * anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades
+ * VARCHAR[]). Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: ruta_fija, sirve, v_guia_resumen. Delega comprobaciones o
+ * cálculos en fn_visitante_actual.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found La ruta fija % no existe en %, %..
+ * @see fn_visitante_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Lista los guías adscritos a una ruta fija, para el visitante.
+ * param[in] p_estado Estado de la ruta.
+ * param[in] p_municipio Municipio de la ruta.
+ * param[in] p_ruta Nombre de la ruta fija.
+ * return Resultado de tipo TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR,
+ * anios_trayectoria INTEGER, tarifa_horaria NUMERIC, idiomas VARCHAR[], especialidades
+ * VARCHAR[]).
+ * throws P0002: la ruta fija no existe.
+ * security Resuelve la identidad mediante fn_visitante_actual.
  */
 CREATE FUNCTION fn_consultar_guias_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR)
 RETURNS TABLE (rtn VARCHAR, codigo_licencia VARCHAR, acreditacion VARCHAR, anios_trayectoria INTEGER,
@@ -852,19 +1290,41 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Contrata un guía adscrito a una ruta fija.
- * @param[in] p_rtn RTN del guía.
- * @param[in] p_codigo_licencia Código de licencia del guía.
- * @param[in] p_estado Estado de la ruta.
- * @param[in] p_municipio Municipio de la ruta.
- * @param[in] p_ruta Nombre de la ruta fija.
- * @param[in] p_fecha Día del recorrido acompañado.
- * @param[out] p_nro_contratacion Número que genera el gestor.
- * @throws P0002: la ruta fija no existe.
- * @throws 23503: el guía no está registrado.
- * @throws 23514: el guía no está adscrito a la ruta (RR-118).
- * @security Resuelve la identidad mediante fn_visitante_actual.
- * @transaction Participa en la transacción del invocador.
- * @rr RR-24, RR-25, RR-26, RR-41, RR-42, RR-43, RR-118
+ * @spec SDD-MR-01
+ * @param p_rtn Registro turístico nacional del guía (VARCHAR).
+ * @param p_codigo_licencia Código de licencia del guía (VARCHAR).
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ * @param p_fecha Fecha u hora de la operación (DATE).
+ * @param[out] p_nro_contratacion nro contratacion (INTEGER).
+ * @details Orígenes consultados: ruta_fija. Escrituras declaradas: INSERT INTO contratacion;
+ * INSERT INTO contrata_visitante; INSERT INTO contrata_guia; INSERT INTO contrata_ruta.
+ * Delega comprobaciones o cálculos en fn_visitante_actual,
+ * fn_verificar_contratacion_adscrita.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found La ruta fija % no existe en %, %..
+ * @see fn_visitante_actual
+ * @see fn_verificar_contratacion_adscrita
+ *
+ * @note Documentación previa conservada:
+ * brief Contrata un guía adscrito a una ruta fija.
+ * param[in] p_rtn RTN del guía.
+ * param[in] p_codigo_licencia Código de licencia del guía.
+ * param[in] p_estado Estado de la ruta.
+ * param[in] p_municipio Municipio de la ruta.
+ * param[in] p_ruta Nombre de la ruta fija.
+ * param[in] p_fecha Día del recorrido acompañado.
+ * param[out] p_nro_contratacion Número que genera el gestor.
+ * throws P0002: la ruta fija no existe.
+ * throws 23503: el guía no está registrado.
+ * throws 23514: el guía no está adscrito a la ruta (RR-118).
+ * security Resuelve la identidad mediante fn_visitante_actual.
+ * transaction Participa en la transacción del invocador.
+ * rr RR-24, RR-25, RR-26, RR-41, RR-42, RR-43, RR-118
  */
 CREATE PROCEDURE sp_contratar_guia(
     p_rtn VARCHAR, p_codigo_licencia VARCHAR, p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR,

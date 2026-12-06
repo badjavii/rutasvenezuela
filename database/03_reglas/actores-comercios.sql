@@ -4,6 +4,8 @@
  * @author Valeria Loreto
  * @brief Reglas y operaciones de actores comercios.
  * @note Las restricciones conservan la autoridad del gestor.
+ * @spec SDD-AC-02
+ * @note Las firmas y el SQL de esta fase conservan su implementación original.
  */
 -- ============================================================
 
@@ -18,9 +20,19 @@ SET search_path TO rutasvzla, public, extensions;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición comercio con cuenta según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-63
+ * @spec SDD-AC-02
+ * @restriction RR-63
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: comercio, cuenta_comercio.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE. Se mantienen según la transacción
+ * del llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @exception check_violation RR-63: el comercio % debe tener una cuenta..
+ *
+ * @note Documentación previa conservada:
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-63
  */
 CREATE FUNCTION tf_comercio_con_cuenta() RETURNS trigger
 LANGUAGE plpgsql
@@ -47,11 +59,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_comercio_con_cuenta ante cambios en comercio.
+ * @spec SDD-AC-02
+ * @event INSERT OR UPDATE OF rif_juridico
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_comercio_con_cuenta
+ */
 CREATE CONSTRAINT TRIGGER tg_comercio_con_cuenta
     AFTER INSERT OR UPDATE OF rif_juridico ON comercio
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_comercio_con_cuenta();
 
+/**
+ * @brief Ejecuta tf_comercio_con_cuenta ante cambios en cuenta_comercio.
+ * @spec SDD-AC-02
+ * @event DELETE OR UPDATE OF rif_juridico
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_comercio_con_cuenta
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_comercio_con_cuenta
     AFTER DELETE OR UPDATE OF rif_juridico ON cuenta_comercio
     DEFERRABLE INITIALLY DEFERRED
@@ -61,9 +93,19 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_comercio_con_cuenta
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición comercio con ubicacion según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-66
+ * @spec SDD-AC-02
+ * @restriction RR-66
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: comercio, ubicado.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE. Se mantienen según la transacción
+ * del llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @exception check_violation RR-66: el comercio % debe tener su ubicación..
+ *
+ * @note Documentación previa conservada:
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-66
  */
 CREATE FUNCTION tf_comercio_con_ubicacion() RETURNS trigger
 LANGUAGE plpgsql
@@ -90,11 +132,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_comercio_con_ubicacion ante cambios en comercio.
+ * @spec SDD-AC-02
+ * @event INSERT OR UPDATE OF rif_juridico
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_comercio_con_ubicacion
+ */
 CREATE CONSTRAINT TRIGGER tg_comercio_con_ubicacion
     AFTER INSERT OR UPDATE OF rif_juridico ON comercio
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_comercio_con_ubicacion();
 
+/**
+ * @brief Ejecuta tf_comercio_con_ubicacion ante cambios en ubicado.
+ * @spec SDD-AC-02
+ * @event DELETE OR UPDATE OF rif_juridico
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_comercio_con_ubicacion
+ */
 CREATE CONSTRAINT TRIGGER tg_ubicado_con_ubicacion
     AFTER DELETE OR UPDATE OF rif_juridico ON ubicado
     DEFERRABLE INITIALLY DEFERRED
@@ -104,9 +166,19 @@ CREATE CONSTRAINT TRIGGER tg_ubicado_con_ubicacion
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición comercio con horario según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-67
+ * @spec SDD-AC-02
+ * @restriction RR-67
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: comercio, disponible.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE. Se mantienen según la transacción
+ * del llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @exception check_violation RR-67: el comercio % debe tener al menos un horario..
+ *
+ * @note Documentación previa conservada:
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-67
  */
 CREATE FUNCTION tf_comercio_con_horario() RETURNS trigger
 LANGUAGE plpgsql
@@ -133,11 +205,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_comercio_con_horario ante cambios en comercio.
+ * @spec SDD-AC-02
+ * @event INSERT OR UPDATE OF rif_juridico
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_comercio_con_horario
+ */
 CREATE CONSTRAINT TRIGGER tg_comercio_con_horario
     AFTER INSERT OR UPDATE OF rif_juridico ON comercio
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_comercio_con_horario();
 
+/**
+ * @brief Ejecuta tf_comercio_con_horario ante cambios en disponible.
+ * @spec SDD-AC-02
+ * @event DELETE OR UPDATE OF rif_juridico
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_comercio_con_horario
+ */
 CREATE CONSTRAINT TRIGGER tg_disponible_con_horario
     AFTER DELETE OR UPDATE OF rif_juridico ON disponible
     DEFERRABLE INITIALLY DEFERRED
@@ -147,9 +239,20 @@ CREATE CONSTRAINT TRIGGER tg_disponible_con_horario
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición disponible sin cruce según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-119
+ * @spec SDD-AC-02
+ * @restriction RR-119
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: comercio, disponible.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE. Se mantienen según la transacción
+ * del llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @exception check_violation RR-119: el horario de % a % del % se cruza con otro del comercio
+ * %..
+ *
+ * @note Documentación previa conservada:
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-119
  */
 CREATE FUNCTION tf_disponible_sin_cruce() RETURNS trigger
 LANGUAGE plpgsql
@@ -174,6 +277,15 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_disponible_sin_cruce ante cambios en disponible.
+ * @spec SDD-AC-02
+ * @event INSERT OR UPDATE OF rif_juridico, dia_semana, hora_apertura, hora_cierre
+ * @timing AFTER
+ * @granularity FOR EACH ROW
+ * @details Se activa en el momento indicado para el evento declarado.
+ * @see tf_disponible_sin_cruce
+ */
 CREATE TRIGGER tg_disponible_sin_cruce
     AFTER INSERT OR UPDATE OF rif_juridico, dia_semana, hora_apertura, hora_cierre ON disponible
     FOR EACH ROW EXECUTE FUNCTION tf_disponible_sin_cruce();
