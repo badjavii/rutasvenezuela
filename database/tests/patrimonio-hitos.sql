@@ -2,8 +2,14 @@
 /**
  * @file database/tests/patrimonio-hitos.sql
  * @author Javier Otero
- * @brief Verifica categoría, ubicación, horarios y asociaciones de hitos.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Integridad de hitos, categorías, ubicaciones y horarios.
+ * @spec SDD-TP-06
+ * @test Integridad de hitos, categorías, ubicaciones y horarios.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Se aceptan los casos válidos y se rechazan las infracciones comprobadas.
+ * @restriction RR-1, RR-74, RR-78, RR-76, RR-13, RR-14, RR-75, RR-77, RR-79
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

@@ -1,8 +1,15 @@
 -- ============================================================
 /**
  * @file database/tests/territorio-patrimonio-estructuras.sql
- * @brief Verifica las estructuras territoriales y patrimoniales.
- * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ * @brief Estructuras relacionales de territorio y patrimonio.
+ * @spec SDD-TP-07, SDD-TP-06, SDD-TP-04, SDD-TP-05
+ * @test Estructuras relacionales de territorio y patrimonio.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las tablas, atributos y restricciones comprobados coinciden con el contrato.
+ * @restriction RR-81, RR-12, RR-82, RR-83, RR-93, RR-94, RR-78, RR-80, RR-15, RR-16, RR-17,
+ * RR-84, RR-18, RR-95, RR-19
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

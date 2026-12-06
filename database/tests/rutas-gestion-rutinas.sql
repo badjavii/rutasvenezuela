@@ -1,3 +1,17 @@
+/**
+ * @file database/tests/rutas-gestion-rutinas.sql
+ * @author Sebastián Armas
+ * @brief Operaciones de rutas fijas y dinámicas.
+ * @spec SDD-MR-04
+ * @test Operaciones de rutas fijas y dinámicas.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las operaciones autorizadas, visibilidad y secuencias satisfacen las aserciones.
+ * @fixture fixtures/cuentas-rutinas.sql, fixtures/hitos-prueba.sql
+ * @restriction RR-34, RR-107, RR-111, RR-109, RR-22, RR-36
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- ==========================================
 -- tests/rutas-gestion-rutinas.sql
 -- Responsable: Sebastián Armas

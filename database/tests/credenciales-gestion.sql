@@ -1,3 +1,20 @@
+-- ============================================================
+/**
+ * @file database/tests/credenciales-gestion.sql
+ * @brief Reserva, destino, validador y reglas de credenciales.
+ * @spec SDD-AC-03
+ * @test Reserva, destino, validador y reglas de credenciales.
+ * @scenario Ejecuta los casos y las comprobaciones definidos en el script.
+ * @expected Se verifican las condiciones de adquisición y los rechazos esperados.
+ * @fixture fixtures/experiencias-prueba.sql
+ * @restriction RR-55
+ * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
+ * @note 21 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
+ * también forman parte de los casos.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+-- ============================================================
+
 \encoding UTF8
 BEGIN;
 SET LOCAL ROLE rv_owner;

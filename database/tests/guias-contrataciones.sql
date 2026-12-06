@@ -2,8 +2,17 @@
 /**
  * @file database/tests/guias-contrataciones.sql
  * @author Sebastián Armas
- * @brief Verifica asociaciones obligatorias de guías y contrataciones.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Integridad relacional de guías, zonas, cuentas y contratación.
+ * @spec SDD-MR-01
+ * @test Integridad relacional de guías, zonas, cuentas y contratación.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected Las relaciones válidas se aceptan y las infracciones previstas se rechazan.
+ * @fixture fixtures/visitantes-prueba.sql, fixtures/hitos-prueba.sql
+ * @restriction RR-116, RR-23, RR-24, RR-25, RR-26, RR-37, RR-43, RR-117, RR-118, RR-40,
+ * RR-38, RR-39, RR-41, RR-42
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

@@ -2,8 +2,17 @@
 /**
  * @file database/tests/movilidad-vias-y-tramos-rutinas.sql
  * @author Sebastián Armas
- * @brief Comprueba las rutinas de vías, tramos, conexiones y permisos.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Rutinas de administración de vías y tramos.
+ * @spec SDD-MR-03
+ * @test Rutinas de administración de vías y tramos.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected Las operaciones sobre vías, tramos y conexiones cumplen los casos y errores
+ * esperados.
+ * @fixture fixtures/cuentas-rutinas.sql, fixtures/hitos-prueba.sql
+ * @restriction RR-29, RR-30, RR-102, RR-103
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

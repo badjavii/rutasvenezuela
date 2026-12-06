@@ -2,8 +2,15 @@
 /**
  * @file database/tests/movilidad-vias-y-tramos.sql
  * @author Sebastián Armas
- * @brief Verifica restricciones relacionales de vías y tramos.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Integridad relacional de vías, modos, tramos y conexiones.
+ * @spec SDD-MR-03
+ * @test Integridad relacional de vías, modos, tramos y conexiones.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las relaciones válidas se aceptan y las infracciones previstas se rechazan.
+ * @fixture fixtures/hitos-prueba.sql
+ * @restriction RR-102, RR-103, RR-29, RR-30, RR-5, RR-84
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

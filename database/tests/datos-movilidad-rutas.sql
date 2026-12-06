@@ -1,3 +1,16 @@
+/**
+ * @file database/tests/datos-movilidad-rutas.sql
+ * @author Sebastián Armas
+ * @brief Comprueba la cobertura de los datos de movilidad para la defensa.
+ * @spec SDD-MR-02, SDD-MR-03, SDD-MR-04, SDD-MR-05, SDD-MR-01
+ * @test Comprueba la cobertura de los datos de movilidad para la defensa.
+ * @scenario Inspecciona los registros existentes después de cargar los datos de
+ * demostración.
+ * @expected Existen los tipos, estados, conexiones y situaciones funcionales comprobados.
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- ==========================================
 -- tests/datos-movilidad-rutas.sql
 -- Responsable: Sebastián Armas

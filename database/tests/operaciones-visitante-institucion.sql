@@ -2,8 +2,16 @@
 /**
  * @file database/tests/operaciones-visitante-institucion.sql
  * @author Javier Otero
- * @brief Comprueba la ficha, evaluaciones propias, incidencias y reportes con roles reales de prueba.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Operaciones del visitante y los actores institucionales.
+ * @spec SDD-TP-01, SDD-TP-02, SDD-TP-08
+ * @test Operaciones del visitante y los actores institucionales.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las consultas y operaciones respetan las comprobaciones de identidad y negocio
+ * del script.
+ * @fixture fixtures/hitos-prueba.sql
+ * @restriction RR-100
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

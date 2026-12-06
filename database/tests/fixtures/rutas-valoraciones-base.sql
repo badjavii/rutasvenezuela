@@ -1,8 +1,13 @@
 -- ============================================================
 /**
  * @file database/tests/fixtures/rutas-valoraciones-base.sql
- * @brief Prepara la ruta, los visitantes y el comercio que usa la prueba de HU-06.
- * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @brief Prepara rutas de apoyo a pruebas de valoraciones.
+ * @spec SDD-MR-04, SDD-AC-05
+ * @fixture Prepara rutas de apoyo a pruebas de valoraciones.
+ * @scenario Preparación compartida por los scripts que incluyen este archivo.
+ * @expected Las rutas y sus asociaciones quedan disponibles para las consultas de prueba.
+ * @dependencies hitos-prueba.sql, visitantes-prueba.sql
+ * @pre Ejecutar en el contexto del script consumidor, respetando su rol y transacción.
  */
 -- ============================================================
 

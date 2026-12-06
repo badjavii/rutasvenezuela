@@ -1,8 +1,15 @@
 -- ============================================================
 /**
  * @file database/tests/00_esquema.sql
- * @brief Verifica el esquema, extensiones y configuración básica.
- * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @brief Configuración del esquema, extensiones, roles y privilegios base.
+ * @spec SDD-SEG
+ * @test Configuración del esquema, extensiones, roles y privilegios base.
+ * @scenario Ejecuta los casos y las comprobaciones definidos en el script.
+ * @expected Los propietarios, atributos y membresías coinciden con el contrato de seguridad.
+ * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
+ * @note 18 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
+ * también forman parte de los casos.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

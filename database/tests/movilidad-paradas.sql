@@ -2,8 +2,16 @@
 /**
  * @file database/tests/movilidad-paradas.sql
  * @author Sebastián Armas
- * @brief Verifica las restricciones de paradas y sus asociaciones.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Integridad relacional de paradas, equipamientos, horarios y tramos.
+ * @spec SDD-MR-02
+ * @test Integridad relacional de paradas, equipamientos, horarios y tramos.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected Los casos válidos e inválidos satisfacen las restricciones esperadas.
+ * @fixture fixtures/hitos-prueba.sql
+ * @restriction RR-104, RR-105, RR-20, RR-21, RR-31, RR-32, RR-33, RR-101
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

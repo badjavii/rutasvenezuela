@@ -1,3 +1,14 @@
+/**
+ * @file database/tests/fixtures/funcionarios-incidencias-prueba.sql
+ * @brief Prepara funcionarios y relaciones de apoyo a incidencias.
+ * @spec SDD-TP-02, SDD-TP-03
+ * @fixture Prepara funcionarios y relaciones de apoyo a incidencias.
+ * @scenario Preparación compartida por los scripts que incluyen este archivo.
+ * @expected Los actores y sus vínculos quedan disponibles para los escenarios de
+ * incidencias.
+ * @pre Ejecutar en el contexto del script consumidor, respetando su rol y transacción.
+ */
+
 -- Incidencias del visitante V-1 y del funcionario emisor sobre el hito H1.
 INSERT INTO cuenta(contrasena) VALUES ('hash-ensayo') RETURNING id_cuenta AS verificador \gset
 INSERT INTO cuenta(contrasena) VALUES ('hash-ensayo') RETURNING id_cuenta AS cierre \gset

@@ -1,8 +1,13 @@
 -- ============================================================
 /**
  * @file database/tests/territorio-catalogo.sql
- * @brief Comprueba claves, restricciones y cambios del catálogo territorial.
- * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ * @brief Integridad del catálogo territorial.
+ * @spec SDD-TP-07
+ * @test Integridad del catálogo territorial.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las relaciones válidas y las acciones referenciales cumplen los casos previstos.
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 
