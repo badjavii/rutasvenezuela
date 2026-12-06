@@ -1,8 +1,14 @@
 -- ============================================================
 /**
  * @file database/tests/fixtures/cuentas-rutinas.sql
- * @brief Prepara las cuentas ficticias para pruebas de rutinas protegidas.
- * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @brief Prepara cuentas ficticias de administrador y visitante.
+ * @spec SDD-AC-01
+ * @fixture Prepara cuentas ficticias de administrador y visitante.
+ * @scenario Preparación compartida por los scripts que incluyen este archivo.
+ * @expected Las cuentas y sus asociaciones quedan disponibles para el script que las
+ * incluye.
+ * @restriction RR-61
+ * @pre Ejecutar en el contexto del script consumidor, respetando su rol y transacción.
  */
 -- ============================================================
 

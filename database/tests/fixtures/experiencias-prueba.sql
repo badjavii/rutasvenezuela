@@ -1,3 +1,14 @@
+/**
+ * @file database/tests/fixtures/experiencias-prueba.sql
+ * @brief Prepara experiencias de prueba y sus vínculos.
+ * @spec SDD-AC-04
+ * @fixture Prepara experiencias de prueba y sus vínculos.
+ * @scenario Preparación compartida por los scripts que incluyen este archivo.
+ * @expected El script que incluye el fixture dispone de las experiencias requeridas.
+ * @dependencies visitantes-prueba.sql, hitos-prueba.sql
+ * @pre Ejecutar en el contexto del script consumidor, respetando su rol y transacción.
+ */
+
 -- Territorio, actores y ruta de prueba para experiencias. Requiere rv_owner y una transacción.
 \ir visitantes-prueba.sql
 \ir hitos-prueba.sql
