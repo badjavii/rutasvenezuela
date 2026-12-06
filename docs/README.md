@@ -64,3 +64,4 @@ Para preparar el entorno PostgreSQL alojado, consultar [configuración de Supaba
 - [Estándar de documentación de código (Doxygen/JSDoc)](development/code-documentation-guide.md)
 
 - [Despliegue y perfiles local/Supabase](development/deployment.md)
+- [Convenciones documentales SQL e identificadores SDD](development/sql-documentation.md)
