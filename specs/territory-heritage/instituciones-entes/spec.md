@@ -1,5 +1,7 @@
 # Especificación: instituciones entes
 
+**Identificador SDD:** `SDD-TP-03`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de instituciones entes: 4 historias de Javier Otero (HU-31.1, HU-31.2, HU-31.3, HU-31.4), conforme a la primera entrega.

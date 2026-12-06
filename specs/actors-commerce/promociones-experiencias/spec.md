@@ -1,5 +1,7 @@
 # Especificación: promociones experiencias
 
+**Identificador SDD:** `SDD-AC-04`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de promociones experiencias: 5 historias de Valeria Loreto (HU-32, HU-18.1, HU-18.2, HU-18.3, HU-18.4), conforme a la primera entrega.

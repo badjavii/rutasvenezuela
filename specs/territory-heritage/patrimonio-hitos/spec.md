@@ -1,5 +1,7 @@
 # Especificación: patrimonio hitos
 
+**Identificador SDD:** `SDD-TP-06`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de patrimonio hitos: 9 historias de Javier Otero (HU-01, HU-10.1, HU-10.2, HU-10.3, HU-10.4, HU-11.1, HU-11.2, HU-11.3, HU-11.4), conforme a la primera entrega.

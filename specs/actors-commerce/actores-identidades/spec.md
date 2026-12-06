@@ -1,5 +1,7 @@
 # Especificación: actores identidades
 
+**Identificador SDD:** `SDD-AC-01`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de actores identidades: 9 historias de Valeria Loreto (HU-09.1, HU-09.2, HU-09.3, HU-09.4, HU-26.1, HU-26.2, HU-26.3, HU-26.4, HU-08), conforme a la primera entrega.

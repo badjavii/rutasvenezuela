@@ -2,26 +2,36 @@
 /**
  * @file database/01_tablas/patrimonio-anclajes-3d.sql
  * @author Javier Otero
- * @brief Relaciones y restricciones de patrimonio anclajes 3d.
+ * @brief Anclajes geoespaciales, hipervínculos y recursos tridimensionales.
+ * @spec SDD-TP-04
+ *
+ * @tables
+ * 1. punto_geoespacial
+ * 2. punto_hipervinculo
+ * 3. recurso_3d
+ * 4. proyecta
+ *
  * @note Las claves foráneas se incorporan en la fase 02.
+ * Las comprobaciones entre relaciones se completan en la fase 03.
+ * Los privilegios se definen en la fase 04.
  */
 -- ============================================================
 
--- ==========================================
--- 01_tablas/patrimonio-anclajes-3d.sql
--- Responsable: Javier Otero
--- ==========================================
--- Tablas: punto_geoespacial, punto_hipervinculo, recurso_3d, proyecta
--- Spec: specs/territory-heritage/patrimonio-anclajes-3d/spec.md (sección 5)
--- CREATE TABLE con clave primaria, NOT NULL, UNIQUE y CHECK simples, sin claves foráneas.
--- Cada restricción que implementa una RR lleva su comentario -- RR-n.
-
+/**
+ * @brief Configura la ruta de búsqueda para la sesión de construcción.
+ * @details Prioriza rutasvzla, seguido de public y extensions para los objetos
+ * compartidos y de extensiones.
+ * @note PostgreSQL conserva sus reglas implícitas para pg_catalog y pg_temp.
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de confianza.
+ */
 SET search_path TO rutasvzla, public, extensions;
 
--- Tabla "punto_geoespacial"
--- ------------------------------------------------------------
 /**
  * @brief Punto de anclaje con posición y parámetros de visualización.
+ * @restriction RR-15, RR-78, RR-80
+ *
+ * @details Clave compuesta por hito y posición. Los CHECK delimitan latitud, longitud,
+ * altitud, ángulos, radio y escala; proyectar un recurso requiere otra relación.
  */
 CREATE TABLE punto_geoespacial (
     nombre_estado VARCHAR(100) NOT NULL,
@@ -38,18 +48,19 @@ CREATE TABLE punto_geoespacial (
     escala_visualizacion NUMERIC(10,2) NOT NULL,
 
     CONSTRAINT pk_punto_geoespacial PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo),
-    -- RR-78
+    -- RR-78: Latitud en [-90, 90].
     CONSTRAINT ck_punto_geoespacial_latitud CHECK (latitud BETWEEN -90 AND 90),
-    -- RR-78
+    -- RR-78: Longitud en [-180, 180].
     CONSTRAINT ck_punto_geoespacial_longitud CHECK (longitud BETWEEN -180 AND 180),
-    -- RR-80
+    -- RR-80: Radio y escala positivos; altitud no negativa; ángulos en rangos aprobados.
     CONSTRAINT ck_punto_geoespacial_parametros CHECK (radio_activacion > 0 AND escala_visualizacion > 0 AND altitud_respecto_suelo >= 0 AND azimut >= 0 AND azimut < 360 AND rotacion >= 0 AND rotacion < 360 AND inclinacion BETWEEN -90 AND 90)
 );
 
--- Tabla "punto_hipervinculo"
--- ------------------------------------------------------------
 /**
  * @brief Hipervínculo del punto geoespacial.
+ *
+ * @details Normaliza los hipervínculos del anclaje; la clave incluye la posición, el hito y
+ * el enlace, evitando duplicar un enlace para un mismo punto.
  */
 CREATE TABLE punto_hipervinculo (
     nombre_estado VARCHAR(100) NOT NULL,
@@ -64,12 +75,13 @@ CREATE TABLE punto_hipervinculo (
     CONSTRAINT pk_punto_hipervinculo PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo, hipervinculo)
 );
 
--- El código del recurso lo proporciona el administrador y puede cambiarlo según HU de recursos.
--- INTEGER sin IDENTITY: excepción propuesta a la convención vigente, pendiente de ratificación.
--- Tabla "recurso_3d"
--- ------------------------------------------------------------
 /**
  * @brief Metadatos de un recurso tridimensional reutilizable.
+ * @restriction RR-81
+ *
+ * @details Identificador proporcionado por el administrador (sin IDENTITY); excepción a la
+ * convención pendiente de ratificación según el comentario original. El CHECK exige tamaño
+ * positivo.
  */
 CREATE TABLE recurso_3d (
     id_recurso INTEGER NOT NULL,
@@ -80,15 +92,16 @@ CREATE TABLE recurso_3d (
     descripcion TEXT NOT NULL,
 
     CONSTRAINT pk_recurso_3d PRIMARY KEY (id_recurso),
-    -- RR-81
+    -- RR-81: Tamaño positivo.
     CONSTRAINT ck_recurso_3d_tamano CHECK (tamano_mb > 0)
 );
 
--- RR-3: exactamente un recurso por punto; la participación mínima RR-15 se verifica por trigger.
--- Tabla "proyecta"
--- ------------------------------------------------------------
 /**
  * @brief Vincula un punto geoespacial con el recurso proyectado.
+ * @restriction RR-3, RR-15
+ *
+ * @details La PK limita a un recurso por punto; el identificador es obligatorio. La
+ * participación mínima se verifica mediante trigger.
  */
 CREATE TABLE proyecta (
     nombre_estado VARCHAR(100) NOT NULL,
@@ -102,4 +115,3 @@ CREATE TABLE proyecta (
 
     CONSTRAINT pk_proyecta PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo)
 );
-

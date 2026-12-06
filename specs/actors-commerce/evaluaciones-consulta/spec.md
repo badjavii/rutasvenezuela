@@ -1,5 +1,7 @@
 # Especificación: evaluaciones consulta
 
+**Identificador SDD:** `SDD-AC-05`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de evaluaciones consulta: 1 historia de Valeria Loreto (HU-06), conforme a la primera entrega.

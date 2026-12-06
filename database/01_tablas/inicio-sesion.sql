@@ -2,20 +2,36 @@
 /**
  * @file database/01_tablas/inicio-sesion.sql
  * @author Sebastián Armas
- * @brief Tabla técnica de sesiones web revocables por dispositivo (HU-08).
- * @note No es una relación del modelo académico: es el registro de sesiones que piden
- *       los acuerdos de login del 02/12/2026 para revocar una sesión copiada.
+ * @brief Tabla técnica de sesiones revocables por dispositivo (HU-08).
+ * @spec SDD-AC-01
+ *
+ * @tables
+ * 1. sesion_web
+ *
+ * @note Las claves foráneas se incorporan en la fase 02.
+ * Las comprobaciones entre relaciones se completan en la fase 03.
+ * Los privilegios se definen en la fase 04.
  */
 -- ============================================================
 
--- 01_tablas/inicio-sesion.sql · Responsable: Sebastián Armas
--- Tablas: sesion_web
--- Spec: specs/actors-commerce/actores-identidades/spec.md (sección 8, inicio de sesión)
-
+/**
+ * @brief Configura la ruta de búsqueda para la sesión de construcción.
+ * @details Prioriza rutasvzla, seguido de public y extensions para los objetos compartidos
+ * y de extensiones.
+ * @note PostgreSQL conserva sus reglas implícitas para pg_catalog y pg_temp.
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de confianza.
+ */
 SET search_path TO rutasvzla, public, extensions;
 
 /**
  * @brief Una sesión por inicio de sesión: cuenta, rol derivado, vigencia y revocación.
+ *
+ * @details UUID por sesión; CHECK de rol y vencimiento posterior a emisión. Duración de 30
+ * minutos, rol derivado y revocación por dispositivo se implementan en rutinas (acuerdos
+ * 02/12/2026, sección 8). No pertenece al modelo académico.
+ *
+ * @security La cookie firmada se valida contra el gestor; no almacena contraseñas ni el
+ * token firmado.
  */
 CREATE TABLE sesion_web (
     id_sesion uuid NOT NULL DEFAULT gen_random_uuid(),

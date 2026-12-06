@@ -1,5 +1,7 @@
 # Especificación: reportes seguridad rutas
 
+**Identificador SDD:** `SDD-TP-09`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de reportes seguridad rutas: 1 historia de Javier Otero (VA-4), conforme a la primera entrega.

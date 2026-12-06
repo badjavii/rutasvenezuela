@@ -1,5 +1,7 @@
 # Especificación: reportes promociones
 
+**Identificador SDD:** `SDD-AC-06`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de reportes promociones: 1 historia de Valeria Loreto (RP-2), conforme a la primera entrega.

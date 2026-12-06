@@ -1,5 +1,7 @@
 # Especificación: rutas recorridos
 
+**Identificador SDD:** `SDD-MR-05`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de rutas recorridos: 1 historia de Sebastián Armas (HU-21), conforme a la primera entrega.

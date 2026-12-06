@@ -1,5 +1,7 @@
 # Especificación: evaluaciones publicacion
 
+**Identificador SDD:** `SDD-TP-01`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de evaluaciones publicacion: 1 historia de Javier Otero (HU-22), conforme a la primera entrega.

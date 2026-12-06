@@ -1,5 +1,7 @@
 # Especificación: credenciales gestion
 
+**Identificador SDD:** `SDD-AC-03`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de credenciales gestion: 5 historias de Valeria Loreto (HU-07, HU-23.1, HU-23.2, HU-23.3, HU-27), conforme a la primera entrega.

@@ -1,5 +1,7 @@
 # Especificación: territorio catalogo
 
+**Identificador SDD:** `SDD-TP-07`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de territorio catalogo: 12 historias de Javier Otero (HU-12.1, HU-12.2, HU-12.3, HU-12.4, HU-33.1, HU-33.2, HU-33.3, HU-33.4, HU-34.1, HU-34.2, HU-34.3, HU-34.4), conforme a la primera entrega.

@@ -1,5 +1,7 @@
 # Especificación: reportes conservacion
 
+**Identificador SDD:** `SDD-TP-08`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de reportes conservacion: 1 historia de Javier Otero (RP-1), conforme a la primera entrega.
