@@ -1,0 +1,21 @@
+# Archivos con subconsultas en el SELECT, en el FROM o WITH que faltan por reescribir.
+# Formato: <ruta> <casos>. La lista solo puede bajar (scripts/validate_sql_nesting.py).
+database/00_esquema.sql 1
+database/03_reglas/actores-identidades.sql 1
+database/03_reglas/comercios-administracion.sql 1
+database/03_reglas/credenciales-gestion.sql 6
+database/03_reglas/evaluaciones-publicacion.sql 6
+database/03_reglas/incidencias-gestion.sql 12
+database/03_reglas/patrimonio-anclajes-3d.sql 7
+database/03_reglas/patrimonio-hitos.sql 9
+database/03_reglas/promociones-experiencias.sql 7
+database/03_reglas/reportes-conservacion.sql 12
+database/03_reglas/reportes-promociones.sql 1
+database/03_reglas/reportes-seguridad-rutas.sql 6
+database/04_seguridad/rls-selectivo.sql 1
+web/server/db/experience-performance.ts 3
+web/server/db/experiences.ts 5
+web/server/db/merchants.ts 3
+web/server/db/officials.ts 4
+web/server/db/route-reviews.ts 3
+web/server/db/visitors.ts 3

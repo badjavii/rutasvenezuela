@@ -45,6 +45,42 @@ AS $$
 $$;
 
 -- ------------------------------------------------------------
+-- Vistas de los puntos de cada ruta. Sin GRANT: solo las leen las funciones de esta
+-- capacidad. Van por pasos, como los V1, V2 de la clase, en vez de un WITH:
+--   v_punto_ruta: cada hito (ubicación en registra) y cada parada (ubicación en
+--     se_localiza) de la secuencia de cada ruta, unidos con UNION ALL.
+--   v_punto_ruta_paso: la distancia de cada punto al anterior de su ruta (lag).
+--   v_punto_ruta_acumulado: la suma de esos pasos hasta cada punto (HU-04, criterio 4).
+-- ------------------------------------------------------------
+CREATE VIEW v_punto_ruta AS
+SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta, c.orden, 'hito'::TEXT AS tipo,
+       c.nombre_hito AS nombre, r.latitud, r.longitud, r.elevacion
+FROM conforma c
+JOIN registra r ON r.nombre_estado = c.estado_hito AND r.nombre_municipio = c.municipio_hito
+               AND r.nombre_parroquia = c.parroquia_hito AND r.nombre_hito = c.nombre_hito
+UNION ALL
+SELECT u.nombre_estado, u.nombre_municipio, u.nombre_ruta, u.orden, 'parada'::TEXT,
+       p.nombre_parada, s.latitud, s.longitud, s.elevacion
+FROM usa u
+JOIN parada_transporte p ON p.codigo_terminal = u.codigo_terminal
+JOIN se_localiza s ON s.codigo_terminal = u.codigo_terminal;
+
+CREATE VIEW v_punto_ruta_paso AS
+SELECT pt.estado_ruta, pt.municipio_ruta, pt.nombre_ruta, pt.orden, pt.tipo, pt.nombre,
+       pt.latitud, pt.longitud, pt.elevacion,
+       fn_distancia_m(lag(pt.latitud) OVER w, lag(pt.longitud) OVER w, lag(pt.elevacion) OVER w,
+                      pt.latitud, pt.longitud, pt.elevacion) AS paso
+FROM v_punto_ruta pt
+WINDOW w AS (PARTITION BY pt.estado_ruta, pt.municipio_ruta, pt.nombre_ruta ORDER BY pt.orden);
+
+CREATE VIEW v_punto_ruta_acumulado AS
+SELECT ps.estado_ruta, ps.municipio_ruta, ps.nombre_ruta, ps.orden, ps.tipo, ps.nombre,
+       ps.latitud, ps.longitud, ps.elevacion,
+       COALESCE(sum(ps.paso) OVER (PARTITION BY ps.estado_ruta, ps.municipio_ruta, ps.nombre_ruta
+                                   ORDER BY ps.orden), 0) AS acumulado_m
+FROM v_punto_ruta_paso ps;
+
+-- ------------------------------------------------------------
 /**
  * @brief Puntos de la secuencia de una ruta, con la distancia acumulada desde el inicio.
  * @param[in] p_estado Estado de la ruta.
@@ -61,29 +97,68 @@ RETURNS TABLE (orden INTEGER, tipo TEXT, nombre VARCHAR, latitud NUMERIC, longit
 LANGUAGE sql STABLE
 SET search_path = rutasvzla, pg_temp
 AS $$
-    WITH puntos AS (
-        SELECT c.orden, 'hito'::TEXT AS tipo, c.nombre_hito AS nombre, r.latitud, r.longitud, r.elevacion
-        FROM conforma c
-        JOIN registra r ON r.nombre_estado = c.estado_hito AND r.nombre_municipio = c.municipio_hito
-                       AND r.nombre_parroquia = c.parroquia_hito AND r.nombre_hito = c.nombre_hito
-        WHERE c.estado_ruta = p_estado AND c.municipio_ruta = p_municipio AND c.nombre_ruta = p_ruta
-        UNION ALL
-        SELECT u.orden, 'parada'::TEXT, p.nombre_parada, s.latitud, s.longitud, s.elevacion
-        FROM usa u
-        JOIN parada_transporte p ON p.codigo_terminal = u.codigo_terminal
-        JOIN se_localiza s ON s.codigo_terminal = u.codigo_terminal
-        WHERE u.nombre_estado = p_estado AND u.nombre_municipio = p_municipio AND u.nombre_ruta = p_ruta
-    ), pasos AS (
-        SELECT pt.*, fn_distancia_m(lag(pt.latitud) OVER w, lag(pt.longitud) OVER w, lag(pt.elevacion) OVER w,
-                                    pt.latitud, pt.longitud, pt.elevacion) AS paso
-        FROM puntos pt
-        WINDOW w AS (ORDER BY pt.orden)
-    )
-    SELECT ps.orden, ps.tipo, ps.nombre, ps.latitud, ps.longitud, ps.elevacion,
-           COALESCE(sum(ps.paso) OVER (ORDER BY ps.orden), 0)
-    FROM pasos ps
-    ORDER BY ps.orden
+    SELECT a.orden, a.tipo, a.nombre, a.latitud, a.longitud, a.elevacion, a.acumulado_m
+    FROM v_punto_ruta_acumulado a
+    WHERE a.estado_ruta = p_estado AND a.municipio_ruta = p_municipio AND a.nombre_ruta = p_ruta
+    ORDER BY a.orden
 $$;
+
+-- ------------------------------------------------------------
+/**
+ * @brief Distancia de llegada a un comercio, desde el inicio de la ruta o desde la posición actual.
+ * @param[in] p_acumulado_m Distancia acumulada desde el inicio hasta el punto más cercano al comercio.
+ * @param[in] p_al_punto Distancia de ese punto al comercio.
+ * @param[in] p_latitud Latitud actual del visitante, o NULL para medir desde el inicio.
+ * @param[in] p_longitud Longitud actual del visitante.
+ * @param[in] p_latitud_comercio Latitud del comercio.
+ * @param[in] p_longitud_comercio Longitud del comercio.
+ * @param[in] p_elevacion_comercio Elevación del comercio.
+ * @return Metros. Desde la posición actual es la línea recta horizontal, porque la
+ *         posición llega sin elevación (HU-04, sección 8).
+ * @security Interna: sin EXECUTE para los roles.
+ */
+CREATE FUNCTION fn_distancia_servicio(
+    p_acumulado_m NUMERIC, p_al_punto NUMERIC, p_latitud NUMERIC, p_longitud NUMERIC,
+    p_latitud_comercio NUMERIC, p_longitud_comercio NUMERIC, p_elevacion_comercio NUMERIC
+) RETURNS NUMERIC
+LANGUAGE sql IMMUTABLE
+AS $$
+    SELECT CASE WHEN p_latitud IS NULL THEN p_acumulado_m + p_al_punto
+                ELSE fn_distancia_m(p_latitud, p_longitud, p_elevacion_comercio,
+                                    p_latitud_comercio, p_longitud_comercio, p_elevacion_comercio)
+           END
+$$;
+
+-- ------------------------------------------------------------
+-- Vistas de HU-04, por pasos en vez de un WITH:
+--   v_comercio_punto_ruta: cada comercio frente a cada punto de cada ruta, con la
+--     distancia y el puesto del punto (1 = el más cercano al comercio en esa ruta).
+--   v_comercio_cercano_ruta: el punto más cercano, si está a 500 m o menos (criterio 2).
+--   v_comercio_horario: los días y horas de disponible de cada comercio.
+-- ------------------------------------------------------------
+CREATE VIEW v_comercio_punto_ruta AS
+SELECT p.estado_ruta, p.municipio_ruta, p.nombre_ruta, c.rif_juridico, c.razon_social, c.categoria_comercial,
+       u.latitud, u.longitud, u.elevacion, p.nombre, p.tipo, p.acumulado_m,
+       fn_distancia_m(p.latitud, p.longitud, p.elevacion, u.latitud, u.longitud, u.elevacion) AS al_punto,
+       row_number() OVER (PARTITION BY p.estado_ruta, p.municipio_ruta, p.nombre_ruta, c.rif_juridico
+                          ORDER BY fn_distancia_m(p.latitud, p.longitud, p.elevacion,
+                                                  u.latitud, u.longitud, u.elevacion), p.orden) AS puesto
+FROM comercio c
+JOIN ubicado u ON u.rif_juridico = c.rif_juridico
+CROSS JOIN v_punto_ruta_acumulado p;
+
+CREATE VIEW v_comercio_cercano_ruta AS
+SELECT k.estado_ruta, k.municipio_ruta, k.nombre_ruta, k.rif_juridico, k.razon_social, k.categoria_comercial,
+       k.latitud, k.longitud, k.elevacion, k.nombre, k.tipo, k.acumulado_m, k.al_punto
+FROM v_comercio_punto_ruta k
+WHERE k.puesto = 1 AND k.al_punto <= 500;
+
+CREATE VIEW v_comercio_horario AS
+SELECT d.rif_juridico,
+       jsonb_agg(jsonb_build_object('dia', d.dia_semana, 'apertura', d.hora_apertura, 'cierre', d.hora_cierre)
+                 ORDER BY d.dia_semana, d.hora_apertura) AS horario
+FROM disponible d
+GROUP BY d.rif_juridico;
 
 -- ------------------------------------------
 -- HU-04: los comercios de una tipología (criterio 1) a 500 m o menos de algún hito o
@@ -141,35 +216,94 @@ BEGIN
         RAISE EXCEPTION 'La posición actual necesita latitud y longitud.'
             USING ERRCODE = 'invalid_parameter_value';
     END IF;
+    -- Distancia desde el inicio: la acumulada hasta el punto más cercano más la de ese
+    -- punto al comercio. Desde la posición actual: la línea recta horizontal.
     RETURN QUERY
-        WITH cercanos AS (
-            SELECT c.rif_juridico, c.razon_social, u.latitud, u.longitud, u.elevacion, p.nombre, p.tipo, p.acumulado_m,
-                   fn_distancia_m(p.latitud, p.longitud, p.elevacion, u.latitud, u.longitud, u.elevacion) AS al_punto,
-                   row_number() OVER (PARTITION BY c.rif_juridico
-                                      ORDER BY fn_distancia_m(p.latitud, p.longitud, p.elevacion,
-                                                              u.latitud, u.longitud, u.elevacion), p.orden) AS puesto
-            FROM comercio c
-            JOIN ubicado u ON u.rif_juridico = c.rif_juridico
-            CROSS JOIN fn_puntos_ruta(p_estado, p_municipio, p_ruta) p
-            WHERE c.categoria_comercial = p_categoria
-        ), medidos AS (
-            SELECT k.rif_juridico, k.razon_social, k.nombre, k.tipo,
-                   CASE WHEN p_latitud IS NULL THEN k.acumulado_m + k.al_punto
-                        ELSE fn_distancia_m(p_latitud, p_longitud, k.elevacion, k.latitud, k.longitud, k.elevacion)
-                   END AS distancia
-            FROM cercanos k
-            WHERE k.puesto = 1 AND k.al_punto <= 500
-        )
-        SELECT m.rif_juridico, m.razon_social, m.nombre, m.tipo, round(m.distancia, 1),
-               round(m.distancia / 1000 / v_velocidad * 60, 2),
-               (SELECT COALESCE(jsonb_agg(jsonb_build_object('dia', d.dia_semana, 'apertura', d.hora_apertura,
-                                                             'cierre', d.hora_cierre)
-                                          ORDER BY d.dia_semana, d.hora_apertura), '[]'::jsonb)
-                FROM disponible d WHERE d.rif_juridico = m.rif_juridico)
-        FROM medidos m
-        ORDER BY m.distancia, m.rif_juridico;
+        SELECT k.rif_juridico, k.razon_social, k.nombre, k.tipo,
+               round(fn_distancia_servicio(k.acumulado_m, k.al_punto, p_latitud, p_longitud,
+                                           k.latitud, k.longitud, k.elevacion), 1),
+               round(fn_distancia_servicio(k.acumulado_m, k.al_punto, p_latitud, p_longitud,
+                                           k.latitud, k.longitud, k.elevacion) / 1000 / v_velocidad * 60, 2),
+               COALESCE(h.horario, '[]'::jsonb)
+        FROM v_comercio_cercano_ruta k
+        LEFT JOIN v_comercio_horario h ON h.rif_juridico = k.rif_juridico
+        WHERE k.estado_ruta = p_estado AND k.municipio_ruta = p_municipio AND k.nombre_ruta = p_ruta
+          AND k.categoria_comercial = p_categoria
+        ORDER BY fn_distancia_servicio(k.acumulado_m, k.al_punto, p_latitud, p_longitud,
+                                       k.latitud, k.longitud, k.elevacion), k.rif_juridico;
 END;
 $$;
+
+-- ------------------------------------------------------------
+-- Vistas de HU-05, por pasos en vez de un WITH:
+--   v_parada_ruta: cada parada de la secuencia de cada ruta, con su tramo y su vía.
+--   v_parada_tramo: el tramo de cada parada y los conectados a él, en los dos sentidos
+--     de conecta (UNION quita los repetidos).
+--   v_parada_tramos_conteo: cuántos tramos tiene cada parada en esa lista.
+--   v_parada_incidencia: cada incidencia activa o preliminar de esos tramos, y si es de
+--     un tramo conectado; v_parada_incidencias la resume en JSON por parada.
+--   v_parada_incidencias_conteo: cuántas activas y cuántas preliminares (criterio 4).
+-- ------------------------------------------------------------
+CREATE VIEW v_parada_ruta AS
+SELECT u.nombre_estado AS estado_ruta, u.nombre_municipio AS municipio_ruta, u.nombre_ruta,
+       u.orden, p.codigo_terminal, p.nombre_parada, p.modalidad, p.estado_parada,
+       e.nombre_estado, e.nombre_municipio, e.nombre_via, e.numero_tramo, v.estado_via
+FROM usa u
+JOIN parada_transporte p ON p.codigo_terminal = u.codigo_terminal
+JOIN esta_en e ON e.codigo_terminal = u.codigo_terminal
+JOIN via v ON v.nombre_estado = e.nombre_estado AND v.nombre_municipio = e.nombre_municipio
+          AND v.nombre_via = e.nombre_via;
+
+CREATE VIEW v_parada_tramo AS
+SELECT e.codigo_terminal, e.nombre_estado AS te, e.nombre_municipio AS tm, e.nombre_via AS tv,
+       e.numero_tramo AS tn
+FROM esta_en e
+UNION
+SELECT e.codigo_terminal, c.estado_destino, c.municipio_destino, c.via_destino, c.tramo_destino
+FROM esta_en e
+JOIN conecta c ON c.estado_origen = e.nombre_estado AND c.municipio_origen = e.nombre_municipio
+              AND c.via_origen = e.nombre_via AND c.tramo_origen = e.numero_tramo
+UNION
+SELECT e.codigo_terminal, c.estado_origen, c.municipio_origen, c.via_origen, c.tramo_origen
+FROM esta_en e
+JOIN conecta c ON c.estado_destino = e.nombre_estado AND c.municipio_destino = e.nombre_municipio
+              AND c.via_destino = e.nombre_via AND c.tramo_destino = e.numero_tramo;
+
+CREATE VIEW v_parada_tramos_conteo AS
+SELECT t.codigo_terminal, count(*)::INTEGER AS tramos
+FROM v_parada_tramo t
+GROUP BY t.codigo_terminal;
+
+CREATE VIEW v_parada_incidencia AS
+SELECT DISTINCT t.codigo_terminal, i.numero_reporte, i.nivel_severidad, i.estado_operativo,
+       i.narrativa_evento, i.fecha_estimada_resolucion, t.tv, t.tn,
+       (t.te, t.tm, t.tv, t.tn) <> (e.nombre_estado, e.nombre_municipio, e.nombre_via, e.numero_tramo)
+           AS conectado
+FROM v_parada_tramo t
+JOIN esta_en e ON e.codigo_terminal = t.codigo_terminal
+JOIN afecta_tramo a ON a.nombre_estado = t.te AND a.nombre_municipio = t.tm
+                   AND a.nombre_via = t.tv AND a.numero_tramo = t.tn
+JOIN incidencia i ON i.numero_reporte = a.numero_reporte
+WHERE i.estado_operativo IN ('activa', 'preliminar');
+
+CREATE VIEW v_parada_incidencias AS
+SELECT d.codigo_terminal,
+       jsonb_agg(jsonb_build_object(
+           'numero', d.numero_reporte, 'severidad', d.nivel_severidad, 'estado', d.estado_operativo,
+           'narrativa', d.narrativa_evento, 'fecha_estimada', d.fecha_estimada_resolucion,
+           'via', d.tv, 'tramo', d.tn, 'conectado', d.conectado) ORDER BY d.numero_reporte) AS incidencias
+FROM v_parada_incidencia d
+GROUP BY d.codigo_terminal;
+
+CREATE VIEW v_parada_incidencias_conteo AS
+SELECT t.codigo_terminal,
+       count(DISTINCT i.numero_reporte) FILTER (WHERE i.estado_operativo = 'activa') AS activas,
+       count(DISTINCT i.numero_reporte) FILTER (WHERE i.estado_operativo = 'preliminar') AS preliminares
+FROM v_parada_tramo t
+JOIN afecta_tramo a ON a.nombre_estado = t.te AND a.nombre_municipio = t.tm
+                   AND a.nombre_via = t.tv AND a.numero_tramo = t.tn
+JOIN incidencia i ON i.numero_reporte = a.numero_reporte
+GROUP BY t.codigo_terminal;
 
 -- ------------------------------------------
 -- HU-05: las paradas de la secuencia (criterio 1) con su estado, y las incidencias de
@@ -205,64 +339,16 @@ BEGIN
     v_visitante := fn_visitante_actual();
     PERFORM fn_ruta_visible(p_estado, p_municipio, p_ruta, v_visitante, NULL, NULL);
     RETURN QUERY
-        WITH paradas AS (
-            SELECT u.orden, p.codigo_terminal, p.nombre_parada, p.modalidad, p.estado_parada,
-                   e.nombre_estado, e.nombre_municipio, e.nombre_via, e.numero_tramo, v.estado_via
-            FROM usa u
-            JOIN parada_transporte p ON p.codigo_terminal = u.codigo_terminal
-            JOIN esta_en e ON e.codigo_terminal = u.codigo_terminal
-            JOIN via v ON v.nombre_estado = e.nombre_estado AND v.nombre_municipio = e.nombre_municipio
-                      AND v.nombre_via = e.nombre_via
-            WHERE u.nombre_estado = p_estado AND u.nombre_municipio = p_municipio AND u.nombre_ruta = p_ruta
-        ), tramos AS (
-            -- El tramo de la parada y los conectados a él, en los dos sentidos.
-            SELECT pa.codigo_terminal, pa.nombre_estado AS te, pa.nombre_municipio AS tm, pa.nombre_via AS tv,
-                   pa.numero_tramo AS tn
-            FROM paradas pa
-            UNION
-            SELECT pa.codigo_terminal, c.estado_destino, c.municipio_destino, c.via_destino, c.tramo_destino
-            FROM paradas pa
-            JOIN conecta c ON c.estado_origen = pa.nombre_estado AND c.municipio_origen = pa.nombre_municipio
-                          AND c.via_origen = pa.nombre_via AND c.tramo_origen = pa.numero_tramo
-            UNION
-            SELECT pa.codigo_terminal, c.estado_origen, c.municipio_origen, c.via_origen, c.tramo_origen
-            FROM paradas pa
-            JOIN conecta c ON c.estado_destino = pa.nombre_estado AND c.municipio_destino = pa.nombre_municipio
-                          AND c.via_destino = pa.nombre_via AND c.tramo_destino = pa.numero_tramo
-        ), detalle AS (
-            -- Cada incidencia activa o preliminar del tramo de la parada o de uno conectado.
-            SELECT DISTINCT t.codigo_terminal, i.numero_reporte, i.nivel_severidad, i.estado_operativo,
-                   i.narrativa_evento, i.fecha_estimada_resolucion, t.tv, t.tn,
-                   (t.te, t.tm, t.tv, t.tn) <> (pa.nombre_estado, pa.nombre_municipio, pa.nombre_via, pa.numero_tramo)
-                       AS conectado
-            FROM tramos t
-            JOIN paradas pa ON pa.codigo_terminal = t.codigo_terminal
-            JOIN afecta_tramo a ON a.nombre_estado = t.te AND a.nombre_municipio = t.tm
-                               AND a.nombre_via = t.tv AND a.numero_tramo = t.tn
-            JOIN incidencia i ON i.numero_reporte = a.numero_reporte
-            WHERE i.estado_operativo IN ('activa', 'preliminar')
-        ), incidencias AS (
-            SELECT t.codigo_terminal,
-                   count(DISTINCT i.numero_reporte) FILTER (WHERE i.estado_operativo = 'activa') AS activas,
-                   count(DISTINCT i.numero_reporte) FILTER (WHERE i.estado_operativo = 'preliminar') AS preliminares
-            FROM tramos t
-            JOIN afecta_tramo a ON a.nombre_estado = t.te AND a.nombre_municipio = t.tm
-                               AND a.nombre_via = t.tv AND a.numero_tramo = t.tn
-            JOIN incidencia i ON i.numero_reporte = a.numero_reporte
-            GROUP BY t.codigo_terminal
-        )
         SELECT pa.orden, pa.codigo_terminal, pa.nombre_parada, pa.modalidad, pa.estado_parada,
                pa.nombre_via, pa.numero_tramo, pa.estado_via,
                COALESCE(i.activas, 0)::INTEGER, COALESCE(i.preliminares, 0)::INTEGER,
                pa.estado_via <> 'cierre total por mantenimiento',
-               (SELECT count(*)::INTEGER FROM tramos t WHERE t.codigo_terminal = pa.codigo_terminal) - 1,
-               (SELECT COALESCE(jsonb_agg(jsonb_build_object(
-                           'numero', d.numero_reporte, 'severidad', d.nivel_severidad, 'estado', d.estado_operativo,
-                           'narrativa', d.narrativa_evento, 'fecha_estimada', d.fecha_estimada_resolucion,
-                           'via', d.tv, 'tramo', d.tn, 'conectado', d.conectado) ORDER BY d.numero_reporte), '[]'::jsonb)
-                FROM detalle d WHERE d.codigo_terminal = pa.codigo_terminal)
-        FROM paradas pa
-        LEFT JOIN incidencias i ON i.codigo_terminal = pa.codigo_terminal
+               t.tramos - 1, COALESCE(d.incidencias, '[]'::jsonb)
+        FROM v_parada_ruta pa
+        JOIN v_parada_tramos_conteo t ON t.codigo_terminal = pa.codigo_terminal
+        LEFT JOIN v_parada_incidencias_conteo i ON i.codigo_terminal = pa.codigo_terminal
+        LEFT JOIN v_parada_incidencias d ON d.codigo_terminal = pa.codigo_terminal
+        WHERE pa.estado_ruta = p_estado AND pa.municipio_ruta = p_municipio AND pa.nombre_ruta = p_ruta
         ORDER BY pa.orden;
 END;
 $$;

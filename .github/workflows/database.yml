@@ -30,6 +30,8 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
+      - name: Reject subqueries in SELECT or FROM and CTEs
+        run: python3 scripts/validate_sql_nesting.py
       - name: Build from scratch
         run: psql "$DATABASE_URL" -f database/build.sql
       - name: Build again (the build can be repeated)

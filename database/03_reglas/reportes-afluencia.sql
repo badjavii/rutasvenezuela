@@ -48,6 +48,20 @@ SET search_path = rutasvzla, pg_temp
 AS $$
 DECLARE
     v_ente ente_publico.rif_institucional%TYPE;
+    -- Las rutas de la competencia del ente, sin las dinámicas privadas.
+    c_rutas CURSOR FOR
+        SELECT ru.nombre_estado AS re, ru.nombre_municipio AS rm, ru.nombre_ruta AS rn,
+               CASE WHEN d.nombre_ruta IS NULL THEN 'fija' ELSE 'dinámica' END::VARCHAR AS tipo
+        FROM ruta_turistica ru
+        JOIN competencia c ON c.nombre_estado = ru.nombre_estado AND c.nombre_municipio = ru.nombre_municipio
+        LEFT JOIN ruta_dinamica d ON d.nombre_estado = ru.nombre_estado AND d.nombre_municipio = ru.nombre_municipio
+                                 AND d.nombre_ruta = ru.nombre_ruta
+        WHERE c.rif_institucional = v_ente
+          AND (p_estado IS NULL OR ru.nombre_estado = p_estado)
+          AND (p_municipio IS NULL OR ru.nombre_municipio = p_municipio)
+          AND d.visibilidad IS DISTINCT FROM 'privada'
+        ORDER BY ru.nombre_estado, ru.nombre_municipio, ru.nombre_ruta;
+    r RECORD;
 BEGIN
     -- Comprobar la identidad del actor según el rol de la sesión.
     CASE current_setting('role', true)
@@ -64,60 +78,51 @@ BEGIN
         RAISE EXCEPTION 'La fecha inicial del rango es posterior a la final.'
             USING ERRCODE = 'invalid_parameter_value';
     END IF;
-    RETURN QUERY
-        WITH rutas AS (
-            SELECT r.nombre_estado AS re, r.nombre_municipio AS rm, r.nombre_ruta AS rn,
-                   CASE WHEN d.nombre_ruta IS NULL THEN 'fija' ELSE 'dinámica' END AS tipo
-            FROM ruta_turistica r
-            JOIN competencia c ON c.nombre_estado = r.nombre_estado AND c.nombre_municipio = r.nombre_municipio
-            LEFT JOIN ruta_dinamica d ON d.nombre_estado = r.nombre_estado AND d.nombre_municipio = r.nombre_municipio
-                                     AND d.nombre_ruta = r.nombre_ruta
-            WHERE c.rif_institucional = v_ente
-              AND (p_estado IS NULL OR r.nombre_estado = p_estado)
-              AND (p_municipio IS NULL OR r.nombre_municipio = p_municipio)
-              AND d.visibilidad IS DISTINCT FROM 'privada'
-        ), recorridos AS (
-            SELECT s.nombre_estado AS re, s.nombre_municipio AS rm, s.nombre_ruta AS rn,
-                   r.id_recorrido, r.estado_recorrido
-            FROM recorrido r
-            JOIN sobre s ON s.id_recorrido = r.id_recorrido
-            WHERE (p_desde IS NULL OR r.fecha_hora_inicio::DATE >= p_desde)
-              AND (p_hasta IS NULL OR r.fecha_hora_inicio::DATE <= p_hasta)
-        ), afluencia AS (
-            SELECT rc.re, rc.rm, rc.rn, count(*) AS ini,
-                   count(*) FILTER (WHERE rc.estado_recorrido = 'completado') AS comp,
-                   count(*) FILTER (WHERE rc.estado_recorrido = 'abandonado') AS aban
-            FROM recorridos rc
-            GROUP BY rc.re, rc.rm, rc.rn
-        ), calidad AS (
-            SELECT er.nombre_estado AS re, er.nombre_municipio AS rm, er.nombre_ruta AS rn, count(*) AS n,
-                   avg(e.calificacion) AS cal, avg(e.indice_seguridad) AS seg
-            FROM evalua_ruta er
-            JOIN evaluacion_experiencia e ON e.codigo_resena = er.codigo_resena
-            WHERE (p_desde IS NULL OR e.fecha_emision >= p_desde)
-              AND (p_hasta IS NULL OR e.fecha_emision <= p_hasta)
-            GROUP BY er.nombre_estado, er.nombre_municipio, er.nombre_ruta
-        ), visitas AS (
-            -- El hito con más pasos; si empatan, el de menor orden en la ruta.
-            SELECT DISTINCT ON (rc.re, rc.rm, rc.rn) rc.re, rc.rm, rc.rn, t.nombre_hito AS hn, count(*) AS veces
-            FROM recorridos rc
-            JOIN transita t ON t.id_recorrido = rc.id_recorrido
-            LEFT JOIN conforma co ON co.estado_ruta = rc.re AND co.municipio_ruta = rc.rm AND co.nombre_ruta = rc.rn
-                                 AND co.estado_hito = t.nombre_estado AND co.municipio_hito = t.nombre_municipio
-                                 AND co.parroquia_hito = t.nombre_parroquia AND co.nombre_hito = t.nombre_hito
-            GROUP BY rc.re, rc.rm, rc.rn, t.nombre_estado, t.nombre_municipio, t.nombre_parroquia, t.nombre_hito, co.orden
-            ORDER BY rc.re, rc.rm, rc.rn, count(*) DESC, co.orden NULLS LAST, t.nombre_hito
-        )
-        SELECT ru.re, ru.rm, ru.rn, ru.tipo::VARCHAR,
-               COALESCE(a.ini, 0)::INTEGER, COALESCE(a.comp, 0)::INTEGER, COALESCE(a.aban, 0)::INTEGER,
-               CASE WHEN a.ini > 0 THEN round(100.0 * a.comp / a.ini, 2) END,
-               COALESCE(q.n, 0)::INTEGER, round(q.cal, 2), round(q.seg, 2),
-               v.hn, v.veces::INTEGER
-        FROM rutas ru
-        LEFT JOIN afluencia a ON (a.re, a.rm, a.rn) = (ru.re, ru.rm, ru.rn)
-        LEFT JOIN calidad q ON (q.re, q.rm, q.rn) = (ru.re, ru.rm, ru.rn)
-        LEFT JOIN visitas v ON (v.re, v.rm, v.rn) = (ru.re, ru.rm, ru.rn)
-        ORDER BY ru.re, ru.rm, ru.rn;
+    -- Un renglón por ruta con un cursor explícito: para cada ruta, cada dato del reporte
+    -- se calcula con su propio SELECT … INTO, sin subconsultas en el SELECT ni en el FROM.
+    FOR r IN c_rutas LOOP
+        nombre_estado := r.re;
+        nombre_municipio := r.rm;
+        nombre_ruta := r.rn;
+        tipo_ruta := r.tipo;
+        -- Criterio 1: recorridos iniciados en el rango, completados y abandonados.
+        SELECT count(*), count(*) FILTER (WHERE rc.estado_recorrido = 'completado'),
+               count(*) FILTER (WHERE rc.estado_recorrido = 'abandonado')
+        INTO iniciados, completados, abandonados
+        FROM recorrido rc
+        JOIN sobre so ON so.id_recorrido = rc.id_recorrido
+        WHERE so.nombre_estado = r.re AND so.nombre_municipio = r.rm AND so.nombre_ruta = r.rn
+          AND (p_desde IS NULL OR rc.fecha_hora_inicio::DATE >= p_desde)
+          AND (p_hasta IS NULL OR rc.fecha_hora_inicio::DATE <= p_hasta);
+        porcentaje_finalizacion := CASE WHEN iniciados > 0 THEN round(100.0 * completados / iniciados, 2) END;
+        -- Criterio 2: promedio de calificación y de índice de seguridad.
+        SELECT count(*), round(avg(e.calificacion), 2), round(avg(e.indice_seguridad), 2)
+        INTO evaluaciones, calificacion_promedio, seguridad_promedio
+        FROM evalua_ruta er
+        JOIN evaluacion_experiencia e ON e.codigo_resena = er.codigo_resena
+        WHERE er.nombre_estado = r.re AND er.nombre_municipio = r.rm AND er.nombre_ruta = r.rn
+          AND (p_desde IS NULL OR e.fecha_emision >= p_desde)
+          AND (p_hasta IS NULL OR e.fecha_emision <= p_hasta);
+        -- Criterio 4: el hito con más pasos; si empatan, el de menor orden en la ruta.
+        hito_mas_visitado := NULL;
+        visitas_hito := NULL;
+        SELECT t.nombre_hito, count(*)
+        INTO hito_mas_visitado, visitas_hito
+        FROM recorrido rc
+        JOIN sobre so ON so.id_recorrido = rc.id_recorrido
+        JOIN transita t ON t.id_recorrido = rc.id_recorrido
+        LEFT JOIN conforma co ON co.estado_ruta = so.nombre_estado AND co.municipio_ruta = so.nombre_municipio
+                             AND co.nombre_ruta = so.nombre_ruta
+                             AND co.estado_hito = t.nombre_estado AND co.municipio_hito = t.nombre_municipio
+                             AND co.parroquia_hito = t.nombre_parroquia AND co.nombre_hito = t.nombre_hito
+        WHERE so.nombre_estado = r.re AND so.nombre_municipio = r.rm AND so.nombre_ruta = r.rn
+          AND (p_desde IS NULL OR rc.fecha_hora_inicio::DATE >= p_desde)
+          AND (p_hasta IS NULL OR rc.fecha_hora_inicio::DATE <= p_hasta)
+        GROUP BY t.nombre_estado, t.nombre_municipio, t.nombre_parroquia, t.nombre_hito, co.orden
+        ORDER BY count(*) DESC, co.orden NULLS LAST, t.nombre_hito
+        LIMIT 1;
+        RETURN NEXT;
+    END LOOP;
 END;
 $$;
 

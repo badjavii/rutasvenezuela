@@ -145,14 +145,12 @@ BEGIN
 
     -- RR-108: ningún número de orden se repite entre hitos y paradas. Dentro de cada
     -- tabla lo garantizan además uq_conforma_orden y uq_usa_orden.
-    IF EXISTS (SELECT orden
-               FROM (SELECT orden FROM conforma
-                     WHERE estado_ruta = p_estado AND municipio_ruta = p_municipio AND nombre_ruta = p_ruta
-                     UNION ALL
-                     SELECT orden FROM usa
-                     WHERE nombre_estado = p_estado AND nombre_municipio = p_municipio AND nombre_ruta = p_ruta) s
-               GROUP BY orden
-               HAVING count(*) > 1) THEN
+    -- Entre las dos tablas basta ver si algún orden está en ambas (INTERSECT).
+    IF EXISTS (SELECT orden FROM conforma
+               WHERE estado_ruta = p_estado AND municipio_ruta = p_municipio AND nombre_ruta = p_ruta
+               INTERSECT
+               SELECT orden FROM usa
+               WHERE nombre_estado = p_estado AND nombre_municipio = p_municipio AND nombre_ruta = p_ruta) THEN
         RAISE EXCEPTION 'RR-108: en la ruta % (%, %) dos elementos tienen el mismo número de orden.',
             p_ruta, p_municipio, p_estado
             USING ERRCODE = 'check_violation';
@@ -441,6 +439,96 @@ END;
 $$;
 
 -- ------------------------------------------------------------
+-- Vistas de apoyo de las consultas de rutas. Cada una resume una lista hija por ruta,
+-- para unirlas con LEFT JOIN en vez de poner una subconsulta en el SELECT o en el FROM.
+-- Sin GRANT: solo las leen las funciones SECURITY DEFINER.
+-- ------------------------------------------------------------
+-- Cada elemento de la secuencia de cada ruta, hito o parada, como objeto JSON.
+CREATE VIEW v_secuencia_elemento AS
+SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta, c.orden,
+       jsonb_build_object('orden', c.orden, 'tipo', 'hito', 'estado', c.estado_hito,
+                          'municipio', c.municipio_hito, 'parroquia', c.parroquia_hito,
+                          'nombre', c.nombre_hito) AS elemento
+FROM conforma c
+UNION ALL
+SELECT u.nombre_estado, u.nombre_municipio, u.nombre_ruta, u.orden,
+       jsonb_build_object('orden', u.orden, 'tipo', 'parada', 'codigo', u.codigo_terminal,
+                          'nombre', p.nombre_parada, 'modalidad', p.modalidad)
+FROM usa u
+JOIN parada_transporte p ON p.codigo_terminal = u.codigo_terminal;
+
+CREATE VIEW v_ruta_conteo_hitos AS
+SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta, count(*)::INTEGER AS hitos
+FROM conforma c
+GROUP BY c.estado_ruta, c.municipio_ruta, c.nombre_ruta;
+
+CREATE VIEW v_ruta_conteo_paradas AS
+SELECT u.nombre_estado, u.nombre_municipio, u.nombre_ruta, count(*)::INTEGER AS paradas
+FROM usa u
+GROUP BY u.nombre_estado, u.nombre_municipio, u.nombre_ruta;
+
+CREATE VIEW v_ruta_conteo_recorridos AS
+SELECT s.nombre_estado, s.nombre_municipio, s.nombre_ruta, count(*)::INTEGER AS recorridos
+FROM sobre s
+GROUP BY s.nombre_estado, s.nombre_municipio, s.nombre_ruta;
+
+-- Los guías adscritos a cada ruta fija: cuántos, sus RTN y sus datos en JSON.
+CREATE VIEW v_ruta_guias AS
+SELECT s.nombre_estado, s.nombre_municipio, s.nombre_ruta, count(*)::INTEGER AS guias,
+       array_agg(s.rtn ORDER BY s.rtn) AS rtn_guias,
+       jsonb_agg(jsonb_build_object('rtn', g.rtn, 'codigo_licencia', g.codigo_licencia,
+                                    'acreditacion', g.acreditacion)
+                 ORDER BY g.rtn, g.codigo_licencia) AS datos_guias
+FROM sirve s
+JOIN guia g ON g.rtn = s.rtn AND g.codigo_licencia = s.codigo_licencia
+GROUP BY s.nombre_estado, s.nombre_municipio, s.nombre_ruta;
+
+-- Las evaluaciones de cada ruta y su calificación promedio, con un decimal.
+CREATE VIEW v_ruta_evaluacion AS
+SELECT o.nombre_estado, o.nombre_municipio, o.nombre_ruta, count(*)::INTEGER AS evaluaciones,
+       round(avg(e.calificacion), 1) AS calificacion_promedio
+FROM evalua_ruta o
+JOIN evaluacion_experiencia e ON e.codigo_resena = o.codigo_resena
+GROUP BY o.nombre_estado, o.nombre_municipio, o.nombre_ruta;
+
+-- Las categorías de los hitos de cada ruta, sin repetir.
+CREATE VIEW v_ruta_categorias AS
+SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta,
+       array_agg(DISTINCT k.denominacion ORDER BY k.denominacion) AS categorias
+FROM conforma c
+JOIN clasifica k ON k.nombre_estado = c.estado_hito AND k.nombre_municipio = c.municipio_hito
+                AND k.nombre_parroquia = c.parroquia_hito AND k.nombre_hito = c.nombre_hito
+GROUP BY c.estado_ruta, c.municipio_ruta, c.nombre_ruta;
+
+-- V04: cada paso de cada ruta con la distancia desde el paso anterior (la de HU-04,
+-- criterio 4, de v_punto_ruta_acumulado), la clave del hito para enlazar su ficha
+-- (V03) y la modalidad de la parada.
+CREATE VIEW v_ruta_paso AS
+SELECT pr.estado_ruta, pr.municipio_ruta, pr.nombre_ruta, pr.orden, pr.tipo, pr.nombre, pt.modalidad,
+       pr.latitud, pr.longitud, c.estado_hito, c.municipio_hito, c.parroquia_hito,
+       round(pr.acumulado_m - lag(pr.acumulado_m) OVER (PARTITION BY pr.estado_ruta, pr.municipio_ruta,
+                                                                    pr.nombre_ruta
+                                                       ORDER BY pr.orden)) AS distancia_m
+FROM v_punto_ruta_acumulado pr
+LEFT JOIN conforma c ON pr.tipo = 'hito' AND c.estado_ruta = pr.estado_ruta
+                    AND c.municipio_ruta = pr.municipio_ruta AND c.nombre_ruta = pr.nombre_ruta
+                    AND c.orden = pr.orden
+LEFT JOIN usa u ON pr.tipo = 'parada' AND u.nombre_estado = pr.estado_ruta
+               AND u.nombre_municipio = pr.municipio_ruta AND u.nombre_ruta = pr.nombre_ruta
+               AND u.orden = pr.orden
+LEFT JOIN parada_transporte pt ON pt.codigo_terminal = u.codigo_terminal;
+
+CREATE VIEW v_ruta_pasos AS
+SELECT x.estado_ruta, x.municipio_ruta, x.nombre_ruta,
+       jsonb_agg(jsonb_build_object(
+           'orden', x.orden, 'tipo', x.tipo, 'nombre', x.nombre, 'modalidad', x.modalidad,
+           'estado', x.estado_hito, 'municipio', x.municipio_hito, 'parroquia', x.parroquia_hito,
+           'latitud', x.latitud::DOUBLE PRECISION, 'longitud', x.longitud::DOUBLE PRECISION,
+           'distancia_m', x.distancia_m) ORDER BY x.orden) AS pasos
+FROM v_ruta_paso x
+GROUP BY x.estado_ruta, x.municipio_ruta, x.nombre_ruta;
+
+-- ------------------------------------------------------------
 /**
  * @brief Devuelve la secuencia de una ruta como arreglo JSON, en orden.
  * @param[in] p_estado Estado de la ruta.
@@ -454,19 +542,8 @@ LANGUAGE sql STABLE
 SET search_path = rutasvzla, pg_temp
 AS $$
     SELECT COALESCE(jsonb_agg(s.elemento ORDER BY s.orden), '[]'::jsonb)
-    FROM (SELECT c.orden,
-                 jsonb_build_object('orden', c.orden, 'tipo', 'hito', 'estado', c.estado_hito,
-                                    'municipio', c.municipio_hito, 'parroquia', c.parroquia_hito,
-                                    'nombre', c.nombre_hito) AS elemento
-          FROM conforma c
-          WHERE c.estado_ruta = p_estado AND c.municipio_ruta = p_municipio AND c.nombre_ruta = p_ruta
-          UNION ALL
-          SELECT u.orden,
-                 jsonb_build_object('orden', u.orden, 'tipo', 'parada', 'codigo', u.codigo_terminal,
-                                    'nombre', p.nombre_parada, 'modalidad', p.modalidad)
-          FROM usa u
-          JOIN parada_transporte p ON p.codigo_terminal = u.codigo_terminal
-          WHERE u.nombre_estado = p_estado AND u.nombre_municipio = p_municipio AND u.nombre_ruta = p_ruta) s
+    FROM v_secuencia_elemento s
+    WHERE s.estado_ruta = p_estado AND s.municipio_ruta = p_municipio AND s.nombre_ruta = p_ruta
 $$;
 
 -- ------------------------------------------------------------
@@ -601,18 +678,17 @@ BEGIN
     RETURN QUERY
         SELECT r.nombre_estado, r.nombre_municipio, r.nombre_ruta, r.duracion_estimada,
                r.mejor_horario_inicio, r.nivel_dificultad,
-               (SELECT count(*)::INTEGER FROM conforma c
-                WHERE c.estado_ruta = r.nombre_estado AND c.municipio_ruta = r.nombre_municipio
-                  AND c.nombre_ruta = r.nombre_ruta),
-               (SELECT count(*)::INTEGER FROM usa u
-                WHERE u.nombre_estado = r.nombre_estado AND u.nombre_municipio = r.nombre_municipio
-                  AND u.nombre_ruta = r.nombre_ruta),
-               (SELECT count(*)::INTEGER FROM sirve s
-                WHERE s.nombre_estado = r.nombre_estado AND s.nombre_municipio = r.nombre_municipio
-                  AND s.nombre_ruta = r.nombre_ruta)
+               COALESCE(h.hitos, 0), COALESCE(u.paradas, 0), COALESCE(g.guias, 0)
         FROM ruta_turistica r
         JOIN ruta_fija f ON f.nombre_estado = r.nombre_estado AND f.nombre_municipio = r.nombre_municipio
                         AND f.nombre_ruta = r.nombre_ruta
+        LEFT JOIN v_ruta_conteo_hitos h ON h.estado_ruta = r.nombre_estado AND h.municipio_ruta = r.nombre_municipio
+                                       AND h.nombre_ruta = r.nombre_ruta
+        LEFT JOIN v_ruta_conteo_paradas u ON u.nombre_estado = r.nombre_estado
+                                         AND u.nombre_municipio = r.nombre_municipio
+                                         AND u.nombre_ruta = r.nombre_ruta
+        LEFT JOIN v_ruta_guias g ON g.nombre_estado = r.nombre_estado AND g.nombre_municipio = r.nombre_municipio
+                                AND g.nombre_ruta = r.nombre_ruta
         ORDER BY r.nombre_estado, r.nombre_municipio, r.nombre_ruta;
 END;
 $$;
@@ -676,16 +752,12 @@ BEGIN
     RETURN QUERY
         SELECT r.duracion_estimada, r.mejor_horario_inicio, r.nivel_dificultad,
                fn_secuencia_ruta(r.nombre_estado, r.nombre_municipio, r.nombre_ruta),
-               (SELECT COALESCE(jsonb_agg(jsonb_build_object('rtn', g.rtn, 'codigo_licencia', g.codigo_licencia,
-                                                             'acreditacion', g.acreditacion)
-                                          ORDER BY g.rtn, g.codigo_licencia), '[]'::jsonb)
-                FROM sirve s
-                JOIN guia g ON g.rtn = s.rtn AND g.codigo_licencia = s.codigo_licencia
-                WHERE s.nombre_estado = r.nombre_estado AND s.nombre_municipio = r.nombre_municipio
-                  AND s.nombre_ruta = r.nombre_ruta)
+               COALESCE(g.datos_guias, '[]'::jsonb)
         FROM ruta_turistica r
         JOIN ruta_fija f ON f.nombre_estado = r.nombre_estado AND f.nombre_municipio = r.nombre_municipio
                         AND f.nombre_ruta = r.nombre_ruta
+        LEFT JOIN v_ruta_guias g ON g.nombre_estado = r.nombre_estado AND g.nombre_municipio = r.nombre_municipio
+                                AND g.nombre_ruta = r.nombre_ruta
         WHERE r.nombre_estado = p_estado AND r.nombre_municipio = p_municipio AND r.nombre_ruta = p_nombre;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'La ruta fija % no existe en %, %.', p_nombre, p_municipio, p_estado
@@ -819,48 +891,40 @@ AS $$
 BEGIN
     -- Comprobar la identidad del actor.
     PERFORM fn_visitante_actual();
+    -- Cada ruta con todos sus hitos (conforma) y, con LEFT JOIN, la clasificación de cada
+    -- hito en la categoría elegida. Al agrupar por ruta: el origen es el hito de menor
+    -- orden, count(k.denominacion) cuenta los de la categoría y el HAVING deja solo las
+    -- rutas con al menos uno (criterio 2).
     RETURN QUERY
-        WITH hitos AS (
-            -- Cada hito de cada ruta, con su orden y si es de la categoría elegida.
-            SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta, c.nombre_hito, c.orden,
-                   EXISTS (SELECT 1 FROM clasifica k
-                           WHERE k.nombre_estado = c.estado_hito AND k.nombre_municipio = c.municipio_hito
-                             AND k.nombre_parroquia = c.parroquia_hito AND k.nombre_hito = c.nombre_hito
-                             AND k.denominacion = p_denominacion) AS de_categoria
-            FROM conforma c
-            WHERE c.estado_ruta = p_estado AND (p_municipio IS NULL OR c.municipio_ruta = p_municipio)
-        ), resumen AS (
-            SELECT h.estado_ruta, h.municipio_ruta, h.nombre_ruta,
-                   (array_agg(h.nombre_hito ORDER BY h.orden))[1] AS origen,
-                   count(*) FILTER (WHERE h.de_categoria)::INTEGER AS hitos_categoria,
-                   count(*)::INTEGER AS total_hitos
-            FROM hitos h
-            GROUP BY h.estado_ruta, h.municipio_ruta, h.nombre_ruta
-            HAVING bool_or(h.de_categoria)
-        )
         SELECT r.nombre_estado, r.nombre_municipio, r.nombre_ruta,
                CASE WHEN f.nombre_ruta IS NOT NULL THEN 'fija' ELSE 'dinámica' END,
                r.duracion_estimada, r.mejor_horario_inicio, r.nivel_dificultad,
-               s.origen, s.hitos_categoria, s.total_hitos,
-               (SELECT round(avg(e.calificacion), 1)
-                FROM evalua_ruta o JOIN evaluacion_experiencia e ON e.codigo_resena = o.codigo_resena
-                WHERE o.nombre_estado = r.nombre_estado AND o.nombre_municipio = r.nombre_municipio
-                  AND o.nombre_ruta = r.nombre_ruta),
-               (SELECT count(*)::INTEGER FROM evalua_ruta o
-                WHERE o.nombre_estado = r.nombre_estado AND o.nombre_municipio = r.nombre_municipio
-                  AND o.nombre_ruta = r.nombre_ruta),
+               (array_agg(c.nombre_hito ORDER BY c.orden))[1],
+               count(k.denominacion)::INTEGER, count(*)::INTEGER,
+               ev.calificacion_promedio, COALESCE(ev.evaluaciones, 0),
                CASE WHEN v.cedula_pasaporte IS NOT NULL THEN v.nombres || ' ' || v.apellidos END
         FROM ruta_turistica r
-        JOIN resumen s ON s.estado_ruta = r.nombre_estado AND s.municipio_ruta = r.nombre_municipio
-                      AND s.nombre_ruta = r.nombre_ruta
+        JOIN conforma c ON c.estado_ruta = r.nombre_estado AND c.municipio_ruta = r.nombre_municipio
+                       AND c.nombre_ruta = r.nombre_ruta
+        LEFT JOIN clasifica k ON k.nombre_estado = c.estado_hito AND k.nombre_municipio = c.municipio_hito
+                             AND k.nombre_parroquia = c.parroquia_hito AND k.nombre_hito = c.nombre_hito
+                             AND k.denominacion = p_denominacion
         LEFT JOIN ruta_fija f ON f.nombre_estado = r.nombre_estado AND f.nombre_municipio = r.nombre_municipio
                              AND f.nombre_ruta = r.nombre_ruta
         LEFT JOIN ruta_dinamica d ON d.nombre_estado = r.nombre_estado AND d.nombre_municipio = r.nombre_municipio
                                  AND d.nombre_ruta = r.nombre_ruta
-        LEFT JOIN crea c ON c.nombre_estado = r.nombre_estado AND c.nombre_municipio = r.nombre_municipio
-                        AND c.nombre_ruta = r.nombre_ruta
-        LEFT JOIN visitante v ON v.cedula_pasaporte = c.cedula_pasaporte
-        WHERE f.nombre_ruta IS NOT NULL OR d.visibilidad = 'pública'
+        LEFT JOIN crea cr ON cr.nombre_estado = r.nombre_estado AND cr.nombre_municipio = r.nombre_municipio
+                         AND cr.nombre_ruta = r.nombre_ruta
+        LEFT JOIN visitante v ON v.cedula_pasaporte = cr.cedula_pasaporte
+        LEFT JOIN v_ruta_evaluacion ev ON ev.nombre_estado = r.nombre_estado
+                                      AND ev.nombre_municipio = r.nombre_municipio
+                                      AND ev.nombre_ruta = r.nombre_ruta
+        WHERE r.nombre_estado = p_estado AND (p_municipio IS NULL OR r.nombre_municipio = p_municipio)
+          AND (f.nombre_ruta IS NOT NULL OR d.visibilidad = 'pública')
+        GROUP BY r.nombre_estado, r.nombre_municipio, r.nombre_ruta, f.nombre_ruta, r.duracion_estimada,
+                 r.mejor_horario_inicio, r.nivel_dificultad, ev.calificacion_promedio, ev.evaluaciones,
+                 v.cedula_pasaporte, v.nombres, v.apellidos
+        HAVING count(k.denominacion) > 0
         ORDER BY r.nombre_ruta, r.nombre_municipio;
 END;
 $$;
@@ -938,40 +1002,20 @@ BEGIN
     RETURN QUERY
         SELECT CASE WHEN f.nombre_ruta IS NOT NULL THEN 'fija' ELSE 'dinámica' END,
                r.duracion_estimada, r.mejor_horario_inicio, r.nivel_dificultad,
-               ARRAY(SELECT DISTINCT k.denominacion
-                     FROM conforma c
-                     JOIN clasifica k ON k.nombre_estado = c.estado_hito AND k.nombre_municipio = c.municipio_hito
-                                     AND k.nombre_parroquia = c.parroquia_hito AND k.nombre_hito = c.nombre_hito
-                     WHERE c.estado_ruta = p_estado AND c.municipio_ruta = p_municipio AND c.nombre_ruta = p_ruta
-                     ORDER BY k.denominacion),
-               (SELECT round(avg(e.calificacion), 1)
-                FROM evalua_ruta o JOIN evaluacion_experiencia e ON e.codigo_resena = o.codigo_resena
-                WHERE o.nombre_estado = p_estado AND o.nombre_municipio = p_municipio AND o.nombre_ruta = p_ruta),
-               (SELECT count(*)::INTEGER FROM evalua_ruta o
-                WHERE o.nombre_estado = p_estado AND o.nombre_municipio = p_municipio AND o.nombre_ruta = p_ruta),
-               ARRAY(SELECT s.rtn FROM sirve s
-                     WHERE s.nombre_estado = p_estado AND s.nombre_municipio = p_municipio AND s.nombre_ruta = p_ruta
-                     ORDER BY s.rtn),
-               (SELECT COALESCE(jsonb_agg(jsonb_build_object(
-                           'orden', x.orden, 'tipo', x.tipo, 'nombre', x.nombre, 'modalidad', x.modalidad,
-                           'estado', x.estado_hito, 'municipio', x.municipio_hito, 'parroquia', x.parroquia_hito,
-                           'latitud', x.latitud::DOUBLE PRECISION, 'longitud', x.longitud::DOUBLE PRECISION,
-                           'distancia_m', x.distancia_m) ORDER BY x.orden), '[]'::jsonb)
-                FROM (SELECT pr.orden, pr.tipo, pr.nombre, pt.modalidad, pr.latitud, pr.longitud,
-                             c.estado_hito, c.municipio_hito, c.parroquia_hito,
-                             round(pr.acumulado_m - lag(pr.acumulado_m) OVER (ORDER BY pr.orden)) AS distancia_m
-                      FROM fn_puntos_ruta(p_estado, p_municipio, p_ruta) pr
-                      -- Clave del hito para enlazar su ficha (V03); una parada no la tiene.
-                      LEFT JOIN conforma c ON pr.tipo = 'hito' AND c.estado_ruta = p_estado
-                                          AND c.municipio_ruta = p_municipio AND c.nombre_ruta = p_ruta
-                                          AND c.orden = pr.orden
-                      LEFT JOIN usa u ON pr.tipo = 'parada' AND u.nombre_estado = p_estado
-                                     AND u.nombre_municipio = p_municipio AND u.nombre_ruta = p_ruta
-                                     AND u.orden = pr.orden
-                      LEFT JOIN parada_transporte pt ON pt.codigo_terminal = u.codigo_terminal) x)
+               COALESCE(k.categorias, '{}'), ev.calificacion_promedio, COALESCE(ev.evaluaciones, 0),
+               COALESCE(g.rtn_guias, '{}'), COALESCE(x.pasos, '[]'::jsonb)
         FROM ruta_turistica r
         LEFT JOIN ruta_fija f ON f.nombre_estado = r.nombre_estado AND f.nombre_municipio = r.nombre_municipio
                              AND f.nombre_ruta = r.nombre_ruta
+        LEFT JOIN v_ruta_categorias k ON k.estado_ruta = r.nombre_estado AND k.municipio_ruta = r.nombre_municipio
+                                     AND k.nombre_ruta = r.nombre_ruta
+        LEFT JOIN v_ruta_evaluacion ev ON ev.nombre_estado = r.nombre_estado
+                                      AND ev.nombre_municipio = r.nombre_municipio
+                                      AND ev.nombre_ruta = r.nombre_ruta
+        LEFT JOIN v_ruta_guias g ON g.nombre_estado = r.nombre_estado AND g.nombre_municipio = r.nombre_municipio
+                                AND g.nombre_ruta = r.nombre_ruta
+        LEFT JOIN v_ruta_pasos x ON x.estado_ruta = r.nombre_estado AND x.municipio_ruta = r.nombre_municipio
+                                AND x.nombre_ruta = r.nombre_ruta
         WHERE r.nombre_estado = p_estado AND r.nombre_municipio = p_municipio AND r.nombre_ruta = p_ruta;
 END;
 $$;
@@ -1045,18 +1089,18 @@ BEGIN
     RETURN QUERY
         SELECT r.nombre_estado, r.nombre_municipio, r.nombre_ruta, d.visibilidad, d.preferencia_transporte,
                r.duracion_estimada, r.mejor_horario_inicio, r.nivel_dificultad,
-               (SELECT count(*)::INTEGER FROM conforma c
-                WHERE c.estado_ruta = r.nombre_estado AND c.municipio_ruta = r.nombre_municipio
-                  AND c.nombre_ruta = r.nombre_ruta),
                -- V07: los recorridos registrados sobre la ruta impiden eliminarla (HU-25.4).
-               (SELECT count(*)::INTEGER FROM sobre s
-                WHERE s.nombre_estado = r.nombre_estado AND s.nombre_municipio = r.nombre_municipio
-                  AND s.nombre_ruta = r.nombre_ruta)
+               COALESCE(h.hitos, 0), COALESCE(s.recorridos, 0)
         FROM crea cr
         JOIN ruta_dinamica d ON d.nombre_estado = cr.nombre_estado AND d.nombre_municipio = cr.nombre_municipio
                             AND d.nombre_ruta = cr.nombre_ruta
         JOIN ruta_turistica r ON r.nombre_estado = cr.nombre_estado AND r.nombre_municipio = cr.nombre_municipio
                              AND r.nombre_ruta = cr.nombre_ruta
+        LEFT JOIN v_ruta_conteo_hitos h ON h.estado_ruta = r.nombre_estado AND h.municipio_ruta = r.nombre_municipio
+                                       AND h.nombre_ruta = r.nombre_ruta
+        LEFT JOIN v_ruta_conteo_recorridos s ON s.nombre_estado = r.nombre_estado
+                                            AND s.nombre_municipio = r.nombre_municipio
+                                            AND s.nombre_ruta = r.nombre_ruta
         WHERE cr.cedula_pasaporte = v_visitante
         ORDER BY r.nombre_ruta, r.nombre_municipio;
 END;

@@ -362,6 +362,42 @@ END;
 $$;
 
 -- ------------------------------------------
+-- Vistas de apoyo de la ficha de una parada: cada lista hija resumida por parada, para
+-- unirlas con LEFT JOIN en vez de poner una subconsulta en el SELECT. Sin GRANT: solo
+-- las leen las funciones SECURITY DEFINER.
+-- ------------------------------------------------------------
+CREATE VIEW v_parada_equipamiento AS
+SELECT q.codigo_terminal, array_agg(q.tipo_equipamiento ORDER BY q.tipo_equipamiento) AS equipamiento
+FROM equipamiento_urbano q
+GROUP BY q.codigo_terminal;
+
+-- Los horarios van de lunes a domingo, no en orden alfabético.
+CREATE VIEW v_parada_horarios AS
+SELECT f.codigo_terminal,
+       jsonb_agg(jsonb_build_object('dia', f.dia_semana, 'apertura', f.hora_apertura, 'cierre', f.hora_cierre)
+                 ORDER BY array_position(ARRAY['lunes', 'martes', 'miércoles', 'jueves',
+                                               'viernes', 'sábado', 'domingo']::VARCHAR[], f.dia_semana),
+                          f.hora_apertura) AS horarios
+FROM funciona f
+GROUP BY f.codigo_terminal;
+
+CREATE VIEW v_parada_hitos_cercanos AS
+SELECT c.codigo_terminal,
+       jsonb_agg(jsonb_build_object('estado', c.nombre_estado, 'municipio', c.nombre_municipio,
+                                    'parroquia', c.nombre_parroquia, 'hito', c.nombre_hito)
+                 ORDER BY c.nombre_hito) AS hitos_cercanos
+FROM cercana c
+GROUP BY c.codigo_terminal;
+
+CREATE VIEW v_parada_rutas AS
+SELECT u.codigo_terminal,
+       jsonb_agg(jsonb_build_object('estado', u.nombre_estado, 'municipio', u.nombre_municipio,
+                                    'ruta', u.nombre_ruta, 'orden', u.orden)
+                 ORDER BY u.nombre_ruta) AS rutas
+FROM usa u
+GROUP BY u.codigo_terminal;
+
+-- ------------------------------------------
 -- HU-16.2, criterio 2: todos los datos de una parada, su tramo, los hitos cercanos y
 -- las rutas que la usan. Sin filas si la parada no existe.
 -- ------------------------------------------------------------
@@ -388,28 +424,18 @@ BEGIN
     RETURN QUERY
         SELECT p.codigo_terminal, p.nombre_parada, p.modalidad, p.tarifa_basica::NUMERIC,
                p.nivel_adecuacion, p.estado_parada, p.frecuencia_paso, p.aforo_maximo,
-               ARRAY(SELECT q.tipo_equipamiento FROM equipamiento_urbano q
-                     WHERE q.codigo_terminal = p.codigo_terminal ORDER BY q.tipo_equipamiento),
+               coalesce(q.equipamiento, '{}'),
                s.latitud::NUMERIC, s.longitud::NUMERIC, s.elevacion::NUMERIC,
                e.nombre_estado, e.nombre_municipio, e.nombre_via, e.numero_tramo,
-               (SELECT coalesce(jsonb_agg(jsonb_build_object('dia', f.dia_semana, 'apertura', f.hora_apertura,
-                                                             'cierre', f.hora_cierre)
-                                          ORDER BY array_position(ARRAY['lunes', 'martes', 'miércoles', 'jueves',
-                                                                        'viernes', 'sábado', 'domingo']::VARCHAR[],
-                                                                  f.dia_semana),
-                                                   f.hora_apertura), '[]'::jsonb)
-                FROM funciona f WHERE f.codigo_terminal = p.codigo_terminal),
-               (SELECT coalesce(jsonb_agg(jsonb_build_object('estado', c.nombre_estado, 'municipio', c.nombre_municipio,
-                                                             'parroquia', c.nombre_parroquia, 'hito', c.nombre_hito)
-                                          ORDER BY c.nombre_hito), '[]'::jsonb)
-                FROM cercana c WHERE c.codigo_terminal = p.codigo_terminal),
-               (SELECT coalesce(jsonb_agg(jsonb_build_object('estado', u.nombre_estado, 'municipio', u.nombre_municipio,
-                                                             'ruta', u.nombre_ruta, 'orden', u.orden)
-                                          ORDER BY u.nombre_ruta), '[]'::jsonb)
-                FROM usa u WHERE u.codigo_terminal = p.codigo_terminal)
+               coalesce(f.horarios, '[]'::jsonb), coalesce(c.hitos_cercanos, '[]'::jsonb),
+               coalesce(u.rutas, '[]'::jsonb)
         FROM parada_transporte p
         LEFT JOIN se_localiza s ON s.codigo_terminal = p.codigo_terminal
         LEFT JOIN esta_en e ON e.codigo_terminal = p.codigo_terminal
+        LEFT JOIN v_parada_equipamiento q ON q.codigo_terminal = p.codigo_terminal
+        LEFT JOIN v_parada_horarios f ON f.codigo_terminal = p.codigo_terminal
+        LEFT JOIN v_parada_hitos_cercanos c ON c.codigo_terminal = p.codigo_terminal
+        LEFT JOIN v_parada_rutas u ON u.codigo_terminal = p.codigo_terminal
         WHERE p.codigo_terminal = p_codigo_terminal;
 END;
 $$;

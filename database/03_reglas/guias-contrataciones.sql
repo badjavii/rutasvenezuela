@@ -415,8 +415,9 @@ BEGIN
     -- devuelve el error en la misma llamada.
     PERFORM fn_verificar_guia(p_rtn, p_codigo_licencia);
     PERFORM fn_verificar_zona_guia(p_rtn, p_codigo_licencia, s.nombre_estado, s.nombre_municipio)
-    FROM (SELECT DISTINCT nombre_estado, nombre_municipio FROM sirve
-          WHERE rtn = p_rtn AND codigo_licencia = p_codigo_licencia) s;
+    FROM sirve s
+    WHERE s.rtn = p_rtn AND s.codigo_licencia = p_codigo_licencia
+    GROUP BY s.nombre_estado, s.nombre_municipio;
 END;
 $$;
 
@@ -474,6 +475,75 @@ END;
 $$;
 
 -- ------------------------------------------
+-- Vistas de apoyo de los listados de guías. Cada una resume una lista hija por guía
+-- (un renglón por guía que tiene algo en esa lista); v_guia_resumen las une a todas
+-- con LEFT JOIN, así las consultas no ponen una subconsulta en el SELECT.
+-- Sin GRANT: solo las leen las funciones SECURITY DEFINER de este archivo.
+-- ------------------------------------------------------------
+CREATE VIEW v_guia_idiomas AS
+SELECT i.rtn, i.codigo_licencia, array_agg(i.idioma ORDER BY i.idioma) AS idiomas
+FROM guia_idioma i
+GROUP BY i.rtn, i.codigo_licencia;
+
+CREATE VIEW v_guia_especialidades AS
+SELECT e.rtn, e.codigo_licencia, array_agg(e.especialidad ORDER BY e.especialidad) AS especialidades
+FROM guia_especialidad e
+GROUP BY e.rtn, e.codigo_licencia;
+
+CREATE VIEW v_guia_zonas AS
+SELECT t.rtn, t.codigo_licencia, count(*)::INTEGER AS zonas,
+       jsonb_agg(jsonb_build_object('estado', t.nombre_estado, 'municipio', t.nombre_municipio)
+                 ORDER BY t.nombre_estado, t.nombre_municipio) AS municipios
+FROM trabaja t
+GROUP BY t.rtn, t.codigo_licencia;
+
+CREATE VIEW v_guia_rutas AS
+SELECT s.rtn, s.codigo_licencia, count(*)::INTEGER AS rutas,
+       jsonb_agg(jsonb_build_object('estado', s.nombre_estado, 'municipio', s.nombre_municipio,
+                                    'nombre_ruta', s.nombre_ruta)
+                 ORDER BY s.nombre_estado, s.nombre_municipio, s.nombre_ruta) AS lista_rutas
+FROM sirve s
+GROUP BY s.rtn, s.codigo_licencia;
+
+CREATE VIEW v_guia_experiencias AS
+SELECT d.rtn, d.codigo_licencia, count(*)::INTEGER AS experiencias
+FROM dirige d
+GROUP BY d.rtn, d.codigo_licencia;
+
+CREATE VIEW v_guia_contrataciones AS
+SELECT c.rtn, c.codigo_licencia, count(*)::INTEGER AS contrataciones
+FROM contrata_guia c
+GROUP BY c.rtn, c.codigo_licencia;
+
+-- Credenciales que validó el guía con su cuenta (valida, de Valeria).
+CREATE VIEW v_guia_validaciones AS
+SELECT cg.rtn, cg.codigo_licencia, count(*)::INTEGER AS validaciones
+FROM cuenta_guia cg
+JOIN valida v ON v.id_cuenta = cg.id_cuenta
+GROUP BY cg.rtn, cg.codigo_licencia;
+
+-- Un renglón por guía con todas sus listas; las vacías quedan en '{}', '[]' o 0.
+CREATE VIEW v_guia_resumen AS
+SELECT g.rtn, g.codigo_licencia, g.acreditacion, g.anios_trayectoria, g.tarifa_horaria,
+       COALESCE(i.idiomas, '{}') AS idiomas,
+       COALESCE(e.especialidades, '{}') AS especialidades,
+       COALESCE(z.zonas, 0) AS zonas,
+       COALESCE(z.municipios, '[]'::jsonb) AS municipios,
+       COALESCE(r.rutas, 0) AS rutas,
+       COALESCE(r.lista_rutas, '[]'::jsonb) AS lista_rutas,
+       COALESCE(x.experiencias, 0) AS experiencias,
+       COALESCE(c.contrataciones, 0) AS contrataciones,
+       COALESCE(v.validaciones, 0) AS validaciones
+FROM guia g
+LEFT JOIN v_guia_idiomas i ON i.rtn = g.rtn AND i.codigo_licencia = g.codigo_licencia
+LEFT JOIN v_guia_especialidades e ON e.rtn = g.rtn AND e.codigo_licencia = g.codigo_licencia
+LEFT JOIN v_guia_zonas z ON z.rtn = g.rtn AND z.codigo_licencia = g.codigo_licencia
+LEFT JOIN v_guia_rutas r ON r.rtn = g.rtn AND r.codigo_licencia = g.codigo_licencia
+LEFT JOIN v_guia_experiencias x ON x.rtn = g.rtn AND x.codigo_licencia = g.codigo_licencia
+LEFT JOIN v_guia_contrataciones c ON c.rtn = g.rtn AND c.codigo_licencia = g.codigo_licencia
+LEFT JOIN v_guia_validaciones v ON v.rtn = g.rtn AND v.codigo_licencia = g.codigo_licencia;
+
+-- ------------------------------------------
 -- HU-29.2, criterio 1: el listado de guías con sus idiomas y especialidades.
 -- ------------------------------------------------------------
 /**
@@ -495,25 +565,9 @@ BEGIN
     PERFORM fn_administrador_actual();
     RETURN QUERY
         SELECT g.rtn, g.codigo_licencia, g.acreditacion, g.anios_trayectoria, g.tarifa_horaria,
-               ARRAY(SELECT i.idioma FROM guia_idioma i
-                     WHERE i.rtn = g.rtn AND i.codigo_licencia = g.codigo_licencia ORDER BY i.idioma),
-               ARRAY(SELECT e.especialidad FROM guia_especialidad e
-                     WHERE e.rtn = g.rtn AND e.codigo_licencia = g.codigo_licencia ORDER BY e.especialidad),
-               (SELECT count(*)::INTEGER FROM trabaja t
-                WHERE t.rtn = g.rtn AND t.codigo_licencia = g.codigo_licencia),
-               (SELECT count(*)::INTEGER FROM sirve s
-                WHERE s.rtn = g.rtn AND s.codigo_licencia = g.codigo_licencia),
-               (SELECT COALESCE(jsonb_agg(jsonb_build_object('estado', t.nombre_estado, 'municipio', t.nombre_municipio)
-                                          ORDER BY t.nombre_estado, t.nombre_municipio), '[]'::jsonb)
-                FROM trabaja t WHERE t.rtn = g.rtn AND t.codigo_licencia = g.codigo_licencia),
-               (SELECT count(*)::INTEGER FROM dirige d
-                WHERE d.rtn = g.rtn AND d.codigo_licencia = g.codigo_licencia),
-               (SELECT count(*)::INTEGER FROM contrata_guia c
-                WHERE c.rtn = g.rtn AND c.codigo_licencia = g.codigo_licencia),
-               -- Credenciales que validó con su cuenta (valida, de Valeria).
-               (SELECT count(*)::INTEGER FROM cuenta_guia cg JOIN valida v ON v.id_cuenta = cg.id_cuenta
-                WHERE cg.rtn = g.rtn AND cg.codigo_licencia = g.codigo_licencia)
-        FROM guia g
+               g.idiomas, g.especialidades, g.zonas, g.rutas, g.municipios,
+               g.experiencias, g.contrataciones, g.validaciones
+        FROM v_guia_resumen g
         ORDER BY g.rtn, g.codigo_licencia;
 END;
 $$;
@@ -540,19 +594,9 @@ BEGIN
     -- Comprobar la identidad del actor.
     PERFORM fn_administrador_actual();
     RETURN QUERY
-        SELECT g.acreditacion, g.anios_trayectoria, g.tarifa_horaria,
-               ARRAY(SELECT i.idioma FROM guia_idioma i
-                     WHERE i.rtn = g.rtn AND i.codigo_licencia = g.codigo_licencia ORDER BY i.idioma),
-               ARRAY(SELECT e.especialidad FROM guia_especialidad e
-                     WHERE e.rtn = g.rtn AND e.codigo_licencia = g.codigo_licencia ORDER BY e.especialidad),
-               (SELECT COALESCE(jsonb_agg(jsonb_build_object('estado', t.nombre_estado, 'municipio', t.nombre_municipio)
-                                          ORDER BY t.nombre_estado, t.nombre_municipio), '[]'::jsonb)
-                FROM trabaja t WHERE t.rtn = g.rtn AND t.codigo_licencia = g.codigo_licencia),
-               (SELECT COALESCE(jsonb_agg(jsonb_build_object('estado', s.nombre_estado, 'municipio', s.nombre_municipio,
-                                                             'nombre_ruta', s.nombre_ruta)
-                                          ORDER BY s.nombre_estado, s.nombre_municipio, s.nombre_ruta), '[]'::jsonb)
-                FROM sirve s WHERE s.rtn = g.rtn AND s.codigo_licencia = g.codigo_licencia)
-        FROM guia g
+        SELECT g.acreditacion, g.anios_trayectoria, g.tarifa_horaria, g.idiomas, g.especialidades,
+               g.municipios, g.lista_rutas
+        FROM v_guia_resumen g
         WHERE g.rtn = p_rtn AND g.codigo_licencia = p_codigo_licencia;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'No hay un guía con RTN % y licencia %.', p_rtn, p_codigo_licencia
@@ -792,12 +836,9 @@ BEGIN
     END IF;
     RETURN QUERY
         SELECT g.rtn, g.codigo_licencia, g.acreditacion, g.anios_trayectoria, g.tarifa_horaria,
-               ARRAY(SELECT i.idioma FROM guia_idioma i
-                     WHERE i.rtn = g.rtn AND i.codigo_licencia = g.codigo_licencia ORDER BY i.idioma),
-               ARRAY(SELECT e.especialidad FROM guia_especialidad e
-                     WHERE e.rtn = g.rtn AND e.codigo_licencia = g.codigo_licencia ORDER BY e.especialidad)
+               g.idiomas, g.especialidades
         FROM sirve s
-        JOIN guia g ON g.rtn = s.rtn AND g.codigo_licencia = s.codigo_licencia
+        JOIN v_guia_resumen g ON g.rtn = s.rtn AND g.codigo_licencia = s.codigo_licencia
         WHERE s.nombre_estado = p_estado AND s.nombre_municipio = p_municipio AND s.nombre_ruta = p_ruta
         ORDER BY g.tarifa_horaria, g.rtn;
 END;
