@@ -1,6 +1,6 @@
 # Preparación del entorno Supabase
 
-Estado: guía de preparación; proyecto aún no conectado ni verificado desde el repositorio. Supabase alojará PostgreSQL; Next.js accederá mediante el controlador pg y una cuenta técnica app_rv. No se usan Supabase Auth ni la Data API para el esquema rutasvzla.
+Estado: guía de preparación; proyecto aún no conectado ni verificado desde el repositorio. Supabase alojará PostgreSQL; Next.js accederá mediante el controlador pg y tres cuentas técnicas independientes (app_rv, app_rv_auth, app_rv_admin). No se usan Supabase Auth ni la Data API para el esquema rutasvzla.
 
 ## 1. Crear un entorno desechable
 
@@ -41,10 +41,14 @@ Verificar el esquema, objetos, roles y resultados. Las dependencias externas pen
 
 ## 4. Conexión de aplicación
 
-Configurar una contraseña de app_rv de forma interactiva en psql (\password app_rv) tras confirmar la creación de los roles. Guardar la cadena TLS de app_rv únicamente en el entorno privado del servidor (DATABASE_URL), sin prefijo NEXT_PUBLIC_. Usar pool con una sola conexión por transacción y SET LOCAL ROLE conforme al contrato transversal. No exponer el usuario técnico al navegador. No habilitar RLS indiscriminadamente; revisar políticas de lectura con el rol efectivo.
+Configurar una contraseña de app_rv de forma interactiva en psql (\password app_rv) tras confirmar la creación de los roles. Configurar también app_rv_auth y app_rv_admin con contraseñas independientes. Usar las tres variables privadas y el certificado CA del perfil remoto descrito en [despliegue](deployment.md). No utilizar prefijo NEXT_PUBLIC_. Usar pool con una sola conexión por transacción y SET LOCAL ROLE conforme al contrato transversal. No exponer el usuario técnico al navegador. No habilitar RLS indiscriminadamente; revisar políticas de lectura con el rol efectivo.
 
 Referencias: [Conectar a PostgreSQL](https://supabase.com/docs/guides/database/connecting-to-postgres), [psql con TLS](https://supabase.com/docs/guides/database/psql), [roles de Supabase](https://supabase.com/docs/guides/database/postgres/roles-superuser), [contrato de seguridad](security.md).
 
 ## 5. Programación de RR-91
 
 Habilitar pg_cron únicamente en un entorno aprobado. Verificar versión, base de ejecución, permisos de instalación y del ejecutor, zona horaria y registro de resultados. La función de negocio se prueba sin depender del scheduler. El job tiene un nombre estable y no se duplica al repetir la instalación. No conceder acceso al scheduler a los roles de actor ni a app_rv; no ejecutar como superusuario si basta un rol con privilegios mínimos. La autorización académica no equivale a despliegue ni a verificación en Supabase.
+
+## Integración GitHub
+
+La conexión del repositorio a Supabase no despliega automáticamente database/build.sql: contiene comandos de psql (\\ir), y no es una migración incremental. Antes de activar sincronización de migraciones, definir explícitamente la carpeta de trabajo y un flujo versionado compatible; no apuntar la integración al directorio database/ sin adaptar los scripts. El despliegue inicial de la base vacía se verificará por separado, sin activar sincronización destructiva automática. La aplicación web se construye desde web/Dockerfile, no desde el SQL.

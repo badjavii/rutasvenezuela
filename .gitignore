@@ -1,3 +1,12 @@
 .env.defense
 .env.defense.*
 __pycache__/
+
+# Perfiles privados; solo se versionan plantillas.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.cer

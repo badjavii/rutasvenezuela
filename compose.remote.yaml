@@ -1,0 +1,28 @@
+# @file compose.remote.yaml
+# @brief Servicio web independiente, conectado a Supabase por TLS.
+# No crea ni inicia PostgreSQL local. El archivo privado se elige con --env-file.
+services:
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    environment:
+      RV_DB_TARGET: supabase
+      RV_SUPABASE_PROJECT_REF: ${RV_SUPABASE_PROJECT_REF:?Configure .env.supabase}
+      DATABASE_URL: ${DATABASE_URL:?Configure cuenta funcional}
+      RV_AUTH_DATABASE_URL: ${RV_AUTH_DATABASE_URL:?Configure cuenta de autenticacion}
+      RV_ADMIN_DATABASE_URL: ${RV_ADMIN_DATABASE_URL:?Configure cuenta administrativa}
+      RV_DB_CA_PEM: ${RV_DB_CA_PEM:?Configure certificado CA}
+      RV_SESSION_SECRET: ${RV_SESSION_SECRET:?Configure secreto de sesion}
+    ports:
+      - "127.0.0.1:${RV_WEB_PORT:-3001}:3000"
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30

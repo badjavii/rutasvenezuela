@@ -54,6 +54,7 @@ async function rejectsInvalidRuntimeRoleBeforeConnect(): Promise<void> {
 
 function configureRemote():void {
   vi.stubEnv("RV_DB_TARGET","supabase");
+  vi.stubEnv("RV_DB_CA_PEM","-----BEGIN CERTIFICATE-----\\nfixture\\n-----END CERTIFICATE-----");
   vi.stubEnv("RV_SUPABASE_PROJECT_REF","abcdefghijklmnopqrst");
   const host="aws-0-sa-east-1.pooler.supabase.com:5432/postgres";
   vi.stubEnv("DATABASE_URL","postgresql://app_rv.abcdefghijklmnopqrst:fixture@"+host);
