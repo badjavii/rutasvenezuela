@@ -23,29 +23,47 @@ SET search_path TO rutasvzla, pg_catalog;
  */
 CREATE FUNCTION fn_reporte_conservacion(p_estado VARCHAR,p_municipio VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
-DECLARE v_ente VARCHAR:=fn_ente_actual();
+DECLARE
+    v_ente VARCHAR:=fn_ente_actual();
+    v_disponibles BIGINT;
+    v_en_restauracion BIGINT;
+    v_clausurados BIGINT;
+    v_cerrados BIGINT;
+    v_activas BIGINT;
+    v_criticas BIGINT;
+    v_dias NUMERIC;
 BEGIN
-    RETURN (WITH territorio AS (
-        SELECT nombre_estado,nombre_municipio FROM competencia
-        WHERE rif_institucional=v_ente AND (p_estado IS NULL OR nombre_estado=p_estado)
-            AND (p_municipio IS NULL OR nombre_municipio=p_municipio)
-    ), hitos AS (
-        SELECT h.estado_operativo FROM hito h JOIN territorio t USING(nombre_estado,nombre_municipio)
-    ), incidencias AS (
-        SELECT i.numero_reporte,i.nivel_severidad,i.fecha_hora_deteccion,i.fecha_cierre,
-            fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion) AS estado
-        FROM incidencia i
-        WHERE EXISTS (SELECT 1 FROM fn_territorio_incidencia(i.numero_reporte) a JOIN territorio t USING(nombre_estado,nombre_municipio))
-    )
-    SELECT jsonb_build_object(
-        'disponibles',(SELECT count(*) FROM hitos WHERE estado_operativo='disponible'),
-        'en_restauracion',(SELECT count(*) FROM hitos WHERE estado_operativo='en restauración'),
-        'clausurados_temporalmente',(SELECT count(*) FROM hitos WHERE estado_operativo='clausurado temporalmente'),
-        'cerrados_permanentemente',(SELECT count(*) FROM hitos WHERE estado_operativo='cerrado permanentemente'),
-        'incidencias_activas',(SELECT count(*) FROM incidencias WHERE estado='activa'),
-        'incidencias_criticas',(SELECT count(*) FROM incidencias WHERE estado='activa' AND nivel_severidad='crítico'),
-        'dias_promedio_resolucion',(SELECT avg(fecha_cierre-fecha_hora_deteccion::date) FROM incidencias WHERE estado='resuelta')
-    ));
+    -- Por pasos, sin subconsultas en el SELECT ni WITH. La función es de rv_reader: lee
+    -- las tablas directamente para que la política RLS de competencia e incidencia aplique.
+    -- Hitos del territorio de competencia, por estado operativo.
+    SELECT count(*) FILTER (WHERE h.estado_operativo='disponible'),
+           count(*) FILTER (WHERE h.estado_operativo='en restauración'),
+           count(*) FILTER (WHERE h.estado_operativo='clausurado temporalmente'),
+           count(*) FILTER (WHERE h.estado_operativo='cerrado permanentemente')
+    INTO v_disponibles,v_en_restauracion,v_clausurados,v_cerrados
+    FROM hito h JOIN competencia t USING(nombre_estado,nombre_municipio)
+    WHERE t.rif_institucional=v_ente AND (p_estado IS NULL OR t.nombre_estado=p_estado)
+        AND (p_municipio IS NULL OR t.nombre_municipio=p_municipio);
+    -- Incidencias que afectan el territorio, con su estado vigente.
+    SELECT count(*) FILTER (WHERE fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion)='activa'),
+           count(*) FILTER (WHERE fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion)='activa'
+                            AND i.nivel_severidad='crítico'),
+           avg(i.fecha_cierre-i.fecha_hora_deteccion::date)
+               FILTER (WHERE fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion)='resuelta')
+    INTO v_activas,v_criticas,v_dias
+    FROM incidencia i
+    WHERE EXISTS (SELECT 1 FROM fn_territorio_incidencia(i.numero_reporte) a
+                  JOIN competencia t USING(nombre_estado,nombre_municipio)
+                  WHERE t.rif_institucional=v_ente AND (p_estado IS NULL OR t.nombre_estado=p_estado)
+                      AND (p_municipio IS NULL OR t.nombre_municipio=p_municipio));
+    RETURN jsonb_build_object(
+        'disponibles',v_disponibles,
+        'en_restauracion',v_en_restauracion,
+        'clausurados_temporalmente',v_clausurados,
+        'cerrados_permanentemente',v_cerrados,
+        'incidencias_activas',v_activas,
+        'incidencias_criticas',v_criticas,
+        'dias_promedio_resolucion',v_dias);
 END;
 $$;
 
@@ -56,12 +74,14 @@ $$;
  */
 CREATE FUNCTION fn_consultar_territorio_conservacion() RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
-DECLARE v_ente VARCHAR := fn_ente_actual();
+DECLARE
+    v_ente VARCHAR := fn_ente_actual();
+    v_territorio JSONB;
 BEGIN
-    RETURN (
-        SELECT coalesce(jsonb_agg(jsonb_build_object('nombre_estado',c.nombre_estado,'nombre_municipio',c.nombre_municipio)
-            ORDER BY c.nombre_estado,c.nombre_municipio),'[]'::jsonb)
-        FROM competencia c WHERE c.rif_institucional=v_ente
-    );
+    SELECT coalesce(jsonb_agg(jsonb_build_object('nombre_estado',c.nombre_estado,'nombre_municipio',c.nombre_municipio)
+        ORDER BY c.nombre_estado,c.nombre_municipio),'[]'::jsonb)
+    INTO v_territorio
+    FROM competencia c WHERE c.rif_institucional=v_ente;
+    RETURN v_territorio;
 END;
 $$;

@@ -27,41 +27,49 @@ SET search_path TO rutasvzla, pg_catalog;
  */
 CREATE FUNCTION fn_seguridad_ruta(p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
-DECLARE v_visitante VARCHAR:=fn_visitante_actual();
+DECLARE
+    v_visitante VARCHAR:=fn_visitante_actual();
+    v_promedio NUMERIC;
+    v_cantidad BIGINT;
+    v_activas BIGINT;
+    v_criticas BIGINT;
+    v_detalle JSONB;
 BEGIN
     IF NOT fn_ruta_visible(p_estado,p_municipio,p_ruta,v_visitante) THEN
         RAISE EXCEPTION 'Ruta no disponible' USING ERRCODE='no_data_found';
     END IF;
-    RETURN (WITH hitos AS (
-        SELECT estado_hito,municipio_hito,parroquia_hito,nombre_hito
-        FROM conforma WHERE (estado_ruta,municipio_ruta,nombre_ruta)=(p_estado,p_municipio,p_ruta)
-    ), tramos AS (
-        SELECT s.estado_tramo AS nombre_estado,s.municipio_tramo AS nombre_municipio,s.nombre_via,s.numero_tramo
-        FROM se_ubica_en s JOIN hitos h USING(estado_hito,municipio_hito,parroquia_hito,nombre_hito)
-        UNION
-        SELECT e.nombre_estado,e.nombre_municipio,e.nombre_via,e.numero_tramo
-        FROM usa u JOIN esta_en e USING(codigo_terminal)
-        WHERE (u.nombre_estado,u.nombre_municipio,u.nombre_ruta)=(p_estado,p_municipio,p_ruta)
-    ), activas AS (
-        SELECT i.numero_reporte,i.nivel_severidad,i.narrativa_evento,i.fecha_hora_deteccion
-        FROM incidencia i
-        WHERE fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion)='activa'
-        AND (EXISTS (SELECT 1 FROM afecta_hito a JOIN hitos h
-            ON (a.nombre_estado,a.nombre_municipio,a.nombre_parroquia,a.nombre_hito)=(h.estado_hito,h.municipio_hito,h.parroquia_hito,h.nombre_hito)
-            WHERE a.numero_reporte=i.numero_reporte)
-          OR EXISTS (SELECT 1 FROM afecta_tramo a JOIN tramos t USING(nombre_estado,nombre_municipio,nombre_via,numero_tramo)
-            WHERE a.numero_reporte=i.numero_reporte))
-    ), valoraciones AS (
-        SELECT avg(e.indice_seguridad) AS promedio,count(*) AS cantidad
-        FROM evaluacion_experiencia e JOIN evalua_ruta r USING(codigo_resena)
-        WHERE (r.nombre_estado,r.nombre_municipio,r.nombre_ruta)=(p_estado,p_municipio,p_ruta)
-    ), resumen AS (
-        SELECT count(*) AS cantidad, count(*) FILTER(WHERE nivel_severidad='crítico') AS criticas,
-            coalesce(jsonb_agg(to_jsonb(a) ORDER BY numero_reporte),'[]'::jsonb) AS detalle FROM activas a
-    )
-    SELECT jsonb_build_object('nivel',CASE WHEN v.promedio<3 OR a.criticas>0 THEN 'rojo'
-        WHEN (v.promedio>=4 OR v.cantidad=0) AND a.cantidad=0 THEN 'verde' ELSE 'amarillo' END,
-        'promedio_seguridad',v.promedio,'cantidad_valoraciones',v.cantidad,'sin_valoraciones',v.cantidad=0,
-        'incidencias_activas',a.detalle) FROM valoraciones v CROSS JOIN resumen a);
+    -- Por pasos, sin subconsultas en el SELECT ni WITH.
+    -- Valoraciones de la ruta: promedio del índice de seguridad y cantidad.
+    SELECT avg(e.indice_seguridad),count(*) INTO v_promedio,v_cantidad
+    FROM evaluacion_experiencia e JOIN evalua_ruta r USING(codigo_resena)
+    WHERE (r.nombre_estado,r.nombre_municipio,r.nombre_ruta)=(p_estado,p_municipio,p_ruta);
+    -- Incidencias vigentes activas que afectan un hito de la ruta, el tramo de uno de
+    -- sus hitos (se_ubica_en) o el tramo de una de sus paradas (esta_en).
+    SELECT count(*),count(*) FILTER(WHERE i.nivel_severidad='crítico'),
+        coalesce(jsonb_agg(jsonb_build_object('numero_reporte',i.numero_reporte,'nivel_severidad',i.nivel_severidad,
+            'narrativa_evento',i.narrativa_evento,'fecha_hora_deteccion',i.fecha_hora_deteccion)
+            ORDER BY i.numero_reporte),'[]'::jsonb)
+    INTO v_activas,v_criticas,v_detalle
+    FROM incidencia i
+    WHERE fn_estado_incidencia_vigente(i.numero_reporte,i.estado_operativo,i.fecha_estimada_resolucion)='activa'
+    AND (EXISTS (SELECT 1 FROM afecta_hito a JOIN conforma c
+            ON (a.nombre_estado,a.nombre_municipio,a.nombre_parroquia,a.nombre_hito)=(c.estado_hito,c.municipio_hito,c.parroquia_hito,c.nombre_hito)
+            WHERE a.numero_reporte=i.numero_reporte
+              AND (c.estado_ruta,c.municipio_ruta,c.nombre_ruta)=(p_estado,p_municipio,p_ruta))
+      OR EXISTS (SELECT 1 FROM afecta_tramo a
+            JOIN se_ubica_en s ON (s.estado_tramo,s.municipio_tramo,s.nombre_via,s.numero_tramo)
+                                 =(a.nombre_estado,a.nombre_municipio,a.nombre_via,a.numero_tramo)
+            JOIN conforma c USING(estado_hito,municipio_hito,parroquia_hito,nombre_hito)
+            WHERE a.numero_reporte=i.numero_reporte
+              AND (c.estado_ruta,c.municipio_ruta,c.nombre_ruta)=(p_estado,p_municipio,p_ruta))
+      OR EXISTS (SELECT 1 FROM afecta_tramo a
+            JOIN esta_en e USING(nombre_estado,nombre_municipio,nombre_via,numero_tramo)
+            JOIN usa u USING(codigo_terminal)
+            WHERE a.numero_reporte=i.numero_reporte
+              AND (u.nombre_estado,u.nombre_municipio,u.nombre_ruta)=(p_estado,p_municipio,p_ruta)));
+    RETURN jsonb_build_object('nivel',CASE WHEN v_promedio<3 OR v_criticas>0 THEN 'rojo'
+        WHEN (v_promedio>=4 OR v_cantidad=0) AND v_activas=0 THEN 'verde' ELSE 'amarillo' END,
+        'promedio_seguridad',v_promedio,'cantidad_valoraciones',v_cantidad,'sin_valoraciones',v_cantidad=0,
+        'incidencias_activas',v_detalle);
 END;
 $$;

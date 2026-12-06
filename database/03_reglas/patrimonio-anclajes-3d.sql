@@ -134,11 +134,15 @@ $$;
  */
 CREATE FUNCTION fn_consultar_usos_recurso_3d(p_id INTEGER) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_usos JSONB;
 BEGIN
     -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
-    RETURN (SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito,p.latitud,p.longitud,p.altitud_respecto_suelo),'[]'::jsonb)
-        FROM proyecta p WHERE p.id_recurso=p_id);
+    SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito,p.latitud,p.longitud,p.altitud_respecto_suelo),'[]'::jsonb)
+    INTO v_usos
+    FROM proyecta p WHERE p.id_recurso=p_id;
+    RETURN v_usos;
 END;
 $$;
 
@@ -252,6 +256,16 @@ $$;
 
 -- HU-13.2: parámetros, recurso e hipervínculos.
 -- ------------------------------------------------------------
+-- Los hipervínculos de cada punto geoespacial, para unirlos con LEFT JOIN en vez de una
+-- subconsulta en el SELECT. Sin GRANT: solo la leen las funciones SECURITY DEFINER.
+CREATE VIEW v_punto_hipervinculos AS
+SELECT h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito, h.latitud, h.longitud,
+       h.altitud_respecto_suelo, jsonb_agg(h.hipervinculo ORDER BY h.hipervinculo) AS hipervinculos
+FROM punto_hipervinculo h
+GROUP BY h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito, h.latitud, h.longitud,
+         h.altitud_respecto_suelo;
+
+-- ------------------------------------------------------------
 /**
  * @brief Ejecuta consultar anclajes según el contrato de la capacidad.
  * @param[in] p_estado Valor de estado utilizado en la operación.
@@ -263,17 +277,22 @@ $$;
  */
 CREATE FUNCTION fn_consultar_anclajes(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_anclajes JSONB;
 BEGIN
     -- Comprobar la identidad o competencia del actor.
     PERFORM fn_administrador_actual();
-    RETURN (SELECT coalesce(jsonb_agg(to_jsonb(p) || jsonb_build_object('id_recurso',r.id_recurso,'recurso',to_jsonb(r),
-        'hipervinculos',(SELECT coalesce(jsonb_agg(h.hipervinculo ORDER BY h.hipervinculo),'[]'::jsonb)
-            FROM punto_hipervinculo h WHERE (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito,h.latitud,h.longitud,h.altitud_respecto_suelo)
-                =(p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito,p.latitud,p.longitud,p.altitud_respecto_suelo)))
+    SELECT coalesce(jsonb_agg(to_jsonb(p) || jsonb_build_object('id_recurso',r.id_recurso,'recurso',to_jsonb(r),
+        'hipervinculos',coalesce(hv.hipervinculos,'[]'::jsonb))
         ORDER BY p.latitud,p.longitud,p.altitud_respecto_suelo),'[]'::jsonb)
-        FROM punto_geoespacial p JOIN proyecta a USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo)
-        JOIN recurso_3d r USING (id_recurso)
-        WHERE (p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito));
+    INTO v_anclajes
+    FROM punto_geoespacial p JOIN proyecta a USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud, altitud_respecto_suelo)
+    JOIN recurso_3d r USING (id_recurso)
+    LEFT JOIN v_punto_hipervinculos hv
+           ON (hv.nombre_estado,hv.nombre_municipio,hv.nombre_parroquia,hv.nombre_hito,hv.latitud,hv.longitud,hv.altitud_respecto_suelo)
+            = (p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito,p.latitud,p.longitud,p.altitud_respecto_suelo)
+    WHERE (p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
+    RETURN v_anclajes;
 END;
 $$;
 
@@ -398,6 +417,8 @@ CREATE FUNCTION fn_recursos_3d_cercanos(
     p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC
 ) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    v_cercanos JSONB;
 BEGIN
     -- Verificar la identidad transaccional antes de consultar el catálogo.
     PERFORM fn_visitante_actual();
@@ -412,33 +433,24 @@ BEGIN
 
     -- Calcular la distancia al punto, no a la ubicación del hito.
     -- Evaluar cada radio individual antes de reunir sus recursos e hipervínculos.
-    RETURN (
-        WITH distancias AS (
-            SELECT p.*, fn_distancia_horizontal_m(p_latitud,p_longitud,p.latitud,p.longitud) AS distancia_m
-            FROM punto_geoespacial p
-        ),
-        cercanos AS (
-            SELECT d.* FROM distancias d
-            WHERE d.distancia_m <= d.radio_activacion::double precision
-        )
-        SELECT coalesce(jsonb_agg(
-            to_jsonb(p) || jsonb_build_object(
-                'recurso', to_jsonb(r),
-                'hipervinculos', (
-                    SELECT coalesce(jsonb_agg(h.hipervinculo ORDER BY h.hipervinculo),'[]'::jsonb)
-                    FROM punto_hipervinculo h
-                    WHERE (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito,
-                        h.latitud,h.longitud,h.altitud_respecto_suelo)
-                        = (p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito,
-                        p.latitud,p.longitud,p.altitud_respecto_suelo)
-                )
-            ) ORDER BY p.distancia_m,p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,
-                p.nombre_hito,p.latitud,p.longitud,p.altitud_respecto_suelo
-        ),'[]'::jsonb)
-        FROM cercanos p
-        JOIN proyecta a USING (nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito,
-            latitud,longitud,altitud_respecto_suelo)
-        JOIN recurso_3d r USING (id_recurso)
-    );
+    SELECT coalesce(jsonb_agg(
+        to_jsonb(p) || jsonb_build_object(
+            'distancia_m', fn_distancia_horizontal_m(p_latitud,p_longitud,p.latitud,p.longitud),
+            'recurso', to_jsonb(r),
+            'hipervinculos', coalesce(hv.hipervinculos,'[]'::jsonb)
+        ) ORDER BY fn_distancia_horizontal_m(p_latitud,p_longitud,p.latitud,p.longitud),
+            p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,
+            p.nombre_hito,p.latitud,p.longitud,p.altitud_respecto_suelo
+    ),'[]'::jsonb)
+    INTO v_cercanos
+    FROM punto_geoespacial p
+    JOIN proyecta a USING (nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito,
+        latitud,longitud,altitud_respecto_suelo)
+    JOIN recurso_3d r USING (id_recurso)
+    LEFT JOIN v_punto_hipervinculos hv
+           ON (hv.nombre_estado,hv.nombre_municipio,hv.nombre_parroquia,hv.nombre_hito,hv.latitud,hv.longitud,hv.altitud_respecto_suelo)
+            = (p.nombre_estado,p.nombre_municipio,p.nombre_parroquia,p.nombre_hito,p.latitud,p.longitud,p.altitud_respecto_suelo)
+    WHERE fn_distancia_horizontal_m(p_latitud,p_longitud,p.latitud,p.longitud) <= p.radio_activacion::double precision;
+    RETURN v_cercanos;
 END;
 $$;

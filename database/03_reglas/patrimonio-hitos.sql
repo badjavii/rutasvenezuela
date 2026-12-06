@@ -70,10 +70,10 @@ BEGIN
     END IF;
 
     -- RR-75
-    SELECT EXISTS (SELECT 1 FROM abre
+    PERFORM 1 FROM abre
         WHERE nombre_estado = p_estado AND nombre_municipio = p_municipio
-          AND nombre_parroquia = p_parroquia AND nombre_hito = p_hito)
-        INTO v_tiene_horario;
+          AND nombre_parroquia = p_parroquia AND nombre_hito = p_hito;
+    v_tiene_horario := FOUND;
     IF v_tiene_horario = v_libre THEN
         RAISE EXCEPTION 'RR-75: el hito % debe tener horario si y solo si no es de libre acceso.', p_hito
             USING ERRCODE = 'check_violation';
@@ -430,21 +430,27 @@ CREATE FUNCTION fn_detalle_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroqu
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_ficha JSONB;
+    v_categorias JSONB;
+    v_ubicacion JSONB;
+    v_horarios JSONB;
+    v_tramo JSONB;
 BEGIN
-    SELECT to_jsonb(h) || jsonb_build_object(
-        'categorias', (SELECT coalesce(jsonb_agg(c.denominacion ORDER BY c.denominacion),'[]'::jsonb)
-            FROM clasifica c WHERE (c.nombre_estado,c.nombre_municipio,c.nombre_parroquia,c.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito)),
-        'ubicacion', (SELECT jsonb_build_object('latitud',r.latitud,'longitud',r.longitud,'elevacion',r.elevacion)
-            FROM registra r WHERE (r.nombre_estado,r.nombre_municipio,r.nombre_parroquia,r.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito)),
-        'horarios', (SELECT coalesce(jsonb_agg(jsonb_build_object('dia_semana',a.dia_semana,'hora_apertura',a.hora_apertura,'hora_cierre',a.hora_cierre)
-            ORDER BY a.dia_semana,a.hora_apertura),'[]'::jsonb) FROM abre a
-            WHERE (a.nombre_estado,a.nombre_municipio,a.nombre_parroquia,a.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito)),
-        'tramo', (SELECT jsonb_build_object('estado_tramo',s.estado_tramo,'municipio_tramo',s.municipio_tramo,'nombre_via',s.nombre_via,'numero_tramo',s.numero_tramo)
-            FROM se_ubica_en s WHERE (s.estado_hito,s.municipio_hito,s.parroquia_hito,s.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito))
-    ) INTO v_ficha FROM hito h
+    -- Por pasos: la ficha y cada lista con su SELECT … INTO, sin subconsultas en el SELECT.
+    SELECT to_jsonb(h) INTO v_ficha FROM hito h
     WHERE (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
     IF NOT FOUND THEN RAISE EXCEPTION 'Hito inexistente' USING ERRCODE='no_data_found'; END IF;
-    RETURN v_ficha;
+    SELECT coalesce(jsonb_agg(c.denominacion ORDER BY c.denominacion),'[]'::jsonb) INTO v_categorias
+    FROM clasifica c WHERE (c.nombre_estado,c.nombre_municipio,c.nombre_parroquia,c.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
+    SELECT jsonb_build_object('latitud',r.latitud,'longitud',r.longitud,'elevacion',r.elevacion) INTO v_ubicacion
+    FROM registra r WHERE (r.nombre_estado,r.nombre_municipio,r.nombre_parroquia,r.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
+    SELECT coalesce(jsonb_agg(jsonb_build_object('dia_semana',a.dia_semana,'hora_apertura',a.hora_apertura,'hora_cierre',a.hora_cierre)
+        ORDER BY a.dia_semana,a.hora_apertura),'[]'::jsonb) INTO v_horarios
+    FROM abre a WHERE (a.nombre_estado,a.nombre_municipio,a.nombre_parroquia,a.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
+    SELECT jsonb_build_object('estado_tramo',s.estado_tramo,'municipio_tramo',s.municipio_tramo,'nombre_via',s.nombre_via,'numero_tramo',s.numero_tramo)
+    INTO v_tramo
+    FROM se_ubica_en s WHERE (s.estado_hito,s.municipio_hito,s.parroquia_hito,s.nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
+    RETURN v_ficha || jsonb_build_object('categorias',v_categorias,'ubicacion',v_ubicacion,
+                                         'horarios',v_horarios,'tramo',v_tramo);
 END;
 $$;
 
@@ -558,11 +564,13 @@ $$;
  * @return Resultado de tipo BOOLEAN.
  */
 CREATE FUNCTION fn_ruta_visible(p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR,p_visitante VARCHAR)
-RETURNS BOOLEAN LANGUAGE sql STABLE SET search_path = rutasvzla, pg_temp AS $$
-    SELECT EXISTS (SELECT 1 FROM ruta_fija f WHERE (f.nombre_estado,f.nombre_municipio,f.nombre_ruta)=(p_estado,p_municipio,p_ruta))
+RETURNS BOOLEAN LANGUAGE plpgsql STABLE SET search_path = rutasvzla, pg_temp AS $$
+BEGIN
+    RETURN EXISTS (SELECT 1 FROM ruta_fija f WHERE (f.nombre_estado,f.nombre_municipio,f.nombre_ruta)=(p_estado,p_municipio,p_ruta))
        OR EXISTS (SELECT 1 FROM ruta_dinamica d LEFT JOIN crea c USING(nombre_estado,nombre_municipio,nombre_ruta)
         WHERE (d.nombre_estado,d.nombre_municipio,d.nombre_ruta)=(p_estado,p_municipio,p_ruta)
           AND (d.visibilidad='pública' OR c.cedula_pasaporte=p_visitante));
+END;
 $$;
 
 -- ------------------------------------------------------------
@@ -580,14 +588,16 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
     v_visitante VARCHAR:=fn_visitante_actual();
     v_ficha JSONB;
+    v_eventos JSONB;
+    v_rutas JSONB;
 BEGIN
     v_ficha:=fn_detalle_hito(p_estado,p_municipio,p_parroquia,p_hito);
-    RETURN v_ficha || jsonb_build_object(
-        'eventos',(SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.fecha_inicio,e.nombre_evento),'[]'::jsonb)
-            FROM evento e WHERE (e.nombre_estado,e.nombre_municipio,e.nombre_parroquia,e.nombre_hito)=(p_estado,p_municipio,p_parroquia,p_hito)),
-        'rutas',(SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.nombre_estado,r.nombre_municipio,r.nombre_ruta),'[]'::jsonb)
-            FROM conforma c JOIN ruta_turistica r ON (r.nombre_estado,r.nombre_municipio,r.nombre_ruta)=(c.estado_ruta,c.municipio_ruta,c.nombre_ruta)
-            WHERE (c.estado_hito,c.municipio_hito,c.parroquia_hito,c.nombre_hito)=(p_estado,p_municipio,p_parroquia,p_hito)
-            AND fn_ruta_visible(r.nombre_estado,r.nombre_municipio,r.nombre_ruta,v_visitante)));
+    SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.fecha_inicio,e.nombre_evento),'[]'::jsonb) INTO v_eventos
+    FROM evento e WHERE (e.nombre_estado,e.nombre_municipio,e.nombre_parroquia,e.nombre_hito)=(p_estado,p_municipio,p_parroquia,p_hito);
+    SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.nombre_estado,r.nombre_municipio,r.nombre_ruta),'[]'::jsonb) INTO v_rutas
+    FROM conforma c JOIN ruta_turistica r ON (r.nombre_estado,r.nombre_municipio,r.nombre_ruta)=(c.estado_ruta,c.municipio_ruta,c.nombre_ruta)
+    WHERE (c.estado_hito,c.municipio_hito,c.parroquia_hito,c.nombre_hito)=(p_estado,p_municipio,p_parroquia,p_hito)
+    AND fn_ruta_visible(r.nombre_estado,r.nombre_municipio,r.nombre_ruta,v_visitante);
+    RETURN v_ficha || jsonb_build_object('eventos',v_eventos,'rutas',v_rutas);
 END;
 $$;
