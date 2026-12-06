@@ -1,7 +1,26 @@
--- ==========================================
+-- ============================================================
+/**
+ * @file database/05_datos/movilidad-paradas.sql
+ * @author Sebastián Armas
+ * @brief Carga paradas ficticias y sus catálogos compartidos.
+ * @spec SDD-MR-02
+ * @dataset Modalidades, estados, equipamientos, horarios y una parada asociada a una vía que
+ * se cierra después de registrarse.
+ * @dependencies movilidad-vias-y-tramos, patrimonio-hitos.
+ * @tables parada_transporte, equipamiento_urbano, ubicacion_geografica, se_localiza,
+ * esta_en, horario_parada_demo, horario, funciona, cercana
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ */
+-- ============================================================
+
 -- 05_datos/movilidad-paradas.sql
 -- Responsable: Sebastián Armas
--- ==========================================
+
 -- Paradas de transporte FICTICIAS para la demostración (HU-16, HU-04 y HU-05).
 -- Coordenadas aproximadas, tarifas y horarios simulados. Usan las vías y tramos de
 -- movilidad-vias-y-tramos.sql y los hitos de patrimonio-hitos.sql (Javier).

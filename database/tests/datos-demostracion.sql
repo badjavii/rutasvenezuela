@@ -1,3 +1,20 @@
+-- ============================================================
+/**
+ * @file database/tests/datos-demostracion.sql
+ * @brief Disponibilidad de los datos persistentes de demostración.
+ * @spec SDD-TP-06, SDD-TP-07
+ * @test Disponibilidad de los datos persistentes de demostración.
+ * @scenario Inspecciona los registros existentes después de cargar el conjunto de
+ * demostración.
+ * @expected El catálogo y los registros requeridos por la defensa existen según las
+ * comprobaciones.
+ * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
+ * @note 0 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
+ * también forman parte de los casos.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+-- ============================================================
+
 -- Contrato de carga del catálogo territorial y patrimonio (modo demostración).
 BEGIN;
 SET LOCAL ROLE rv_owner;

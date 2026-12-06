@@ -1,8 +1,13 @@
 -- ============================================================
 /**
  * @file database/tests/fixtures/hitos-prueba.sql
- * @brief Prepara los hitos ficticios compartidos por las pruebas.
- * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @brief Prepara objetos auxiliares para crear hitos de prueba.
+ * @spec SDD-TP-06
+ * @fixture Prepara objetos auxiliares para crear hitos de prueba.
+ * @scenario Preparación compartida por los scripts que incluyen este archivo.
+ * @expected El script consumidor puede construir los hitos y sus relaciones.
+ * @restriction RR-13, RR-75
+ * @pre Ejecutar en el contexto del script consumidor, respetando su rol y transacción.
  */
 -- ============================================================
 

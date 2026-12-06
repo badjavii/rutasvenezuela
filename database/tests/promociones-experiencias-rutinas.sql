@@ -1,3 +1,15 @@
+/**
+ * @file database/tests/promociones-experiencias-rutinas.sql
+ * @brief Operaciones y consultas de promociones y experiencias.
+ * @spec SDD-AC-04
+ * @test Operaciones y consultas de promociones y experiencias.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Los casos de gestión cumplen los resultados y errores esperados.
+ * @fixture fixtures/experiencias-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- HU-18 y HU-32: escenario completo dentro de una transacción desechable.
 BEGIN;
 SET LOCAL TIME ZONE 'America/Caracas';

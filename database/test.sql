@@ -17,7 +17,7 @@
 -- ============================================================
 
 -- Corre todas las pruebas SQL. Se ejecuta después de build.sql:
---   psql "$DATABASE_URL" -f database/test.sql
+--   psql "$ADMIN_DATABASE_URL" -f database/test.sql
 -- Se detiene en la primera prueba que falla.
 
 -- Los scripts están en UTF-8. Sin esta línea, psql en Windows puede leerlos con la

@@ -2,8 +2,16 @@
 /**
  * @file database/tests/inicio-sesion.sql
  * @author Sebastián Armas
- * @brief Pruebas de HU-08 (iniciar sesión) y de las sesiones revocables por dispositivo.
- * @note Se ejecutan como app_rv_auth con SET LOCAL ROLE rol_autenticacion, como la aplicación.
+ * @brief Autenticación y ciclo de vida de sesiones.
+ * @spec SDD-AC-01, SDD-SEG
+ * @test Autenticación y ciclo de vida de sesiones.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected Las sesiones válidas, rechazos, vencimientos y revocaciones cumplen las
+ * aserciones.
+ * @restriction RR-61
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

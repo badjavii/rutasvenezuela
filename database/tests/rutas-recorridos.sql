@@ -1,8 +1,16 @@
 -- ============================================================
 /**
  * @file database/tests/rutas-recorridos.sql
- * @brief Verifica el contrato de recorridos y pasos.
- * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ * @brief Integridad relacional y temporal de recorridos.
+ * @spec SDD-MR-05
+ * @test Integridad relacional y temporal de recorridos.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Los casos de participación, pasos, estados y permisos satisfacen las
+ * comprobaciones.
+ * @fixture fixtures/visitantes-prueba.sql, fixtures/hitos-prueba.sql
+ * @restriction RR-113, RR-27, RR-28, RR-44, RR-45, RR-112, RR-115, RR-114
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

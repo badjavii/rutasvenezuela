@@ -1,8 +1,15 @@
 -- ============================================================
 /**
  * @file database/tests/renombrar-municipio.sql
- * @brief Verifica la propagación de claves al renombrar un municipio.
- * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ * @brief Regresión de la propagación de cambios de nombre municipal.
+ * @spec SDD-TP-07, SDD-MR-04
+ * @test Regresión de la propagación de cambios de nombre municipal.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las referencias y las relaciones dependientes conservan su coherencia tras la
+ * actualización.
+ * @restriction RR-111, RR-117
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

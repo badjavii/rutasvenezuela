@@ -1,3 +1,13 @@
+/**
+ * @file database/tests/fixtures/valoraciones-ruta-prueba.sql
+ * @brief Prepara valoraciones de ruta para escenarios de consulta.
+ * @spec SDD-TP-01, SDD-AC-05
+ * @fixture Prepara valoraciones de ruta para escenarios de consulta.
+ * @scenario Preparación compartida por los scripts que incluyen este archivo.
+ * @expected Las reseñas de prueba quedan disponibles para las aserciones del consumidor.
+ * @pre Ejecutar en el contexto del script consumidor, respetando su rol y transacción.
+ */
+
 -- Dos recorridos de V-1 por Ruta (rutas-valoraciones-base.sql), cada uno con su reseña.
 DO $$ DECLARE viaje integer; inicio date; n integer;
 BEGIN

@@ -1,7 +1,25 @@
--- ==========================================
+-- ============================================================
+/**
+ * @file database/05_datos/rutas-gestion.sql
+ * @author Sebastián Armas
+ * @brief Carga rutas fijas y dinámicas ficticias con sus secuencias.
+ * @spec SDD-MR-04
+ * @dataset Rutas de distintos niveles de dificultad y secuencias de hitos y paradas; incluye
+ * rutas dinámicas y sus creadores.
+ * @dependencies patrimonio-hitos, movilidad-paradas, demo-dependencias-sebastian.
+ * @tables ruta_turistica, ruta_fija, conforma, usa, ruta_dinamica, crea
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ */
+-- ============================================================
+
 -- 05_datos/rutas-gestion.sql
 -- Responsable: Sebastián Armas
--- ==========================================
+
 -- Rutas fijas FICTICIAS para la demostración (HU-17 y HU-03). Usan los hitos de
 -- patrimonio-hitos.sql (Javier) y las paradas de movilidad-paradas.sql.
 -- RR-34, RR-35 y RR-108 a RR-111 se verifican al COMMIT; RR-107, al escribir.

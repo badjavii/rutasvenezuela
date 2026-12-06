@@ -1,3 +1,15 @@
+/**
+ * @file database/tests/evaluaciones-consulta.sql
+ * @brief Consulta de valoraciones de rutas.
+ * @spec SDD-AC-05
+ * @test Consulta de valoraciones de rutas.
+ * @scenario Ejecuta los casos y comprobaciones descritos en los comentarios del script.
+ * @expected Los resultados y las restricciones de visibilidad satisfacen las aserciones.
+ * @dependencies fixtures/rutas-valoraciones-base.sql, fixtures/valoraciones-ruta-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- HU-06 C1–C4. Los datos se validan con las restricciones reales antes de la consulta.
 BEGIN;
 SET LOCAL ROLE rv_owner;

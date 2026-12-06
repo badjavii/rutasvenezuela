@@ -1,8 +1,13 @@
 -- ============================================================
 /**
  * @file database/tests/fixtures/visitantes-prueba.sql
- * @brief Prepara los visitantes ficticios para los casos de prueba.
- * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
+ * @brief Prepara visitantes ficticios para pruebas de identidad y operaciones.
+ * @spec SDD-AC-01
+ * @fixture Prepara visitantes ficticios para pruebas de identidad y operaciones.
+ * @scenario Preparación compartida por los scripts que incluyen este archivo.
+ * @expected Los visitantes y las asociaciones creadas quedan disponibles en la transacción.
+ * @restriction RR-61, RR-62
+ * @pre Ejecutar en el contexto del script consumidor, respetando su rol y transacción.
  */
 -- ============================================================
 

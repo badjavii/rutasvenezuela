@@ -1,3 +1,16 @@
+/**
+ * @file database/tests/rutas-tiempos-y-desvios-rutinas.sql
+ * @author Sebastián Armas
+ * @brief Consultas de tiempos reales y desvíos.
+ * @spec SDD-MR-08
+ * @test Consultas de tiempos reales y desvíos.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Los resultados de tiempos, pasos e incidencias satisfacen las aserciones.
+ * @fixture fixtures/cuentas-rutinas.sql, fixtures/hitos-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- ==========================================
 -- tests/rutas-tiempos-y-desvios-rutinas.sql
 -- Responsable: Sebastián Armas

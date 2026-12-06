@@ -1,3 +1,20 @@
+-- ============================================================
+/**
+ * @file database/tests/comercios-administracion.sql
+ * @brief Operaciones de administración de comercios.
+ * @spec SDD-AC-02
+ * @test Operaciones de administración de comercios.
+ * @scenario Ejecuta los casos y las comprobaciones definidos en el script.
+ * @expected Las operaciones autorizadas conservan las relaciones requeridas y las aserciones
+ * detectan resultados inválidos.
+ * @fixture fixtures/experiencias-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
+ * @note 10 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
+ * también forman parte de los casos.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+-- ============================================================
+
 -- HU-30. Las operaciones se ejecutan con la misma cuenta técnica que usa la aplicación.
 BEGIN;
 SET LOCAL ROLE rv_owner;

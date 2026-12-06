@@ -2,8 +2,16 @@
 /**
  * @file database/tests/movilidad-paradas-rutinas.sql
  * @author Sebastián Armas
- * @brief Comprueba los contratos de las rutinas de paradas y permisos.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Rutinas de gestión de paradas, horarios y relaciones de movilidad.
+ * @spec SDD-MR-02
+ * @test Rutinas de gestión de paradas, horarios y relaciones de movilidad.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected Las operaciones y consultas producen los resultados comprobados.
+ * @fixture fixtures/cuentas-rutinas.sql, fixtures/hitos-prueba.sql
+ * @restriction RR-31, RR-33, RR-101, RR-104, RR-105
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

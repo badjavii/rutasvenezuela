@@ -2,11 +2,22 @@
 /**
  * @file database/05_datos/evaluaciones-publicacion.sql
  * @author Javier Otero
- * @brief Cinco evaluaciones de demostración respaldadas por tres recorridos.
+ * @brief Carga evaluaciones respaldadas por recorridos de demostración.
+ * @spec SDD-TP-01
+ * @dataset Cinco reseñas: tres de hito y dos de ruta; los viajes abandonados no respaldan
+ * reseñas de ruta.
+ * @dependencies demo-dependencias-javier, rutas-gestion, patrimonio-hitos.
+ * @tables evaluacion_experiencia, respaldada_por, evalua_hito, evalua_ruta
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
  * @note Cada viaje completo respalda ruta e hito; el abandonado solo hito.
- * RR-94 a RR-100: conservar historial, fecha y verificación coherentes.
  */
 -- ============================================================
+
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
 DECLARE

@@ -2,10 +2,21 @@
 /**
  * @file database/05_datos/incidencias-gestion.sql
  * @author Javier Otero
- * @brief Cinco incidencias ficticias: preliminar, activa, descartada, vencida y resuelta.
+ * @brief Carga cinco incidencias ficticias con estados distintos.
+ * @spec SDD-TP-02
+ * @dataset Preliminar, activa, descartada, vencida y resuelta; fechas relativas a Caracas.
+ * @dependencies demo-dependencias-javier, patrimonio-hitos, instituciones-entes.
+ * @tables incidencia, genera, afecta_hito, verifica, cierra, prorroga
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
  * @note Fechas relativas a Caracas; se conservan todas las restricciones.
  */
 -- ============================================================
+
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
 DECLARE

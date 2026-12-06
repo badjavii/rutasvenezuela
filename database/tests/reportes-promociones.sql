@@ -1,3 +1,15 @@
+/**
+ * @file database/tests/reportes-promociones.sql
+ * @brief Indicadores de desempeño de experiencias.
+ * @spec SDD-AC-06
+ * @test Indicadores de desempeño de experiencias.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Los agregados por edición y actor cumplen las comprobaciones.
+ * @fixture fixtures/experiencias-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- RP-2 no añade RR. Verifica los tres criterios con los roles de la aplicación.
 BEGIN;
 SET LOCAL TIME ZONE 'America/Caracas';

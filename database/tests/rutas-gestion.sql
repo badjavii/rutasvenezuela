@@ -1,8 +1,15 @@
 -- ============================================================
 /**
  * @file database/tests/rutas-gestion.sql
- * @brief Comprueba la integridad de las rutas y sus asociaciones.
- * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ * @brief Integridad de especializaciones y secuencias de rutas.
+ * @spec SDD-MR-04
+ * @test Integridad de especializaciones y secuencias de rutas.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las rutas válidas se aceptan y los casos incompatibles se rechazan.
+ * @fixture fixtures/visitantes-prueba.sql, fixtures/hitos-prueba.sql
+ * @restriction RR-106, RR-108, RR-22, RR-34, RR-35, RR-36, RR-109, RR-110, RR-111, RR-107
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

@@ -1,3 +1,17 @@
+/**
+ * @file database/tests/movilidad-servicios-y-transbordos-rutinas.sql
+ * @author Sebastián Armas
+ * @brief Consultas de servicios cercanos y transbordos.
+ * @spec SDD-MR-06
+ * @test Consultas de servicios cercanos y transbordos.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected Los resultados de proximidad, horarios y disponibilidad cumplen las aserciones.
+ * @fixture fixtures/cuentas-rutinas.sql, fixtures/hitos-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- ==========================================
 -- tests/movilidad-servicios-y-transbordos-rutinas.sql
 -- Responsable: Sebastián Armas

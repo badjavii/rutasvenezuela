@@ -2,8 +2,16 @@
 /**
  * @file database/tests/instituciones-rutinas.sql
  * @author Javier Otero
- * @brief Comprueba las operaciones administrativas de instituciones y su autorización.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Rutinas de gestión de entes públicos y competencia.
+ * @spec SDD-TP-03
+ * @test Rutinas de gestión de entes públicos y competencia.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected Las operaciones válidas y los rechazos esperados respetan las reglas
+ * institucionales.
+ * @restriction RR-4, RR-12, RR-82, RR-16
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

@@ -1,3 +1,17 @@
+/**
+ * @file database/tests/rutas-recorridos-rutinas.sql
+ * @author Sebastián Armas
+ * @brief Inicio, pasos, terminación y consulta de recorridos.
+ * @spec SDD-MR-05
+ * @test Inicio, pasos, terminación y consulta de recorridos.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Los estados y las operaciones de recorrido cumplen los resultados esperados.
+ * @fixture fixtures/cuentas-rutinas.sql, fixtures/hitos-prueba.sql
+ * @restriction RR-113, RR-115, RR-114, RR-112
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- ==========================================
 -- tests/rutas-recorridos-rutinas.sql
 -- Responsable: Sebastián Armas

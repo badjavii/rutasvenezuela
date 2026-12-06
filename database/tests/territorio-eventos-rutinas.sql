@@ -1,8 +1,14 @@
 -- ============================================================
 /**
  * @file database/tests/territorio-eventos-rutinas.sql
- * @brief Comprueba las rutinas administrativas de territorio y eventos.
- * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ * @brief Rutinas de gestión territorial y eventos.
+ * @spec SDD-TP-07, SDD-TP-05
+ * @test Rutinas de gestión territorial y eventos.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las operaciones y excepciones cumplen los contratos comprobados.
+ * @fixture fixtures/hitos-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

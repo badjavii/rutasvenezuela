@@ -19,7 +19,7 @@
 
 -- build.sql
 -- Construye la base de RutasVenezuela desde cero:
---   psql "$DATABASE_URL" -f database/build.sql
+--   psql "$ADMIN_DATABASE_URL" -f database/build.sql
 -- Todo corre en una sola transacción: si algo falla, la base queda como estaba.
 
 -- Los scripts están en UTF-8. Sin esta línea, psql en Windows puede leerlos con la

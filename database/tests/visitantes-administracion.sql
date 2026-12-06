@@ -1,8 +1,14 @@
 /**
- * @file visitantes-administracion.sql
+ * @file database/tests/visitantes-administracion.sql
  * @author Valeria Loreto
- * @brief Ejercicio transaccional del CRUD, el acceso por V01 y la protección de visitantes con actividad.
- * @see specs/actors-commerce/actores-identidades/spec.md
+ * @brief Operaciones administrativas de visitantes.
+ * @spec SDD-AC-01
+ * @test Operaciones administrativas de visitantes.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las consultas, registro, modificación y eliminación satisfacen las aserciones.
+ * @fixture fixtures/experiencias-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- HU-09.1 a HU-09.4. Los documentos y las cuentas de ensayo se revierten.
 BEGIN;

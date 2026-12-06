@@ -2,12 +2,24 @@
 /**
  * @file database/05_datos/demo-dependencias-javier.sql
  * @author Javier Otero
- * @brief Fixtures mínimos de apoyo a incidencias y evaluaciones propias.
- * @note NO son la entrega de identidad ni de movilidad de los compañeros.
- * No se modifican sus tablas, funciones ni privilegios. Claves DEMO-J reservadas.
- * @security Contraseñas aleatorias desconocidas; sin credenciales de acceso compartidas.
+ * @brief Carga actores y recorridos auxiliares para evaluaciones e incidencias.
+ * @spec SDD-TP-01, SDD-TP-02
+ * @dataset Visitante y funcionario ficticios, dos viajes completos y uno abandonado.
+ * @dependencies instituciones-entes, rutas-gestion, patrimonio-hitos.
+ * @tables cuenta, visitante, cuenta_visitante, funcionario, cuenta_funcionario, pertenece_a,
+ * recorrido, realiza, sobre, transita
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ * @security Contraseñas aleatorias desconocidas; claves DEMO-J reservadas.
+ * @note NO son la entrega de identidad ni de movilidad de los compañeros. Contraseñas
+ * aleatorias desconocidas; sin credenciales de acceso compartidas.
  */
 -- ============================================================
+
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
 -- Preparar visitante y funcionario ficticios, usando el modelo ya integrado.

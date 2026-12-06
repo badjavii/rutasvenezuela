@@ -2,11 +2,22 @@
 /**
  * @file database/05_datos/demo-dependencias-sebastian.sql
  * @author Sebastián Armas
- * @brief Visitantes, comercios y un administrador mínimos de apoyo para la demostración.
+ * @brief Carga actores auxiliares para los escenarios de movilidad.
+ * @spec SDD-AC-01, SDD-AC-02, SDD-MR-04, SDD-MR-05
+ * @dataset Tres visitantes, comercios de demostración y un administrador; no sustituye las
+ * implementaciones de identidad.
+ * @dependencies catálogos geográficos y horarios; consumido por rutas, guías y recorridos.
+ * @tables cuenta, visitante, cuenta_visitante, horario, comercio, cuenta_comercio,
+ * ubicacion_geografica, ubicado, disponible, administrador, cuenta_administrador
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ * @security No publica contraseñas; demo-acceso.sql habilita las cuentas seleccionadas.
  * @note NO son la entrega de actores-identidades ni de actores-comercios (Valeria): no
- *       se modifican sus tablas, funciones ni privilegios. Claves DEMO-S reservadas,
- *       como DEMO-J en demo-dependencias-javier.sql.
- * @security Contraseñas aleatorias que nadie conoce; no publica credenciales.
+ * Contraseñas aleatorias que nadie conoce; no publica credenciales.
  */
 -- ============================================================
 

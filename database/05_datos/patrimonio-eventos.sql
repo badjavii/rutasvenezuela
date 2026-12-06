@@ -1,7 +1,24 @@
--- ==========================================
+-- ============================================================
+/**
+ * @file database/05_datos/patrimonio-eventos.sql
+ * @author Javier Otero
+ * @brief Carga eventos ficticios asociados a hitos.
+ * @spec SDD-TP-05
+ * @dataset Seis eventos entre el 8 y el 13 de diciembre de 2026; no son actividades reales.
+ * @dependencies patrimonio-hitos.
+ * @tables evento
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ */
+-- ============================================================
+
 -- 05_datos/patrimonio-eventos.sql
 -- Responsable: Javier Otero
--- ==========================================
+
 -- Eventos ficticios para la demostración; no son actividades reales.
 SET search_path TO rutasvzla, public, extensions;
 

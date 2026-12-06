@@ -1,3 +1,16 @@
+/**
+ * @file database/tests/funcionarios-administracion.sql
+ * @brief Comprueba operaciones administrativas de funcionarios.
+ * @spec SDD-AC-01, SDD-TP-03
+ * @test Comprueba operaciones administrativas de funcionarios.
+ * @scenario Ejecuta los casos y comprobaciones descritos en los comentarios del script.
+ * @expected Los casos de gestión y adscripción cumplen las aserciones y errores esperados.
+ * @dependencies fixtures/visitantes-prueba.sql, fixtures/hitos-prueba.sql,
+ * fixtures/funcionarios-incidencias-prueba.sql
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- HU-26.1 a HU-26.4. El administrador trabaja con la identidad real de su sesión.
 BEGIN;
 SET LOCAL ROLE rv_owner;

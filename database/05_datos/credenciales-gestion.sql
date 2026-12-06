@@ -1,3 +1,23 @@
+-- ============================================================
+/**
+ * @file database/05_datos/credenciales-gestion.sql
+ * @brief Reserva de demostración para V08 y V10.
+ * @spec SDD-AC-03
+ * @dataset Una credencial emitida para el día posterior a la carga a las 10:00 de Caracas,
+ * con dos beneficiarios y un guía validador.
+ * @dependencies demo-dependencias-sebastian, guias-contrataciones, patrimonio-hitos.
+ * @tables credencial_digital, adquiere, reserva_hito, valida
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ * @security No contiene contraseñas; depende de las cuentas y destinos de demostración
+ * existentes.
+ */
+-- ============================================================
+
 -- V08/V10. Reserva ficticia de un hito de libre acceso para el día posterior
 -- a la carga, a las diez de la mañana en Venezuela. El guía usa su cuenta DEMO.
 SET search_path TO rutasvzla, pg_temp;
