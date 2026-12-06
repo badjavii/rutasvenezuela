@@ -68,6 +68,21 @@ function acceptsRemotePooler():void {
   expect(getPool("rol_administrador")).not.toBe(getAuthenticationPool());
 }
 
+function acceptsDirectRemote():void {
+  configureRemote();
+  const host="db.abcdefghijklmnopqrst.supabase.co:5432/postgres";
+  vi.stubEnv("DATABASE_URL","postgresql://app_rv:fixture@"+host);
+  vi.stubEnv("RV_ADMIN_DATABASE_URL","postgresql://app_rv_admin:fixture@"+host);
+  vi.stubEnv("RV_AUTH_DATABASE_URL","postgresql://app_rv_auth:fixture@"+host);
+  expect(getAuthenticationPool()).not.toBe(getPool("rol_administrador"));
+}
+
+function requiresCertificate():void {
+  configureRemote();
+  vi.stubEnv("RV_DB_CA_PEM","");
+  expect(getAuthenticationPool).toThrow("RV_DB_CA_PEM");
+}
+
 function rejectsMixedRemote():void {
   configureRemote();
   vi.stubEnv("RV_AUTH_DATABASE_URL",urls.RV_AUTH_DATABASE_URL);
@@ -89,6 +104,8 @@ function rejectsUnsafeRemote():void {
 function suite():void {
   afterEach(reset);
   it("acepta las tres cuentas del session pooler remoto",acceptsRemotePooler);
+  it("acepta conexión directa con cuentas técnicas sin sufijo",acceptsDirectRemote);
+  it("exige el certificado CA remoto",requiresCertificate);
   it("rechaza mezclar bases local y remota",rejectsMixedRemote);
   it("rechaza puerto transaccional, TLS desactivado y proyecto incorrecto",rejectsUnsafeRemote);
   it("mantiene tres pools separados y reutiliza el funcional", separatesPools);

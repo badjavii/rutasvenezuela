@@ -72,3 +72,10 @@ Usar DBeaver Community como cliente visual (PostgreSQL, editor SQL, objetos, ERD
 Conexión local: localhost, 55432, rutasvenezuela, postgres solo para administración; contraseña RV_DB_PASSWORD en .env.defense. Crear conexiones de prueba separadas para cada login técnico. Conexión remota: host de Session pooler, 5432, postgres, usuario técnico.PROJECT_REF, SSL verify-full con CA; el administrador remoto se usa solo para instalación y diagnóstico. Nunca guardar contraseñas en archivos versionados.
 
 Referencias: [Next.js standalone](https://nextjs.org/docs/app/api-reference/config/next-config-js/output), [conexiones Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres), [DBeaver](https://dbeaver.io/download/).
+
+## Comprobaciones previas al ensayo
+
+- Desde cada conexión técnica remota, consultar `SELECT session_user, current_user, current_database();` y verificar el rol correcto; repetir con el rol efectivo dentro de una transacción. Comprobar TLS en cliente con verify-full y el tramo del pooler al gestor con SSL Enforcement y `pg_stat_ssl`.
+- Confirmar que la cuenta funcional no puede asumir rol_administrador, y que la cuenta de autenticación no puede leer tablas.
+- Probar login y cierre por dispositivo, las seis identidades, RLS y el flujo reserva/canje/RP-2. Una respuesta HTTP 200 solo acredita disponibilidad de Next.js.
+- Verificar que las conexiones de la aplicación no se han aprovisionado con postgres. Para respaldo y restauración utilizar una base independiente, no sobrescribir la base de defensa.
