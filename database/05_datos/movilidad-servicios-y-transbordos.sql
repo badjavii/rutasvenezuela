@@ -2,10 +2,21 @@
 /**
  * @file database/05_datos/movilidad-servicios-y-transbordos.sql
  * @author Sebastián Armas
- * @brief Incidencias ficticias en tramos de paradas de ruta, para demostrar HU-05 y VA-2.
+ * @brief Carga incidencias ficticias para transbordos y desvíos.
+ * @spec SDD-MR-06
+ * @dataset Incidencias activa y preliminar sobre tramos de paradas; fechas relativas a la
+ * carga.
+ * @dependencies movilidad-paradas, movilidad-vias-y-tramos, demo-dependencias-javier.
+ * @tables incidencia, genera, afecta_tramo
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
  * @note La capacidad no tiene tablas: inserta en incidencias-gestion (Javier) con las
- *       mismas reglas y actores que demo-dependencias-javier.sql. RR-18, RR-84 a RR-89
- *       y RR-92 se verifican al COMMIT de build.sql. Narrativas con prefijo DEMO-S.
+ * mismas reglas y actores que demo-dependencias-javier.sql. RR-18, RR-84 a RR-89
+ * y RR-92 se verifican al COMMIT de build.sql. Narrativas con prefijo DEMO-S.
  */
 -- ============================================================
 

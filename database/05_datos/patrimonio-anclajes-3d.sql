@@ -2,10 +2,21 @@
 /**
  * @file database/05_datos/patrimonio-anclajes-3d.sql
  * @author Javier Otero
- * @brief Recurso glTF local y puntos de anclaje ficticios de HU-02.
+ * @brief Carga recursos y anclajes tridimensionales ficticios.
+ * @spec SDD-TP-04
+ * @dataset Un recurso glTF reutilizado en tres puntos geoespaciales con hipervínculos.
+ * @dependencies patrimonio-hitos, web/public/models/demo.gltf.
+ * @tables recurso_3d, punto_geoespacial, proyecta, punto_hipervinculo
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
  * @note Se cargan después de los hitos. No crean cuentas de otros integrantes.
  */
 -- ============================================================
+
 SET search_path TO rutasvzla, pg_catalog;
 
 -- El archivo de demostración se distribuye en web/public/models/demo.gltf.
