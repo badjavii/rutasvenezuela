@@ -52,7 +52,7 @@ def psql(*args, capture=False):
 
 
 def start_db():
-    run("up", "-d", "--wait", "db")
+    run("up", "-d", "--wait", "--build", "db")
 
 
 def configure():
