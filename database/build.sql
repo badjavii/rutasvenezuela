@@ -1,8 +1,19 @@
 -- ============================================================
 /**
  * @file database/build.sql
- * @brief Construye el esquema de forma ordenada, desde tablas hasta permisos.
- * @warning Reconstruye el esquema; ejecutar solo en un entorno autorizado.
+ * @brief Orquesta la construcción de PostgreSQL en las fases 00 a 05.
+ * @spec SDD-SEG
+ * @dependencies psql, PostgreSQL 16 o posterior y los archivos incluidos.
+ * @param load_demo_data Variable de psql; true por defecto, false omite fase 05.
+ * @pre Conexión administrativa autorizada, no una cuenta técnica de Next.js.
+ * @details UTF-8 y ON_ERROR_STOP; las inclusiones relativas respetan el orden
+ * de esquema, tablas, claves, reglas, seguridad y datos. La construcción
+ * participa en una sola transacción; las restricciones diferidas se
+ * comprueban antes de confirmar.
+ * @warning Reconstrucción destructiva: elimina rutasvzla y sus datos al
+ * confirmar. No constituye una migración incremental de Supabase.
+ * @post Si COMMIT tiene éxito, el esquema está construido. Los secretos
+ * técnicos y la instalación de pg_cron se gestionan por separado.
  */
 -- ============================================================
 

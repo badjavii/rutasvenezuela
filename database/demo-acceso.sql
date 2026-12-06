@@ -2,9 +2,19 @@
 /**
  * @file database/demo-acceso.sql
  * @author Sebastián Armas
- * @brief Fija una contraseña conocida para las cuentas de demostración (defensa local).
- * @security La contraseña no está en el repositorio: se pasa al ejecutar el script.
- *           Solo cambia cuentas de los datos de demostración (claves DEMO).
+ * @brief Aprovisiona el hash de contraseña para las cuentas ficticias DEMO.
+ * @spec SDD-AC-01
+ * @param demo_clave Variable de psql con una contraseña de al menos 12 caracteres.
+ * @pre Base de demostración cargada; conexión administrativa local.
+ * @details Conserva las cuentas y sus identificadores. Actualiza únicamente
+ * los hashes de las cuentas que coinciden con los prefijos DEMO especificados.
+ * @security Usa crypt y gen_salt de pgcrypto. No almacena la contraseña en Git;
+ * evitar argumentos visibles en el historial de shell y logs de SQL. gset
+ * evita imprimir el resultado de set_config, no garantiza secreto absoluto.
+ * @warning Solo para datos ficticios; no usar con cuentas operativas ni
+ * compartir la contraseña fuera del entorno de defensa.
+ * @post Los hashes de las cuentas seleccionadas se actualizan al confirmar.
+ * El script no revoca por sí mismo las sesiones ya emitidas.
  */
 -- ============================================================
 
@@ -30,6 +40,11 @@ BEGIN
     END IF;
 END
 $$;
+/**
+ * @brief Reemplaza los hashes de las cuentas seleccionadas por prefijos DEMO.
+ * @security El filtro identifica las seis relaciones de cuenta de actor;
+ * no se modifican roles, membresías ni cuentas fuera del filtro.
+ */
 UPDATE rutasvzla.cuenta c
 SET contrasena = extensions.crypt(current_setting('rv.demo_clave'), extensions.gen_salt('bf', 10))
 WHERE c.id_cuenta IN (

@@ -1,8 +1,18 @@
 -- ============================================================
 /**
  * @file database/test.sql
- * @brief Orquesta las pruebas SQL del esquema y las rutinas.
- * @note Incluye pruebas de contrato e integración, además de comprobaciones de rutinas.
+ * @brief Orquesta los scripts de pruebas SQL y las comprobaciones de datos.
+ * @spec SDD-SEG
+ * @param load_demo_data Variable psql que habilita pruebas de datos persistentes;
+ * debe coincidir con la utilizada en build.sql (true por defecto).
+ * @pre Ejecutar mediante psql sobre una instancia de pruebas construida.
+ * Las pruebas que usan SET SESSION AUTHORIZATION requieren privilegios
+ * suficientes; no utilizar las cuentas técnicas de la aplicación.
+ * @details ON_ERROR_STOP detiene la ejecución ante el primer error no
+ * controlado. Cada script establece su propio contexto y transacción.
+ * @note La suite no sustituye las pruebas de concurrencia con conexiones
+ * independientes ni los ensayos de TLS y pg_cron en un entorno real.
+ * @warning No ejecutar pruebas de escritura sobre una base compartida.
  */
 -- ============================================================
 
@@ -59,6 +69,7 @@
 \ir tests/reportes-promociones.sql
 
 -- Prueba de datos persistentes, solo si el build los cargó.
+-- @scenario Validación de datos de demostración: se omite si no se cargaron.
 \if :{?load_demo_data}
 \else
 \set load_demo_data true

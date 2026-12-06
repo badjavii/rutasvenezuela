@@ -1,7 +1,19 @@
 -- ============================================================
 /**
  * @file database/00_esquema.sql
- * @brief Configura esquema, extensiones, roles y privilegios predeterminados.
+ * @brief Aprovisiona roles, extensiones, esquema y privilegios predeterminados.
+ * @spec SDD-SEG
+ * @pre PostgreSQL 16 o posterior; usuario administrador autorizado a gestionar
+ * los roles y extensiones indicados. En Supabase debe verificarse que el
+ * administrador gestionado tenga los permisos necesarios.
+ * @details Los roles son globales al clúster; se crean si no existen. Se
+ * restringen las membresías de las tres cuentas técnicas y se separa el
+ * propietario de los objetos del lector interno sujeto a RLS.
+ * @security Las cuentas de aplicación no reciben las contraseñas en este
+ * archivo. Las membresías técnicas usan INHERIT FALSE, SET TRUE, ADMIN FALSE.
+ * @warning DROP SCHEMA CASCADE elimina los objetos y datos de rutasvzla.
+ * No ejecutar sobre una base que deba conservarse.
+ * @post Crea rutasvzla vacío, con rv_owner como propietario.
  */
 -- ============================================================
 
@@ -18,6 +30,11 @@
 -- 1. Roles
 -- Los roles son de todo el servidor, no de una base: se crean solo si no existen,
 -- para poder ejecutar el script muchas veces.
+/**
+ * @brief Crea los roles requeridos que todavía no existen.
+ * @details format con %I construye identificadores SQL correctamente citados.
+ * No elimina roles preexistentes.
+ */
 DO $$
 DECLARE
     nombre text;
@@ -36,6 +53,11 @@ $$;
 -- rv_owner, los roles de actor y rol_autenticacion no inician sesión.
 -- rol_autenticacion solo puede ejecutar la rutina de inicio de sesión: la usa
 -- app_rv_auth antes de que exista una sesión, sin recibir privilegios de un actor.
+/**
+ * @brief Configura la frontera de propietarios, lectores y actores sin LOGIN.
+ * @role rv_owner, rv_reader, roles de actor y rol_autenticacion
+ * @security rv_reader queda sin BYPASSRLS ni privilegios administrativos.
+ */
 ALTER ROLE rv_owner NOLOGIN;
 ALTER ROLE rv_reader NOLOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS;
 GRANT rv_reader TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
@@ -49,6 +71,11 @@ ALTER ROLE rol_administrador NOLOGIN;
 ALTER ROLE rol_autenticacion NOLOGIN;
 
 -- Cuentas técnicas separadas; las contraseñas se aprovisionan fuera de Git.
+/**
+ * @brief Configura los tres logins de la aplicación sin herencia automática.
+ * @role app_rv, app_rv_auth, app_rv_admin
+ * @security Las contraseñas se aprovisionan por un canal privado.
+ */
 ALTER ROLE app_rv LOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS NOREPLICATION;
 ALTER ROLE app_rv_auth LOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS NOREPLICATION;
 ALTER ROLE app_rv_admin LOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS NOREPLICATION;
@@ -76,6 +103,13 @@ BEGIN
     END LOOP;
 END
 $$;
+/**
+ * @brief Autoriza exclusivamente la asunción de los roles funcionales.
+ * @role app_rv
+ * @privilege SET TRUE, INHERIT FALSE, ADMIN FALSE
+ * @note Las cuentas de autenticación y administración reciben sus roles
+ * respectivos mediante las concesiones siguientes.
+ */
 GRANT rol_visitante, rol_guia, rol_comercio, rol_ente, rol_funcionario
     TO app_rv WITH INHERIT FALSE, SET TRUE, ADMIN FALSE;
 GRANT rol_autenticacion TO app_rv_auth WITH INHERIT FALSE, SET TRUE, ADMIN FALSE;
@@ -108,6 +142,11 @@ $$;
 GRANT USAGE ON SCHEMA extensions TO rv_owner;
 
 -- 3. Esquema
+/**
+ * @brief Reconstruye el espacio de nombres de la aplicación.
+ * @warning Elimina todas las relaciones, datos, rutinas y objetos dependientes
+ * de rutasvzla; solo debe ejecutarse en una reconstrucción autorizada.
+ */
 DROP SCHEMA IF EXISTS rutasvzla CASCADE;
 CREATE SCHEMA rutasvzla AUTHORIZATION rv_owner;
 

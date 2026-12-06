@@ -65,3 +65,19 @@ Fuente de RR: [catálogo oficial](../requirements/relational-rules.csv).
 - Para RLS, `@policy` identifica la política; explicar USING, el rol sujeto, el tipo de operación y el alcance de la autorización. Distinguir ENABLE de FORCE, propietario de tablas de propietario de funciones, y permisos a columnas de permisos a tablas completas.
 - Documentar los cambios de rol y propietario y las concesiones temporales; el rol interno de lectura no debe quedar accesible como membresía de las cuentas técnicas de aplicación. Las escrituras conservan su autorización procedimental.
 - Mantener la autoría declarada en el archivo, las firmas y todas las sentencias originales. Estas etiquetas son documentación, no nuevas comprobaciones de seguridad.
+
+## Convenciones para database/05_datos
+
+- Describir `@dataset`, `@source`, `@dependencies` y relaciones pobladas. Distinguir datos ficticios de referencias territoriales; preservar valores y fechas.
+- Documentar dependencias de build.sql y contraseñas de demostración sin incluir secretos. No afirmar idempotencia si no está garantizada por las sentencias.
+
+## Convenciones para database/tests
+
+- `@test`, `@scenario`, `@expected` y `@fixture` describen el contrato del archivo y las dependencias de preparación. Conservar comentarios de cada caso y todas las aserciones, excepciones e instrucciones de psql.
+- Los fixtures no son suites independientes; documentar su contexto de ejecución. ROLLBACK revierte los cambios transaccionales, no necesariamente el avance de secuencias. No inventar identificadores de prueba ni ampliar la cobertura por medio de comentarios.
+
+## Convenciones para database/jobs y scripts principales
+
+- `@schedule`, `@pre`, `@post`, `@security` y `@see` explican periodicidad, permisos, condiciones y verificación de ejecución de trabajos programados.
+- Documentar variables de psql, dependencias, orden de fases, privilegios y límites de transacción. Advertir de la reconstrucción destructiva de build.sql y de la separación de secretos, scheduler y pruebas.
+- Mantener intactos los metacomandos de psql, las sentencias, los datos y los cuerpos de PL/pgSQL.
