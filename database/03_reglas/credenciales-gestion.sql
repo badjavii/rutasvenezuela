@@ -25,7 +25,8 @@ BEGIN
     PERFORM 1 FROM credencial_digital WHERE codigo_credencial=p_codigo FOR UPDATE;
     IF NOT FOUND THEN RETURN; END IF;
     SELECT rif_juridico INTO comercio_reservado FROM reserva_comercio WHERE codigo_credencial=p_codigo;
-    SELECT EXISTS (SELECT FROM reserva_hito WHERE codigo_credencial=p_codigo) INTO tiene_hito;
+    PERFORM 1 FROM reserva_hito WHERE codigo_credencial=p_codigo;
+    tiene_hito := FOUND;
     SELECT id_cuenta INTO cuenta_validadora FROM valida WHERE codigo_credencial=p_codigo;
     IF cuenta_validadora IS NULL OR NOT EXISTS (SELECT FROM adquiere WHERE codigo_credencial=p_codigo)
         OR tiene_hito = (comercio_reservado IS NOT NULL) THEN
@@ -69,22 +70,36 @@ END;
 $$;
 
 -- Las claves de destino tienen un componente para comercios o cuatro para hitos.
+-- Vistas de apoyo (UNION ALL de comercios e hitos, y de guías y comercios), en vez de
+-- una subconsulta en el FROM. Sin GRANT: solo las lee la función SECURITY DEFINER.
+CREATE VIEW v_destino_credencial AS
+SELECT jsonb_build_array(rif_juridico) AS key, razon_social || ' · ' || rif_juridico AS label FROM comercio
+UNION ALL
+SELECT jsonb_build_array(nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito),
+    concat_ws(' · ',nombre_hito,nombre_parroquia,nombre_municipio,nombre_estado) FROM hito;
+
+CREATE VIEW v_validador_credencial AS
+SELECT id_cuenta AS id, 'Guía · ' || rtn || ' · ' || codigo_licencia AS label, NULL::varchar AS rif FROM cuenta_guia
+UNION ALL
+SELECT id_cuenta, 'Comercio · ' || razon_social || ' · ' || rif_juridico, rif_juridico
+FROM cuenta_comercio JOIN comercio USING (rif_juridico);
+
 CREATE FUNCTION fn_opciones_credencial() RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
+DECLARE
+    destinos jsonb;
+    validadores jsonb;
+    promociones jsonb;
 BEGIN
     PERFORM fn_visitante_actual();
-    RETURN jsonb_build_object(
-        'destinations',COALESCE((SELECT jsonb_agg(to_jsonb(d) ORDER BY d.label,d.key) FROM (
-            SELECT jsonb_build_array(rif_juridico) AS key, razon_social || ' · ' || rif_juridico AS label FROM comercio
-            UNION ALL SELECT jsonb_build_array(nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito),
-                concat_ws(' · ',nombre_hito,nombre_parroquia,nombre_municipio,nombre_estado) FROM hito) d),'[]'::jsonb),
-        'validators',COALESCE((SELECT jsonb_agg(to_jsonb(v) ORDER BY v.label,v.id) FROM (
-            SELECT id_cuenta AS id, 'Guía · ' || rtn || ' · ' || codigo_licencia AS label, NULL::varchar AS rif FROM cuenta_guia
-            UNION ALL SELECT id_cuenta, 'Comercio · ' || razon_social || ' · ' || rif_juridico, rif_juridico
-                FROM cuenta_comercio JOIN comercio USING (rif_juridico)) v),'[]'::jsonb),
-        'promotions',COALESCE((SELECT jsonb_agg(jsonb_build_array(titulo,fecha_activacion) ORDER BY titulo,fecha_activacion)
-            FROM experiencia_turistica WHERE fecha_vencimiento >= (CURRENT_TIMESTAMP AT TIME ZONE 'America/Caracas')::date),'[]'::jsonb)
-    );
+    SELECT COALESCE(jsonb_agg(to_jsonb(d) ORDER BY d.label,d.key),'[]'::jsonb) INTO destinos
+    FROM v_destino_credencial d;
+    SELECT COALESCE(jsonb_agg(to_jsonb(v) ORDER BY v.label,v.id),'[]'::jsonb) INTO validadores
+    FROM v_validador_credencial v;
+    SELECT COALESCE(jsonb_agg(jsonb_build_array(titulo,fecha_activacion) ORDER BY titulo,fecha_activacion),'[]'::jsonb)
+    INTO promociones
+    FROM experiencia_turistica WHERE fecha_vencimiento >= (CURRENT_TIMESTAMP AT TIME ZONE 'America/Caracas')::date;
+    RETURN jsonb_build_object('destinations',destinos,'validators',validadores,'promotions',promociones);
 END;
 $$;
 

@@ -17,18 +17,17 @@ BEGIN
     RETURN QUERY
         SELECT e.titulo, e.fecha_activacion, e.cupo_maximo,
                greatest(0, e.fecha_vencimiento - (statement_timestamp() AT TIME ZONE 'America/Caracas')::date),
-               count(*) FILTER (WHERE s.estado='emitido'),
-               count(*) FILTER (WHERE s.estado='canjeado'),
-               count(*) FILTER (WHERE s.estado='cancelado'),
-               count(*) FILTER (WHERE s.estado='vencido'),
-               coalesce(sum(c.cantidad_beneficiarios) FILTER (WHERE s.estado='canjeado'),0),
-               coalesce(sum(c.monto_abonado) FILTER (WHERE s.estado<>'cancelado'),0)
+               count(*) FILTER (WHERE fn_estado_credencial(c.estado_credencial,c.fecha_hora_programada)='emitido'),
+               count(*) FILTER (WHERE fn_estado_credencial(c.estado_credencial,c.fecha_hora_programada)='canjeado'),
+               count(*) FILTER (WHERE fn_estado_credencial(c.estado_credencial,c.fecha_hora_programada)='cancelado'),
+               count(*) FILTER (WHERE fn_estado_credencial(c.estado_credencial,c.fecha_hora_programada)='vencido'),
+               coalesce(sum(c.cantidad_beneficiarios) FILTER (WHERE fn_estado_credencial(c.estado_credencial,c.fecha_hora_programada)='canjeado'),0),
+               coalesce(sum(c.monto_abonado) FILTER (WHERE fn_estado_credencial(c.estado_credencial,c.fecha_hora_programada)<>'cancelado'),0)
         FROM experiencia_turistica e
         JOIN promueve p ON (p.titulo,p.fecha_activacion)=(e.titulo,e.fecha_activacion)
         JOIN dirige d ON (d.titulo,d.fecha_activacion)=(e.titulo,e.fecha_activacion)
         LEFT JOIN ampara a ON (a.titulo,a.fecha_activacion)=(e.titulo,e.fecha_activacion)
         LEFT JOIN credencial_digital c ON c.codigo_credencial=a.codigo_credencial
-        CROSS JOIN LATERAL (SELECT fn_estado_credencial(c.estado_credencial,c.fecha_hora_programada) AS estado) s
         WHERE p.rif_juridico=actor.rif OR (d.rtn,d.codigo_licencia)=(actor.rtn,actor.licencia)
         GROUP BY e.titulo,e.fecha_activacion;
 END;

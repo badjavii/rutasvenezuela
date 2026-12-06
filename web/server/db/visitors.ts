@@ -9,21 +9,20 @@ import { visitorFields, type Visitor } from "@/lib/visitors";
 import { parseListParams, type RawSearchParams } from "@/server/lists";
 import { withActor, type DatabaseClient } from "./actor";
 import type { Session } from "./session";
+import { itemsOf } from "./rows";
 
 export async function listVisitors(session: Session, raw: RawSearchParams) {
   const params = parseListParams(raw, { sortable: ["cedula_pasaporte","nombres","apellidos","pais_origen"],
     defaultSort: "apellidos", pageSize: 10 });
   const order = `${params.sort} ${params.direction}, id_cuenta`;
+  // Dos consultas sin subconsultas en el SELECT ni WITH: el total y la página.
+  const matches = `FROM rutasvzla.fn_visitantes_admin() v
+        WHERE strpos(lower(concat_ws(' ',v.cedula_pasaporte,v.nombres,v.apellidos,v.pais_origen)),lower($1))>0`;
   async function list(client: DatabaseClient) {
-    const result = await client.query(`
-      WITH resultados AS MATERIALIZED (
-        SELECT * FROM rutasvzla.fn_visitantes_admin()
-        WHERE strpos(lower(concat_ws(' ',cedula_pasaporte,nombres,apellidos,pais_origen)),lower($1))>0
-      ), pagina AS (SELECT * FROM resultados ORDER BY ${order} LIMIT $2 OFFSET $3)
-      SELECT (SELECT count(*)::integer FROM resultados) AS total,
-             coalesce(jsonb_agg(to_jsonb(pagina) ORDER BY ${order}),'[]'::jsonb) AS items FROM pagina`,
+    const total = await client.query(`SELECT count(*)::integer AS total ${matches}`, [params.query]);
+    const page = await client.query(`SELECT to_jsonb(v) AS item ${matches} ORDER BY ${order} LIMIT $2 OFFSET $3`,
       [params.query,params.limit,params.offset]);
-    return { params, total: Number(result.rows[0].total), items: result.rows[0].items as Visitor[] };
+    return { params, total: Number(total.rows[0].total), items: itemsOf<Visitor>(page.rows) };
   }
   return withActor(session, list);
 }
