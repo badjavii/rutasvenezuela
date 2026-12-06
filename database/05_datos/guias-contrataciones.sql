@@ -1,7 +1,27 @@
--- ==========================================
+-- ============================================================
+/**
+ * @file database/05_datos/guias-contrataciones.sql
+ * @author Sebastián Armas
+ * @brief Carga guías ficticios, idiomas, especialidades, zonas y contrataciones.
+ * @spec SDD-MR-01
+ * @dataset Guías con distintos idiomas, zonas y adscripciones; incluye un guía sin ruta para
+ * demostrar adscripción.
+ * @dependencies territorio-catalogo, rutas-gestion, demo-dependencias-sebastian.
+ * @tables guia, cuenta, cuenta_guia, guia_idioma, guia_especialidad, trabaja, sirve,
+ * contratacion, contrata_visitante, contrata_guia, contrata_ruta
+ * @source Datos de demostración elaborados para el proyecto; no representan registros
+ * operativos.
+ * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
+ * build.sql.
+ * @note La carga participa en la transacción de construcción; las restricciones diferidas se
+ * verifican al confirmar.
+ * @security Los hashes se generan con contraseñas aleatorias desconocidas.
+ */
+-- ============================================================
+
 -- 05_datos/guias-contrataciones.sql
 -- Responsable: Sebastián Armas
--- ==========================================
+
 -- Guías FICTICIOS para la demostración (HU-29 y HU-28). RR-37 a RR-40 y RR-117 se
 -- verifican al COMMIT; RR-61 (una cuenta, un actor), también.
 -- Cada guía tiene su cuenta (RR-37) con una contraseña aleatoria que nadie conoce,
