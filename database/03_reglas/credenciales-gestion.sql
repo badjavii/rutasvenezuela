@@ -3,6 +3,8 @@
  * @file database/03_reglas/credenciales-gestion.sql
  * @author Valeria Loreto
  * @brief Reglas y operaciones de credenciales gestion.
+ * @spec SDD-AC-03
+ * @note Las firmas y el SQL de esta fase conservan su implementación original.
  */
 -- ============================================================
 
@@ -15,6 +17,19 @@ SET search_path TO rutasvzla, public, extensions;
 
 -- RR-72, RR-73 y RR-128: comprobar la credencial completa al confirmar la transacción.
 -- RR-129/130: el validador es guía o comercio y respeta la reserva de servicio.
+/**
+ * @brief Comprueba la adquisición, destino exclusivo y cuenta validadora de una credencial.
+ * @spec SDD-AC-03
+ * @param p_codigo Código identificador del objeto (varchar).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: credencial_digital, reserva_comercio, reserva_hito, valida,
+ * adquiere, cuenta_guia, cuenta_comercio.
+ * @note Bloqueos explícitos de filas: FOR UPDATE, FOR SHARE. Se mantienen según la
+ * transacción del llamador.
+ * @exception 23514 La credencial requiere visitante, validador y un único destino; El
+ * validador no corresponde a la reserva.
+ */
 CREATE FUNCTION fn_verificar_vinculos_credencial(p_codigo varchar) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -43,6 +58,16 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Aplica la comprobación de vinculos credencial al evento de disparo.
+ * @spec SDD-AC-03
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Delega comprobaciones o cálculos en fn_verificar_vinculos_credencial. Distingue el
+ * evento mediante TG_OP y las versiones OLD/NEW cuando están presentes.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_vinculos_credencial
+ */
 CREATE FUNCTION tf_vinculos_credencial() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -58,6 +83,12 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Instala los constraint triggers del conjunto de relaciones indicado en el bloque.
+ * @spec SDD-AC-03
+ * @details Genera las sentencias mediante format y EXECUTE, preservando las tablas
+ * y los eventos definidos en el cuerpo del bloque.
+ */
 DO $$
 DECLARE tabla text;
 BEGIN
@@ -72,18 +103,45 @@ $$;
 -- Las claves de destino tienen un componente para comercios o cuatro para hitos.
 -- Vistas de apoyo (UNION ALL de comercios e hitos, y de guías y comercios), en vez de
 -- una subconsulta en el FROM. Sin GRANT: solo las lee la función SECURITY DEFINER.
+/**
+ * @brief Expone la relación auxiliar de destino credencial.
+ * @spec SDD-AC-03
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * comercio, hito.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_destino_credencial AS
 SELECT jsonb_build_array(rif_juridico) AS key, razon_social || ' · ' || rif_juridico AS label FROM comercio
 UNION ALL
 SELECT jsonb_build_array(nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito),
     concat_ws(' · ',nombre_hito,nombre_parroquia,nombre_municipio,nombre_estado) FROM hito;
 
+/**
+ * @brief Expone la relación auxiliar de validador credencial.
+ * @spec SDD-AC-03
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * cuenta_guia, cuenta_comercio, comercio.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_validador_credencial AS
 SELECT id_cuenta AS id, 'Guía · ' || rtn || ' · ' || codigo_licencia AS label, NULL::varchar AS rif FROM cuenta_guia
 UNION ALL
 SELECT id_cuenta, 'Comercio · ' || razon_social || ' · ' || rif_juridico, rif_juridico
 FROM cuenta_comercio JOIN comercio USING (rif_juridico);
 
+/**
+ * @brief Opciones credencial.
+ * @spec SDD-AC-03
+ * @return jsonb. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: v_destino_credencial, v_validador_credencial,
+ * experiencia_turistica. Delega comprobaciones o cálculos en fn_visitante_actual. Agrega
+ * registros en JSONB.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_visitante_actual
+ */
 CREATE FUNCTION fn_opciones_credencial() RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -104,6 +162,16 @@ END;
 $$;
 
 -- RR-131/132: evaluar el instante de Venezuela y el horario local del destino.
+/**
+ * @brief Horario credencial.
+ * @spec SDD-AC-03
+ * @param p_destino Destino de la reserva (jsonb).
+ * @param p_fecha Fecha u hora de la operación (timestamp).
+ * @return boolean. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: p_fecha, comercio, disponible, hito, abre.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ */
 CREATE FUNCTION fn_horario_credencial(p_destino jsonb, p_fecha timestamp) RETURNS boolean
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -128,6 +196,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Registra una credencial con sus vínculos de adquisición, destino y validación.
+ * @spec SDD-AC-03
+ * @restriction RR-133
+ * @param p_fecha Fecha u hora de la operación (timestamp).
+ * @param p_monto Monto abonado (numeric).
+ * @param p_grupo Cantidad de beneficiarios (integer).
+ * @param p_destino Destino de la reserva (jsonb).
+ * @param p_validador validador (integer).
+ * @param p_experiencia experiencia (jsonb).
+ * @param[out] codigo Código identificador del objeto (varchar).
+ * @details Orígenes consultados: experiencia_turistica, incluye_comercio, incluye. Escrituras
+ * declaradas: INSERT INTO credencial_digital; INSERT INTO adquiere; INSERT INTO
+ * reserva_comercio; INSERT INTO reserva_hito; INSERT INTO valida; INSERT INTO ampara. Delega
+ * comprobaciones o cálculos en fn_visitante_actual, fn_horario_credencial.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 23514 La visita debe programarse en el futuro; Elige una hora en punto; Destino
+ * u horario no disponible; La promoción no cubre esa fecha o ese cupo; entre otras
+ * condiciones.
+ * @see fn_visitante_actual
+ * @see fn_horario_credencial
+ */
 CREATE PROCEDURE sp_adquirir_credencial(p_fecha timestamp, p_monto numeric, p_grupo integer,
     p_destino jsonb, p_validador integer, p_experiencia jsonb, OUT codigo varchar)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -181,17 +274,44 @@ $$;
 
 -- La cita nueva se programa a las HH:00. Para todas las credenciales, el primer
 -- instante vencido es el inicio del minuto posterior al de la cita en Venezuela.
+/**
+ * @brief Vencimiento credencial.
+ * @spec SDD-AC-03
+ * @param p_fecha Fecha u hora de la operación (timestamp).
+ * @return timestamp. Resultado según los parámetros y las comprobaciones de la rutina.
+ */
 CREATE FUNCTION fn_vencimiento_credencial(p_fecha timestamp) RETURNS timestamp
 LANGUAGE sql IMMUTABLE STRICT AS $$
     SELECT date_trunc('minute',p_fecha) + interval '1 minute';
 $$;
 
+/**
+ * @brief Estado credencial.
+ * @spec SDD-AC-03
+ * @param p_estado Nombre del estado (varchar).
+ * @param p_fecha Fecha u hora de la operación (timestamp).
+ * @return varchar. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Delega comprobaciones o cálculos en fn_vencimiento_credencial.
+ * @see fn_vencimiento_credencial
+ */
 CREATE FUNCTION fn_estado_credencial(p_estado varchar,p_fecha timestamp) RETURNS varchar
 LANGUAGE sql STABLE AS $$
     SELECT CASE WHEN p_estado='emitido' AND rutasvzla.fn_vencimiento_credencial(p_fecha) <= (statement_timestamp() AT TIME ZONE 'America/Caracas')
                 THEN 'vencido' ELSE p_estado END;
 $$;
 
+/**
+ * @brief Mis credenciales.
+ * @spec SDD-AC-03
+ * @return SETOF jsonb. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: adquiere, credencial_digital, reserva_hito,
+ * reserva_comercio, comercio, ampara. Delega comprobaciones o cálculos en
+ * fn_visitante_actual, fn_estado_credencial.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_visitante_actual
+ * @see fn_estado_credencial
+ */
 CREATE FUNCTION fn_mis_credenciales() RETURNS SETOF jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE visitante_actual varchar := fn_visitante_actual();
@@ -208,6 +328,22 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Cancelar credencial.
+ * @spec SDD-AC-03
+ * @param p_codigo Código identificador del objeto (varchar).
+ * @details Orígenes consultados: credencial_digital, adquiere. Escrituras declaradas: UPDATE
+ * credencial_digital. Delega comprobaciones o cálculos en fn_visitante_actual,
+ * fn_vencimiento_credencial.
+ * @note Bloqueos explícitos de filas: FOR UPDATE, FOR SHARE. Se mantienen según la
+ * transacción del llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 42501 Credencial no disponible.
+ * @exception 23514 Solo se puede cancelar una credencial emitida.
+ * @see fn_visitante_actual
+ * @see fn_vencimiento_credencial
+ */
 CREATE PROCEDURE sp_cancelar_credencial(p_codigo varchar)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -227,6 +363,26 @@ END;
 $$;
 
 -- HU-07. Consultar el código y la autorización sin modificar la credencial.
+/**
+ * @brief Comprueba la credencial desde el actor validador autorizado.
+ * @spec SDD-AC-03
+ * @param p_codigo Código identificador del objeto (varchar).
+ * @return jsonb. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: credencial_digital, valida, reserva_comercio, reserva_hito.
+ * Delega comprobaciones o cálculos en fn_comercio_actual, fn_guia_actual, fn_cuenta_actual,
+ * fn_vencimiento_credencial, fn_horario_credencial.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_comercio_actual, fn_guia_actual, fn_cuenta_actual. Fija
+ * search_path a rutasvzla, pg_temp.
+ * @exception 42501 Se requiere un comercio o un guía.
+ * @see fn_comercio_actual
+ * @see fn_guia_actual
+ * @see fn_cuenta_actual
+ * @see fn_vencimiento_credencial
+ * @see fn_horario_credencial
+ */
 CREATE FUNCTION fn_validar_credencial(p_codigo varchar) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -286,6 +442,21 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta el canje de la credencial según su validación.
+ * @spec SDD-AC-03
+ * @param p_codigo Código identificador del objeto (varchar).
+ * @param[out] respuesta Resultado de la operación (jsonb).
+ * @details Orígenes consultados: credencial_digital. Escrituras declaradas: UPDATE
+ * credencial_digital. Delega comprobaciones o cálculos en fn_validar_credencial,
+ * fn_vencimiento_credencial.
+ * @note Bloqueos explícitos de filas: FOR UPDATE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_validar_credencial
+ * @see fn_vencimiento_credencial
+ */
 CREATE PROCEDURE sp_canjear_credencial(IN p_codigo varchar, OUT respuesta jsonb)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN

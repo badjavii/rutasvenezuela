@@ -4,6 +4,7 @@
  * @author Sebastián Armas
  * @brief Iniciar sesión (HU-08), validar y cerrar sesiones por dispositivo.
  * @note Acuerdos de login y sesión del 02/12/2026 (docs/development/security.md).
+ * @spec SDD-AC-01
  */
 -- ============================================================
 
@@ -22,15 +23,30 @@ SET search_path TO rutasvzla, public, extensions;
 -- Criterio 2: cualquier fallo da el mismo error, sin decir qué no coincidió.
 -- ------------------------------------------------------------
 /**
- * @brief Verifica las credenciales y abre una sesión de 30 minutos.
- * @param[in] p_tipo visitante, guia, comercio, ente, funcionario o administrador.
- * @param[in] p_identificador Cédula o pasaporte, RTN, RIF o cédula, según el tipo.
- * @param[in] p_contrasena Contraseña en claro; se compara con el hash bcrypt de CUENTA.
- * @param[in] p_licencia Código de licencia obligatorio para el guía.
- * @return Resultado de tipo TABLE (id_sesion UUID, id_cuenta INTEGER, rol VARCHAR, expira TIMESTAMPTZ).
- * @throws 28P01: el identificador o la contraseña no coinciden, o coinciden varias cuentas.
- * @security Nunca devuelve el hash. Solo la ejecuta rol_autenticacion.
- * @transaction Participa en la transacción del invocador.
+ * @brief Comprueba las credenciales y registra una nueva sesión por dispositivo.
+ * @spec SDD-AC-01
+ * @param p_tipo Tipo del actor o elemento (VARCHAR).
+ * @param p_identificador Identificador de acceso (VARCHAR).
+ * @param p_contrasena Contraseña recibida; no registrar su valor (TEXT).
+ * @param p_licencia Código de licencia (VARCHAR DEFAULT NULL).
+ * @return TABLE (id_sesion UUID, id_cuenta INTEGER, rol VARCHAR, expira TIMESTAMPTZ).
+ * Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: cuenta, cuenta_visitante, cuenta_guia, cuenta_comercio,
+ * cuenta_ente_publico, cuenta_funcionario, cuenta_administrador, sesion_web. Escrituras
+ * declaradas: DELETE FROM sesion_web; INSERT INTO sesion_web.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception invalid_password El identificador o la contraseña no coinciden..
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_tipo visitante, guia, comercio, ente, funcionario o administrador.
+ * param[in] p_identificador Cédula o pasaporte, RTN, RIF o cédula, según el tipo.
+ * param[in] p_contrasena Contraseña en claro; se compara con el hash bcrypt de CUENTA.
+ * param[in] p_licencia Código de licencia obligatorio para el guía.
+ * return Resultado de tipo TABLE (id_sesion UUID, id_cuenta INTEGER, rol VARCHAR, expira
+ * TIMESTAMPTZ).
+ * throws 28P01: el identificador o la contraseña no coinciden, o coinciden varias cuentas.
+ * security Nunca devuelve el hash. Solo la ejecuta rol_autenticacion.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE FUNCTION fn_iniciar_sesion(p_tipo VARCHAR, p_identificador VARCHAR, p_contrasena TEXT, p_licencia VARCHAR DEFAULT NULL)
 RETURNS TABLE (id_sesion UUID, id_cuenta INTEGER, rol VARCHAR, expira TIMESTAMPTZ)
@@ -105,10 +121,20 @@ $$;
 -- que entró. Si no vale, no devuelve filas.
 -- ------------------------------------------------------------
 /**
- * @brief Valida una sesión antes de cada operación protegida.
- * @param[in] p_id_sesion Identificador de la sesión, leído de la cookie ya verificada.
- * @return Resultado de tipo TABLE (id_cuenta INTEGER, rol VARCHAR, expira TIMESTAMPTZ); vacío si no vale.
- * @security Solo la ejecuta rol_autenticacion.
+ * @brief Consulta la sesión vigente y devuelve su cuenta, rol y vencimiento.
+ * @spec SDD-AC-01
+ * @param p_id_sesion UUID de la sesión (UUID).
+ * @return TABLE (id_cuenta INTEGER, rol VARCHAR, expira TIMESTAMPTZ). Resultado según los
+ * parámetros de la rutina.
+ * @details Orígenes consultados: sesion_web, cuenta_visitante, cuenta_guia, cuenta_comercio,
+ * cuenta_ente_publico, cuenta_funcionario, cuenta_administrador.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_id_sesion Identificador de la sesión, leído de la cookie ya verificada.
+ * return Resultado de tipo TABLE (id_cuenta INTEGER, rol VARCHAR, expira TIMESTAMPTZ); vacío
+ * si no vale.
+ * security Solo la ejecuta rol_autenticacion.
  */
 CREATE FUNCTION fn_validar_sesion(p_id_sesion UUID)
 RETURNS TABLE (id_cuenta INTEGER, rol VARCHAR, expira TIMESTAMPTZ)
@@ -142,10 +168,16 @@ $$;
 -- no existe no hace nada y no falla, para no revelar cuáles existen.
 -- ------------------------------------------------------------
 /**
- * @brief Cierra una sesión.
- * @param[in] p_id_sesion Identificador de la sesión que se cierra.
- * @security Solo la ejecuta rol_autenticacion.
- * @transaction Participa en la transacción del invocador.
+ * @brief Revoca la sesión indicada sin cerrar las restantes sesiones de la cuenta.
+ * @spec SDD-AC-01
+ * @param p_id_sesion UUID de la sesión (UUID).
+ * @details Escrituras declaradas: UPDATE sesion_web.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_id_sesion Identificador de la sesión que se cierra.
+ * security Solo la ejecuta rol_autenticacion.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_cerrar_sesion(p_id_sesion UUID)
 LANGUAGE plpgsql

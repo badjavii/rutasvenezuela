@@ -4,6 +4,7 @@
  * @author Sebastián Armas
  * @brief Reglas y operaciones de movilidad vias y tramos.
  * @note Las restricciones conservan la autoridad del gestor.
+ * @spec SDD-MR-03
  */
 -- ============================================================
 
@@ -27,9 +28,17 @@ SET search_path TO rutasvzla, public, extensions;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba que la vía conserve al menos un tramo.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-29
+ * @spec SDD-MR-03
+ * @restriction RR-29
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: via, tramo.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception check_violation RR-29: la vía % (%, %) debe tener al menos un tramo..
+ *
+ * @note Documentación previa conservada:
+ * return Resultado exigido por el trigger.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-29
  */
 CREATE FUNCTION tf_via_con_tramo() RETURNS trigger
 LANGUAGE plpgsql
@@ -66,12 +75,32 @@ END;
 $$;
 
 -- RR-29: una vía nueva, o renombrada, sin tramos.
+/**
+ * @brief Ejecuta tf_via_con_tramo ante cambios en via.
+ * @spec SDD-MR-03
+ * @event INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_via
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_via_con_tramo
+ */
 CREATE CONSTRAINT TRIGGER tg_via_con_tramo
     AFTER INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_via ON via
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_via_con_tramo();
 
 -- RR-29: el último tramo de una vía, eliminado o pasado a otra vía.
+/**
+ * @brief Ejecuta tf_via_con_tramo ante cambios en tramo.
+ * @spec SDD-MR-03
+ * @event DELETE OR UPDATE OF nombre_estado, nombre_municipio, nombre_via
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_via_con_tramo
+ */
 CREATE CONSTRAINT TRIGGER tg_tramo_via_con_tramo
     AFTER DELETE OR UPDATE OF nombre_estado, nombre_municipio, nombre_via ON tramo
     DEFERRABLE INITIALLY DEFERRED
@@ -81,9 +110,17 @@ CREATE CONSTRAINT TRIGGER tg_tramo_via_con_tramo
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba que la vía conserve al menos un modo de movilidad.
- * @return Resultado exigido por el trigger.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @rr RR-30
+ * @spec SDD-MR-03
+ * @restriction RR-30
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: via, via_modo.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception check_violation RR-30: la vía % (%, %) debe tener al menos un modo permitido..
+ *
+ * @note Documentación previa conservada:
+ * return Resultado exigido por el trigger.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * rr RR-30
  */
 CREATE FUNCTION tf_via_con_modo() RETURNS trigger
 LANGUAGE plpgsql
@@ -120,12 +157,32 @@ END;
 $$;
 
 -- RR-30: una vía nueva, o renombrada, sin modos.
+/**
+ * @brief Ejecuta tf_via_con_modo ante cambios en via.
+ * @spec SDD-MR-03
+ * @event INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_via
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_via_con_modo
+ */
 CREATE CONSTRAINT TRIGGER tg_via_con_modo
     AFTER INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_via ON via
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_via_con_modo();
 
 -- RR-30: el último modo de una vía, quitado o pasado a otra vía.
+/**
+ * @brief Ejecuta tf_via_con_modo ante cambios en via_modo.
+ * @spec SDD-MR-03
+ * @event DELETE OR UPDATE OF nombre_estado, nombre_municipio, nombre_via
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_via_con_modo
+ */
 CREATE CONSTRAINT TRIGGER tg_via_modo_via_con_modo
     AFTER DELETE OR UPDATE OF nombre_estado, nombre_municipio, nombre_via ON via_modo
     DEFERRABLE INITIALLY DEFERRED
@@ -148,18 +205,40 @@ CREATE CONSTRAINT TRIGGER tg_via_modo_via_con_modo
 -- ------------------------------------------------------------
 /**
  * @brief Registra la vía con sus modos y tramos iniciales.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @param[in] p_tipo_via Valor de tipo via utilizado en la operación.
- * @param[in] p_condicion_terreno Valor de condicion terreno utilizado en la operación.
- * @param[in] p_estado_via Valor de estado via utilizado en la operación.
- * @param[in] p_modos Valor de modos utilizado en la operación.
- * @param[in] p_tramos_escalinata Valor de tramos escalinata utilizado en la operación.
- * @param[in] p_tramos_desnivel Valor de tramos desnivel utilizado en la operación.
- * @throws 22023: parámetro no válido.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @spec SDD-MR-03
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @param p_tipo_via tipo via (VARCHAR).
+ * @param p_condicion_terreno condicion terreno (VARCHAR).
+ * @param p_estado_via estado via (VARCHAR).
+ * @param p_modos modos (VARCHAR[]).
+ * @param p_tramos_escalinata tramos escalinata (BOOLEAN[]).
+ * @param p_tramos_desnivel tramos desnivel (BOOLEAN[]).
+ * @details Orígenes consultados: cardinality, unnest. Escrituras declaradas: INSERT INTO via;
+ * INSERT INTO via_modo; INSERT INTO tramo. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception invalid_parameter_value Cada tramo indica si tiene escalinata y si tiene
+ * desnivel..
+ * @exception unique_violation Ya existe la vía % en %, %..
+ * @exception foreign_key_violation El municipio % de % no existe..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * param[in] p_tipo_via Valor de tipo via utilizado en la operación.
+ * param[in] p_condicion_terreno Valor de condicion terreno utilizado en la operación.
+ * param[in] p_estado_via Valor de estado via utilizado en la operación.
+ * param[in] p_modos Valor de modos utilizado en la operación.
+ * param[in] p_tramos_escalinata Valor de tramos escalinata utilizado en la operación.
+ * param[in] p_tramos_desnivel Valor de tramos desnivel utilizado en la operación.
+ * throws 22023: parámetro no válido.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_registrar_via(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR,
@@ -208,16 +287,37 @@ $$;
 -- por tramo, para unirlas con LEFT JOIN en vez de poner una subconsulta en el SELECT.
 -- Sin GRANT: solo las leen las funciones SECURITY DEFINER.
 -- ------------------------------------------------------------
+/**
+ * @brief Expone la relación auxiliar de via modos.
+ * @spec SDD-MR-03
+ * @details Vista convencional. Orígenes expresos: via_modo. Agrupa filas por clave.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_via_modos AS
 SELECT m.nombre_estado, m.nombre_municipio, m.nombre_via, array_agg(m.modo ORDER BY m.modo) AS modos
 FROM via_modo m
 GROUP BY m.nombre_estado, m.nombre_municipio, m.nombre_via;
 
+/**
+ * @brief Expone la relación auxiliar de via tramos.
+ * @spec SDD-MR-03
+ * @details Vista convencional. Orígenes expresos: tramo. Agrupa filas por clave.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_via_tramos AS
 SELECT t.nombre_estado, t.nombre_municipio, t.nombre_via, count(*)::INTEGER AS tramos
 FROM tramo t
 GROUP BY t.nombre_estado, t.nombre_municipio, t.nombre_via;
 
+/**
+ * @brief Expone la relación auxiliar de via paradas.
+ * @spec SDD-MR-03
+ * @details Vista convencional. Orígenes expresos: esta_en. Agrupa filas por clave.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_via_paradas AS
 SELECT e.nombre_estado, e.nombre_municipio, e.nombre_via, count(*)::INTEGER AS paradas
 FROM esta_en e
@@ -225,6 +325,13 @@ GROUP BY e.nombre_estado, e.nombre_municipio, e.nombre_via;
 
 -- Cada conexión se guarda una vez (origen → destino); la vista la da en los dos
 -- sentidos, con UNION ALL, para leer los vecinos de un tramo.
+/**
+ * @brief Expone la relación auxiliar de tramo vecino.
+ * @spec SDD-MR-03
+ * @details Vista convencional. Orígenes expresos: conecta.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_tramo_vecino AS
 SELECT c.estado_origen AS nombre_estado, c.municipio_origen AS nombre_municipio,
        c.via_origen AS nombre_via, c.tramo_origen AS numero_tramo,
@@ -236,6 +343,14 @@ SELECT c.estado_destino, c.municipio_destino, c.via_destino, c.tramo_destino,
        c.estado_origen, c.municipio_origen, c.via_origen, c.tramo_origen
 FROM conecta c;
 
+/**
+ * @brief Expone la relación auxiliar de tramo conexiones.
+ * @spec SDD-MR-03
+ * @details Vista convencional. Orígenes expresos: v_tramo_vecino. Agrupa filas por clave.
+ * Construye agregados JSONB.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_tramo_conexiones AS
 SELECT o.nombre_estado, o.nombre_municipio, o.nombre_via, o.numero_tramo,
        jsonb_agg(jsonb_build_object('estado', o.estado, 'municipio', o.municipio, 'via', o.via, 'tramo', o.tramo)
@@ -249,11 +364,26 @@ GROUP BY o.nombre_estado, o.nombre_municipio, o.nombre_via, o.numero_tramo;
 -- y municipio y cuántas paradas tiene; sin estado ni municipio, lista todas las vías.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación consultar vias según el contrato de la capacidad.
- * @param[in] p_nombre_estado Estado de las vías, o NULL para todos.
- * @param[in] p_nombre_municipio Municipio de las vías, o NULL para todos.
- * @return Resultado de tipo TABLE (nombre_via VARCHAR, tipo_via VARCHAR, condicion_terreno VARCHAR, estado_via VARCHAR, modos VARCHAR[], tramos INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, paradas INTEGER).
- * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @brief Consultar vias.
+ * @spec SDD-MR-03
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @return TABLE (nombre_via VARCHAR, tipo_via VARCHAR, condicion_terreno VARCHAR, estado_via
+ * VARCHAR, modos VARCHAR[], tramos INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR,
+ * paradas INTEGER). Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: via, v_via_modos, v_via_tramos, v_via_paradas. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Estado de las vías, o NULL para todos.
+ * param[in] p_nombre_municipio Municipio de las vías, o NULL para todos.
+ * return Resultado de tipo TABLE (nombre_via VARCHAR, tipo_via VARCHAR, condicion_terreno
+ * VARCHAR, estado_via VARCHAR, modos VARCHAR[], tramos INTEGER, nombre_estado VARCHAR,
+ * nombre_municipio VARCHAR, paradas INTEGER).
+ * security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_vias(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR)
 RETURNS TABLE (nombre_via VARCHAR, tipo_via VARCHAR, condicion_terreno VARCHAR, estado_via VARCHAR,
@@ -289,21 +419,44 @@ $$;
 -- rechaza (criterio 2). p_modos es la lista completa: los que faltan se quitan.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación modificar via según el contrato de la capacidad.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @param[in] p_nuevo_estado Valor de nuevo estado utilizado en la operación.
- * @param[in] p_nuevo_municipio Valor de nuevo municipio utilizado en la operación.
- * @param[in] p_nuevo_nombre Valor de nuevo nombre utilizado en la operación.
- * @param[in] p_tipo_via Valor de tipo via utilizado en la operación.
- * @param[in] p_condicion_terreno Valor de condicion terreno utilizado en la operación.
- * @param[in] p_estado_via Valor de estado via utilizado en la operación.
- * @param[in] p_modos Valor de modos utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @rr RR-30
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Modificar via.
+ * @spec SDD-MR-03
+ * @restriction RR-30
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @param p_nuevo_estado nuevo estado (VARCHAR).
+ * @param p_nuevo_municipio nuevo municipio (VARCHAR).
+ * @param p_nuevo_nombre nuevo nombre (VARCHAR).
+ * @param p_tipo_via tipo via (VARCHAR).
+ * @param p_condicion_terreno condicion terreno (VARCHAR).
+ * @param p_estado_via estado via (VARCHAR).
+ * @param p_modos modos (VARCHAR[]).
+ * @details Orígenes consultados: via_modo, unnest. Escrituras declaradas: UPDATE via; DELETE
+ * FROM via_modo; INSERT INTO via_modo. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception unique_violation Ya existe la vía % en %, %..
+ * @exception foreign_key_violation El municipio % de % no existe..
+ * @exception no_data_found La vía % no existe en %, %..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * param[in] p_nuevo_estado Valor de nuevo estado utilizado en la operación.
+ * param[in] p_nuevo_municipio Valor de nuevo municipio utilizado en la operación.
+ * param[in] p_nuevo_nombre Valor de nuevo nombre utilizado en la operación.
+ * param[in] p_tipo_via Valor de tipo via utilizado en la operación.
+ * param[in] p_condicion_terreno Valor de condicion terreno utilizado en la operación.
+ * param[in] p_estado_via Valor de estado via utilizado en la operación.
+ * param[in] p_modos Valor de modos utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * rr RR-30
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_modificar_via(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR,
@@ -356,13 +509,25 @@ $$;
 -- claves con ON DELETE RESTRICT, y el mensaje dice cuál.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación eliminar via según el contrato de la capacidad.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Eliminar via.
+ * @spec SDD-MR-03
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @details Orígenes consultados: via. Escrituras declaradas: DELETE FROM via. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found La vía % no existe en %, %..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_eliminar_via(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR)
 LANGUAGE plpgsql
@@ -402,15 +567,31 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Agrega un tramo y obtiene su número.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @param[in] p_tiene_escalinata Valor de tiene escalinata utilizado en la operación.
- * @param[in] p_tiene_desnivel Valor de tiene desnivel utilizado en la operación.
- * @param[out] p_numero_tramo Valor generado por el procedimiento.
- * @throws P0002: registro inexistente.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @spec SDD-MR-03
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @param p_tiene_escalinata tiene escalinata (BOOLEAN).
+ * @param p_tiene_desnivel tiene desnivel (BOOLEAN).
+ * @param[out] p_numero_tramo numero tramo (INTEGER).
+ * @details Orígenes consultados: via, tramo. Escrituras declaradas: INSERT INTO tramo. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @note Bloqueos de filas: FOR NO KEY UPDATE. Se conservan según la transacción del llamador.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found La vía % no existe en %, %..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * param[in] p_tiene_escalinata Valor de tiene escalinata utilizado en la operación.
+ * param[in] p_tiene_desnivel Valor de tiene desnivel utilizado en la operación.
+ * param[out] p_numero_tramo Valor generado por el procedimiento.
+ * throws P0002: registro inexistente.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_registrar_tramo(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR,
@@ -446,12 +627,26 @@ $$;
 -- conexión se guarda una vez y se lee en los dos sentidos (sección 8 de la spec).
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación consultar tramos según el contrato de la capacidad.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @return Resultado de tipo TABLE (numero_tramo INTEGER, tiene_escalinata BOOLEAN, tiene_desnivel BOOLEAN, conexiones JSONB).
- * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @brief Consultar tramos.
+ * @spec SDD-MR-03
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @return TABLE (numero_tramo INTEGER, tiene_escalinata BOOLEAN, tiene_desnivel BOOLEAN,
+ * conexiones JSONB). Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: tramo, v_tramo_conexiones. Delega comprobaciones o cálculos
+ * en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * return Resultado de tipo TABLE (numero_tramo INTEGER, tiene_escalinata BOOLEAN,
+ * tiene_desnivel BOOLEAN, conexiones JSONB).
+ * security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_tramos(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR)
 RETURNS TABLE (numero_tramo INTEGER, tiene_escalinata BOOLEAN, tiene_desnivel BOOLEAN, conexiones JSONB)
@@ -477,15 +672,30 @@ $$;
 -- HU-35.3, criterio 1: si el tramo tiene escalinatas o desniveles.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación modificar tramo según el contrato de la capacidad.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
- * @param[in] p_tiene_escalinata Valor de tiene escalinata utilizado en la operación.
- * @param[in] p_tiene_desnivel Valor de tiene desnivel utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @security Resuelve la identidad mediante fn_administrador_actual.
+ * @brief Modificar tramo.
+ * @spec SDD-MR-03
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @param p_numero_tramo numero tramo (INTEGER).
+ * @param p_tiene_escalinata tiene escalinata (BOOLEAN).
+ * @param p_tiene_desnivel tiene desnivel (BOOLEAN).
+ * @details Escrituras declaradas: UPDATE tramo. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found El tramo % de la vía % no existe..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
+ * param[in] p_tiene_escalinata Valor de tiene escalinata utilizado en la operación.
+ * param[in] p_tiene_desnivel Valor de tiene desnivel utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE PROCEDURE sp_modificar_tramo(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR, p_numero_tramo INTEGER,
@@ -515,18 +725,37 @@ $$;
 -- la spec). RR-103 (no consigo mismo) la cumple ck_conecta_distintos.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación conectar tramos según el contrato de la capacidad.
- * @param[in] p_estado_a Valor de estado a utilizado en la operación.
- * @param[in] p_municipio_a Valor de municipio a utilizado en la operación.
- * @param[in] p_via_a Valor de via a utilizado en la operación.
- * @param[in] p_tramo_a Valor de tramo a utilizado en la operación.
- * @param[in] p_estado_b Valor de estado b utilizado en la operación.
- * @param[in] p_municipio_b Valor de municipio b utilizado en la operación.
- * @param[in] p_via_b Valor de via b utilizado en la operación.
- * @param[in] p_tramo_b Valor de tramo b utilizado en la operación.
- * @throws 23514: incumplimiento de una condición de integridad.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Conectar tramos.
+ * @spec SDD-MR-03
+ * @param p_estado_a estado a (VARCHAR).
+ * @param p_municipio_a municipio a (VARCHAR).
+ * @param p_via_a via a (VARCHAR).
+ * @param p_tramo_a tramo a (INTEGER).
+ * @param p_estado_b estado b (VARCHAR).
+ * @param p_municipio_b municipio b (VARCHAR).
+ * @param p_via_b via b (VARCHAR).
+ * @param p_tramo_b tramo b (INTEGER).
+ * @details Orígenes consultados: conecta. Escrituras declaradas: INSERT INTO conecta. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception check_violation Un tramo no se conecta consigo mismo..
+ * @exception foreign_key_violation El tramo % de la vía % o el tramo % de la vía % no
+ * existe..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado_a Valor de estado a utilizado en la operación.
+ * param[in] p_municipio_a Valor de municipio a utilizado en la operación.
+ * param[in] p_via_a Valor de via a utilizado en la operación.
+ * param[in] p_tramo_a Valor de tramo a utilizado en la operación.
+ * param[in] p_estado_b Valor de estado b utilizado en la operación.
+ * param[in] p_municipio_b Valor de municipio b utilizado en la operación.
+ * param[in] p_via_b Valor de via b utilizado en la operación.
+ * param[in] p_tramo_b Valor de tramo b utilizado en la operación.
+ * throws 23514: incumplimiento de una condición de integridad.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_conectar_tramos(
     p_estado_a VARCHAR, p_municipio_a VARCHAR, p_via_a VARCHAR, p_tramo_a INTEGER,
@@ -563,18 +792,36 @@ $$;
 -- HU-35.3, criterio 2: quitar una conexión, nombrada en cualquier sentido.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación desconectar tramos según el contrato de la capacidad.
- * @param[in] p_estado_a Valor de estado a utilizado en la operación.
- * @param[in] p_municipio_a Valor de municipio a utilizado en la operación.
- * @param[in] p_via_a Valor de via a utilizado en la operación.
- * @param[in] p_tramo_a Valor de tramo a utilizado en la operación.
- * @param[in] p_estado_b Valor de estado b utilizado en la operación.
- * @param[in] p_municipio_b Valor de municipio b utilizado en la operación.
- * @param[in] p_via_b Valor de via b utilizado en la operación.
- * @param[in] p_tramo_b Valor de tramo b utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Desconectar tramos.
+ * @spec SDD-MR-03
+ * @param p_estado_a estado a (VARCHAR).
+ * @param p_municipio_a municipio a (VARCHAR).
+ * @param p_via_a via a (VARCHAR).
+ * @param p_tramo_a tramo a (INTEGER).
+ * @param p_estado_b estado b (VARCHAR).
+ * @param p_municipio_b municipio b (VARCHAR).
+ * @param p_via_b via b (VARCHAR).
+ * @param p_tramo_b tramo b (INTEGER).
+ * @details Orígenes consultados: conecta. Escrituras declaradas: DELETE FROM conecta. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found El tramo % de la vía % no está conectado con el tramo % de la vía
+ * %..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado_a Valor de estado a utilizado en la operación.
+ * param[in] p_municipio_a Valor de municipio a utilizado en la operación.
+ * param[in] p_via_a Valor de via a utilizado en la operación.
+ * param[in] p_tramo_a Valor de tramo a utilizado en la operación.
+ * param[in] p_estado_b Valor de estado b utilizado en la operación.
+ * param[in] p_municipio_b Valor de municipio b utilizado en la operación.
+ * param[in] p_via_b Valor de via b utilizado en la operación.
+ * param[in] p_tramo_b Valor de tramo b utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_desconectar_tramos(
     p_estado_a VARCHAR, p_municipio_a VARCHAR, p_via_a VARCHAR, p_tramo_a INTEGER,
@@ -610,14 +857,27 @@ $$;
 -- verifica al confirmar.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación eliminar tramo según el contrato de la capacidad.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_via Valor de nombre via utilizado en la operación.
- * @param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @security Resuelve la identidad mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Eliminar tramo.
+ * @spec SDD-MR-03
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_via nombre via (VARCHAR).
+ * @param p_numero_tramo numero tramo (INTEGER).
+ * @details Orígenes consultados: tramo. Escrituras declaradas: DELETE FROM tramo. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found El tramo % de la vía % no existe..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_via Valor de nombre via utilizado en la operación.
+ * param[in] p_numero_tramo Valor de numero tramo utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * security Resuelve la identidad mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_eliminar_tramo(
     p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_via VARCHAR, p_numero_tramo INTEGER)

@@ -4,6 +4,7 @@
  * @author Sebastián Armas
  * @brief Consulta de afluencia y calidad percibida por ruta.
  * @note Capacidad sin tablas propias: solo lee tablas de otras capacidades.
+ * @spec SDD-MR-07
  */
 -- ============================================================
 
@@ -24,17 +25,41 @@ SET search_path TO rutasvzla, public, extensions;
 -- evaluación (criterio 3).
 -- ------------------------------------------------------------
 /**
- * @brief Reporta la afluencia y la calidad percibida de las rutas de la competencia.
- * @param[in] p_estado Estado para filtrar, o NULL para todos los de la competencia.
- * @param[in] p_municipio Municipio para filtrar, o NULL para todos.
- * @param[in] p_desde Primer día del rango, o NULL sin límite.
- * @param[in] p_hasta Último día del rango, o NULL sin límite.
- * @return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, tipo_ruta VARCHAR, iniciados INTEGER, completados INTEGER, abandonados INTEGER, porcentaje_finalizacion NUMERIC, evaluaciones INTEGER, calificacion_promedio NUMERIC, seguridad_promedio NUMERIC, hito_mas_visitado VARCHAR, visitas_hito INTEGER).
- * @throws 42501: la cuenta no es del ente ni de un funcionario, según el rol.
- * @throws 22023: el rango de fechas está invertido.
- * @security Resuelve la identidad mediante fn_ente_actual o fn_funcionario_actual, según
- *           el rol de la sesión, como sp_reportar_incidencia. El funcionario ve la
- *           competencia del ente al que pertenece (`pertenece_a`).
+ * @brief Calcula indicadores de afluencia y calidad percibida por ruta (RP-3).
+ * @spec SDD-MR-07
+ * @param p_estado Nombre del estado (VARCHAR DEFAULT NULL).
+ * @param p_municipio Nombre del municipio (VARCHAR DEFAULT NULL).
+ * @param p_desde desde (DATE DEFAULT NULL).
+ * @param p_hasta hasta (DATE DEFAULT NULL).
+ * @return TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR,
+ * tipo_ruta VARCHAR, iniciados INTEGER, completados INTEGER, abandonados INTEGER,
+ * porcentaje_finalizacion NUMERIC, evaluaciones INTEGER, calificacion_promedio NUMERIC,
+ * seguridad_promedio NUMERIC, hito_mas_visitado VARCHAR, visitas_hito INTEGER). Resultado
+ * según los parámetros de la rutina.
+ * @details Orígenes consultados: ruta_turistica, competencia, ruta_dinamica, pertenece_a,
+ * recorrido, sobre, evalua_ruta, evaluacion_experiencia, transita, conforma. Delega
+ * comprobaciones o cálculos en fn_ente_actual, fn_funcionario_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_ente_actual, fn_funcionario_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception insufficient_privilege Rol no autorizado.
+ * @exception invalid_parameter_value La fecha inicial del rango es posterior a la final..
+ * @see fn_ente_actual
+ * @see fn_funcionario_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Estado para filtrar, o NULL para todos los de la competencia.
+ * param[in] p_municipio Municipio para filtrar, o NULL para todos.
+ * param[in] p_desde Primer día del rango, o NULL sin límite.
+ * param[in] p_hasta Último día del rango, o NULL sin límite.
+ * return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR,
+ * nombre_ruta VARCHAR, tipo_ruta VARCHAR, iniciados INTEGER, completados INTEGER, abandonados
+ * INTEGER, porcentaje_finalizacion NUMERIC, evaluaciones INTEGER, calificacion_promedio
+ * NUMERIC, seguridad_promedio NUMERIC, hito_mas_visitado VARCHAR, visitas_hito INTEGER).
+ * throws 42501: la cuenta no es del ente ni de un funcionario, según el rol.
+ * throws 22023: el rango de fechas está invertido.
+ * security Resuelve la identidad mediante fn_ente_actual o fn_funcionario_actual, según
+ * el rol de la sesión, como sp_reportar_incidencia. El funcionario ve la
+ * competencia del ente al que pertenece (`pertenece_a`).
  */
 CREATE FUNCTION fn_reporte_afluencia(p_estado VARCHAR DEFAULT NULL, p_municipio VARCHAR DEFAULT NULL,
                                      p_desde DATE DEFAULT NULL, p_hasta DATE DEFAULT NULL)
@@ -133,10 +158,23 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Devuelve la denominación del ente y los municipios de su competencia.
- * @return Resultado de tipo TABLE (denominacion VARCHAR, nombre_estado VARCHAR, nombre_municipio VARCHAR).
- * @throws 42501: la cuenta no es del ente ni de un funcionario, según el rol.
- * @security Resuelve la identidad mediante fn_ente_actual o fn_funcionario_actual, según
- *           el rol de la sesión.
+ * @spec SDD-MR-07
+ * @return TABLE (denominacion VARCHAR, nombre_estado VARCHAR, nombre_municipio VARCHAR).
+ * Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: pertenece_a, ente_publico, competencia. Delega
+ * comprobaciones o cálculos en fn_ente_actual, fn_funcionario_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_ente_actual, fn_funcionario_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception insufficient_privilege Rol no autorizado.
+ * @see fn_ente_actual
+ * @see fn_funcionario_actual
+ *
+ * @note Documentación previa conservada:
+ * return Resultado de tipo TABLE (denominacion VARCHAR, nombre_estado VARCHAR,
+ * nombre_municipio VARCHAR).
+ * throws 42501: la cuenta no es del ente ni de un funcionario, según el rol.
+ * security Resuelve la identidad mediante fn_ente_actual o fn_funcionario_actual, según
+ * el rol de la sesión.
  */
 CREATE FUNCTION fn_competencia_afluencia()
 RETURNS TABLE (denominacion VARCHAR, nombre_estado VARCHAR, nombre_municipio VARCHAR)

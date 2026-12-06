@@ -1,4 +1,27 @@
+/**
+ * @file database/03_reglas/evaluaciones-consulta.sql
+ * @brief Reglas y consultas de evaluaciones consulta.
+ * @spec SDD-AC-05
+ */
+
 -- HU-06. Usa la misma visibilidad de rutas que las consultas de V04 (fn_ruta_visible).
+/**
+ * @brief Devuelve valoraciones de una ruta visible para el visitante.
+ * @spec SDD-AC-05
+ * @param p_estado Nombre del estado (varchar).
+ * @param p_municipio Nombre del municipio (varchar).
+ * @param p_ruta Nombre de la ruta turística (varchar).
+ * @return TABLE (codigo_resena varchar,autor text,calificacion integer,indice_seguridad
+ * integer, fecha_emision date,opinion_textual text,recorrido_verificado boolean). Resultado
+ * según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: evalua_ruta, evaluacion_experiencia, respaldada_por,
+ * realiza, visitante. Delega comprobaciones o cálculos en fn_ruta_visible,
+ * fn_visitante_actual.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_ruta_visible
+ * @see fn_visitante_actual
+ */
 CREATE FUNCTION rutasvzla.fn_valoraciones_ruta(p_estado varchar,p_municipio varchar,p_ruta varchar)
 RETURNS TABLE (codigo_resena varchar,autor text,calificacion integer,indice_seguridad integer,
     fecha_emision date,opinion_textual text,recorrido_verificado boolean)

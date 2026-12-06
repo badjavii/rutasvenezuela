@@ -4,6 +4,7 @@
  * @author Javier Otero
  * @brief Reglas y operaciones de instituciones entes.
  * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ * @spec SDD-TP-03
  */
 -- ============================================================
 
@@ -22,12 +23,23 @@ SET search_path TO rutasvzla, public, extensions;
 -- Rutina: fn_verificar_ente
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta verificar ente según el contrato de la capacidad.
- * @param[in] p_rif Valor de rif utilizado en la operación.
- * @return Sin valor de retorno.
- * @throws 23514: incumplimiento de regla de integridad.
- * @rr RR-16, RR-82, RR-17
- * @note Bloquea las filas seleccionadas antes de modificar datos.
+ * @brief Comprueba cuenta y competencia territorial del ente.
+ * @spec SDD-TP-03
+ * @restriction RR-16, RR-82, RR-17
+ * @param p_rif RIF de la entidad (VARCHAR).
+ * @return void. Sin valor de negocio; las comprobaciones pueden producir errores.
+ * @details Orígenes consultados: ente_publico, competencia, cuenta_ente_publico.
+ * @note Bloqueos de filas: FOR NO KEY UPDATE. Se conservan según la transacción del llamador.
+ * @exception check_violation RR-16: el ente requiere competencia sobre algún municipio;
+ * RR-82: la competencia no corresponde al nivel territorial; RR-17: el ente requiere una
+ * cuenta.
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_rif Valor de rif utilizado en la operación.
+ * return Sin valor de retorno.
+ * throws 23514: incumplimiento de regla de integridad.
+ * rr RR-16, RR-82, RR-17
+ * note Bloquea las filas seleccionadas antes de modificar datos.
  */
 CREATE FUNCTION fn_verificar_ente(p_rif VARCHAR) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -59,8 +71,16 @@ $$;
 -- Rutina: tf_ente_relaciones
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta ente relaciones según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @brief Ente relaciones.
+ * @spec SDD-TP-03
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Delega comprobaciones o cálculos en fn_verificar_ente. Distingue eventos mediante
+ * TG_OP y versiones OLD/NEW.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_verificar_ente
+ *
+ * @note Documentación previa conservada:
+ * return Resultado exigido por el trigger.
  */
 CREATE FUNCTION tf_ente_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -79,6 +99,16 @@ $$;
 
 -- ------------------------------------------
 -- Trigger: tg_ente_publico_ente
+/**
+ * @brief Ejecuta tf_ente_relaciones ante cambios en ente_publico.
+ * @spec SDD-TP-03
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_ente_relaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_ente_publico_ente
     AFTER INSERT OR UPDATE OR DELETE ON ente_publico
     DEFERRABLE INITIALLY DEFERRED
@@ -86,6 +116,16 @@ CREATE CONSTRAINT TRIGGER tg_ente_publico_ente
 
 -- ------------------------------------------
 -- Trigger: tg_competencia_ente
+/**
+ * @brief Ejecuta tf_ente_relaciones ante cambios en competencia.
+ * @spec SDD-TP-03
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_ente_relaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_competencia_ente
     AFTER INSERT OR UPDATE OR DELETE ON competencia
     DEFERRABLE INITIALLY DEFERRED
@@ -93,6 +133,16 @@ CREATE CONSTRAINT TRIGGER tg_competencia_ente
 
 -- ------------------------------------------
 -- Trigger: tg_cuenta_ente_publico_ente
+/**
+ * @brief Ejecuta tf_ente_relaciones ante cambios en cuenta_ente_publico.
+ * @spec SDD-TP-03
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_ente_relaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_ente_publico_ente
     AFTER INSERT OR UPDATE OR DELETE ON cuenta_ente_publico
     DEFERRABLE INITIALLY DEFERRED
@@ -100,6 +150,13 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_ente_publico_ente
 
 -- HU-31: las escrituras se realizan en una transacción, sin otorgar acceso a tablas.
 -- Se utiliza JSONB únicamente como formato de entrada de las claves de municipio.
+/**
+ * @brief Hash contrasena ente.
+ * @spec SDD-TP-03
+ * @param p_contrasena Contraseña recibida; no registrar su valor (TEXT).
+ * @return TEXT. Resultado según los parámetros de la rutina.
+ * @exception invalid_parameter_value Contraseña inválida para el hash bcrypt.
+ */
 CREATE FUNCTION fn_hash_contrasena_ente(p_contrasena TEXT) RETURNS TEXT
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -109,6 +166,16 @@ BEGIN
     RETURN extensions.crypt(p_contrasena, extensions.gen_salt('bf', 10));
 END $$;
 
+/**
+ * @brief Reemplazar competencias.
+ * @spec SDD-TP-03
+ * @param p_rif RIF de la entidad (VARCHAR).
+ * @param p_municipios municipios (JSONB).
+ * @return VOID. Sin valor de negocio; las comprobaciones pueden producir errores.
+ * @details Orígenes consultados: competencia, jsonb_to_recordset. Escrituras declaradas:
+ * DELETE FROM competencia; INSERT INTO competencia.
+ * @exception invalid_parameter_value Se requiere una lista de municipios.
+ */
 CREATE FUNCTION fn_reemplazar_competencias(p_rif VARCHAR,p_municipios JSONB) RETURNS VOID
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -121,6 +188,26 @@ BEGIN
         FROM jsonb_to_recordset(p_municipios) AS m(nombre_estado TEXT,nombre_municipio TEXT);
 END $$;
 
+/**
+ * @brief Registrar ente.
+ * @spec SDD-TP-03
+ * @param p_rif RIF de la entidad (VARCHAR).
+ * @param p_denominacion denominacion (VARCHAR).
+ * @param p_nivel nivel (VARCHAR).
+ * @param p_enlace enlace (VARCHAR).
+ * @param p_decreto decreto (VARCHAR).
+ * @param p_contrasena Contraseña recibida; no registrar su valor (TEXT).
+ * @param p_municipios municipios (JSONB).
+ * @details Escrituras declaradas: INSERT INTO ente_publico; INSERT INTO cuenta; INSERT INTO
+ * cuenta_ente_publico. Delega comprobaciones o cálculos en fn_administrador_actual,
+ * fn_hash_contrasena_ente, fn_reemplazar_competencias, fn_verificar_ente.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ * @see fn_hash_contrasena_ente
+ * @see fn_reemplazar_competencias
+ * @see fn_verificar_ente
+ */
 CREATE PROCEDURE sp_registrar_ente(p_rif VARCHAR,p_denominacion VARCHAR,p_nivel VARCHAR,
     p_enlace VARCHAR,p_decreto VARCHAR,p_contrasena TEXT,p_municipios JSONB)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -136,6 +223,16 @@ BEGIN
     PERFORM fn_verificar_ente(p_rif);
 END $$;
 
+/**
+ * @brief Consultar entes.
+ * @spec SDD-TP-03
+ * @return SETOF ente_publico. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: ente_publico. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ */
 CREATE FUNCTION fn_consultar_entes() RETURNS SETOF ente_publico
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -143,6 +240,17 @@ BEGIN
     RETURN QUERY SELECT e.* FROM ente_publico e ORDER BY e.denominacion,e.rif_institucional;
 END $$;
 
+/**
+ * @brief Consultar competencias.
+ * @spec SDD-TP-03
+ * @param p_rif RIF de la entidad (VARCHAR).
+ * @return SETOF competencia. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: competencia. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ */
 CREATE FUNCTION fn_consultar_competencias(p_rif VARCHAR) RETURNS SETOF competencia
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -151,6 +259,28 @@ BEGIN
         ORDER BY c.nombre_estado,c.nombre_municipio;
 END $$;
 
+/**
+ * @brief Modificar ente.
+ * @spec SDD-TP-03
+ * @param p_rif RIF de la entidad (VARCHAR).
+ * @param p_nuevo_rif nuevo rif (VARCHAR).
+ * @param p_denominacion denominacion (VARCHAR).
+ * @param p_nivel nivel (VARCHAR).
+ * @param p_enlace enlace (VARCHAR).
+ * @param p_decreto decreto (VARCHAR).
+ * @param p_contrasena Contraseña recibida; no registrar su valor (TEXT).
+ * @param p_municipios municipios (JSONB).
+ * @details Orígenes consultados: cuenta_ente_publico. Escrituras declaradas: UPDATE
+ * ente_publico; UPDATE cuenta. Delega comprobaciones o cálculos en fn_administrador_actual,
+ * fn_hash_contrasena_ente, fn_reemplazar_competencias, fn_verificar_ente.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found Ente inexistente.
+ * @see fn_administrador_actual
+ * @see fn_hash_contrasena_ente
+ * @see fn_reemplazar_competencias
+ * @see fn_verificar_ente
+ */
 CREATE PROCEDURE sp_modificar_ente(p_rif VARCHAR,p_nuevo_rif VARCHAR,p_denominacion VARCHAR,
     p_nivel VARCHAR,p_enlace VARCHAR,p_decreto VARCHAR,p_contrasena TEXT,p_municipios JSONB)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -168,6 +298,21 @@ BEGIN
     PERFORM fn_verificar_ente(p_nuevo_rif);
 END $$;
 
+/**
+ * @brief Eliminar ente.
+ * @spec SDD-TP-03
+ * @param p_rif RIF de la entidad (VARCHAR).
+ * @details Orígenes consultados: ente_publico, pertenece_a, cuenta_ente_publico, competencia,
+ * cuenta. Escrituras declaradas: DELETE FROM competencia; DELETE FROM cuenta_ente_publico;
+ * DELETE FROM ente_publico; DELETE FROM cuenta. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found Ente inexistente.
+ * @exception foreign_key_violation El ente tiene funcionarios asociados.
+ * @see fn_administrador_actual
+ */
 CREATE PROCEDURE sp_eliminar_ente(p_rif VARCHAR)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE

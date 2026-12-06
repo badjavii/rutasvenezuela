@@ -4,6 +4,7 @@
  * @author Javier Otero
  * @brief Reglas y operaciones de reportes seguridad rutas.
  * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ * @spec SDD-TP-09
  */
 -- ============================================================
 
@@ -17,13 +18,30 @@ SET search_path TO rutasvzla, pg_catalog;
 -- (verde sin incidencias, amarillo con no críticas, rojo con crítica).
 -- ------------------------------------------------------------
 /**
- * @brief Calcula el semáforo VA-4 para una ruta visible.
- * @param[in] p_estado Valor de estado utilizado en la operación.
- * @param[in] p_municipio Valor de municipio utilizado en la operación.
- * @param[in] p_ruta Valor de ruta utilizado en la operación.
- * @return Resultado de tipo JSONB.
- * @throws P0002: registro inexistente.
- * @security Comprueba identidad o autorización mediante fn_visitante_actual.
+ * @brief Calcula indicadores de seguridad de la ruta (VA-4).
+ * @spec SDD-TP-09
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_ruta Nombre de la ruta (VARCHAR).
+ * @return JSONB. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: evaluacion_experiencia, evalua_ruta, incidencia,
+ * afecta_hito, conforma, afecta_tramo, se_ubica_en, esta_en, usa. Delega comprobaciones o
+ * cálculos en fn_visitante_actual, fn_ruta_visible, fn_estado_incidencia_vigente. Agrega
+ * registros en JSONB.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found Ruta no disponible.
+ * @see fn_visitante_actual
+ * @see fn_ruta_visible
+ * @see fn_estado_incidencia_vigente
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Valor de estado utilizado en la operación.
+ * param[in] p_municipio Valor de municipio utilizado en la operación.
+ * param[in] p_ruta Valor de ruta utilizado en la operación.
+ * return Resultado de tipo JSONB.
+ * throws P0002: registro inexistente.
+ * security Comprueba identidad o autorización mediante fn_visitante_actual.
  */
 CREATE FUNCTION fn_seguridad_ruta(p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$

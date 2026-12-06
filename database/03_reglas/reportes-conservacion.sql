@@ -4,6 +4,7 @@
  * @author Javier Otero
  * @brief Reglas y operaciones de reportes conservacion.
  * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ * @spec SDD-TP-08
  */
 -- ============================================================
 
@@ -15,11 +16,28 @@ SET search_path TO rutasvzla, pg_catalog;
 
 -- ------------------------------------------------------------
 /**
- * @brief Calcula RP-1 restringido a la competencia institucional.
- * @param[in] p_estado Valor de estado utilizado en la operación.
- * @param[in] p_municipio Valor de municipio utilizado en la operación.
- * @return Resultado de tipo JSONB.
- * @security Comprueba identidad o autorización mediante fn_ente_actual.
+ * @brief Calcula indicadores de conservación e incidencias en el territorio de competencia
+ * (RP-1).
+ * @spec SDD-TP-08
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @return JSONB. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: hito, competencia, incidencia, fn_territorio_incidencia.
+ * Delega comprobaciones o cálculos en fn_ente_actual, fn_estado_incidencia_vigente,
+ * fn_territorio_incidencia.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_ente_actual. Fija search_path a rutasvzla, pg_temp.
+ * @note La fase 04 asigna rv_reader como propietario; las lecturas de competencia e
+ * incidencia quedan sujetas a RLS.
+ * @see fn_ente_actual
+ * @see fn_estado_incidencia_vigente
+ * @see fn_territorio_incidencia
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Valor de estado utilizado en la operación.
+ * param[in] p_municipio Valor de municipio utilizado en la operación.
+ * return Resultado de tipo JSONB.
+ * security Comprueba identidad o autorización mediante fn_ente_actual.
  */
 CREATE FUNCTION fn_reporte_conservacion(p_estado VARCHAR,p_municipio VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -68,9 +86,20 @@ END;
 $$;
 
 /**
- * @brief Recupera exclusivamente los municipios de competencia del ente actual.
- * @return JSONB de claves territoriales para filtrar RP-1.
- * @security No acepta RIF del cliente ni devuelve otras instituciones.
+ * @brief Enumera el territorio consultable por la institución para RP-1.
+ * @spec SDD-TP-08
+ * @return JSONB. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: competencia. Delega comprobaciones o cálculos en
+ * fn_ente_actual. Agrega registros en JSONB.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_ente_actual. Fija search_path a rutasvzla, pg_temp.
+ * @note La fase 04 asigna rv_reader como propietario; las lecturas de competencia e
+ * incidencia quedan sujetas a RLS.
+ * @see fn_ente_actual
+ *
+ * @note Documentación previa conservada:
+ * return JSONB de claves territoriales para filtrar RP-1.
+ * security No acepta RIF del cliente ni devuelve otras instituciones.
  */
 CREATE FUNCTION fn_consultar_territorio_conservacion() RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
