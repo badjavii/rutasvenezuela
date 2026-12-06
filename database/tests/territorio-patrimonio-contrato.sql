@@ -1,8 +1,15 @@
 -- ============================================================
 /**
  * @file database/tests/territorio-patrimonio-contrato.sql
- * @brief Audita el contrato físico de relaciones y referencias del patrimonio.
- * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ * @brief Contrato de las relaciones de territorio y patrimonio.
+ * @spec SDD-TP-07, SDD-TP-06, SDD-TP-04, SDD-TP-05
+ * @test Contrato de las relaciones de territorio y patrimonio.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las estructuras, claves y restricciones exigidas por las comprobaciones
+ * coinciden con el modelo.
+ * @restriction RR-1, RR-12, RR-4
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

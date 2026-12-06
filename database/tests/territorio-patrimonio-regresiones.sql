@@ -1,8 +1,14 @@
 -- ============================================================
 /**
  * @file database/tests/territorio-patrimonio-regresiones.sql
- * @brief Comprueba regresiones de integridad y asociaciones patrimoniales.
- * @note Pruebas SQL de contrato/integración sobre un entorno de prueba; no acreditan por sí solas aceptación de UI.
+ * @brief Regresiones de integridad en territorio y patrimonio.
+ * @spec SDD-TP-07, SDD-TP-06, SDD-TP-04, SDD-TP-05
+ * @test Regresiones de integridad en territorio y patrimonio.
+ * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
+ * @expected Las operaciones y casos límite conservan los resultados esperados.
+ * @restriction RR-85, RR-87, RR-88, RR-92, RR-89, RR-96, RR-97, RR-98, RR-99, RR-100
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 
