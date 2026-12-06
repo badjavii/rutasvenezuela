@@ -1,9 +1,16 @@
 -- ============================================================
 /**
  * @file database/tests/identidad-transaccional.sql
- * @brief Comprueba el contexto de cuenta y las funciones de identidad.
- * @note Fixtures de prueba; distinguir preparación, invocación y aserciones.
  * @author Valeria Loreto
+ * @brief Aislamiento del contexto de identidad y resolución de actores.
+ * @spec SDD-SEG
+ * @test Aislamiento del contexto de identidad y resolución de actores.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected El contexto transaccional determina la identidad sin conceder acceso directo a
+ * las tablas.
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 

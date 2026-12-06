@@ -1,3 +1,19 @@
+/**
+ * @file database/tests/guias-contrataciones-rutinas.sql
+ * @author Sebastián Armas
+ * @brief Contratos de las rutinas de administración, adscripción y contratación de guías.
+ * @spec SDD-MR-01
+ * @test Contratos de las rutinas de administración, adscripción y contratación de guías.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected Los casos de registro, consulta, modificación, eliminación y contratación
+ * satisfacen las comprobaciones.
+ * @fixture fixtures/cuentas-rutinas.sql, fixtures/hitos-prueba.sql
+ * @restriction RR-37, RR-40, RR-116, RR-117, RR-38, RR-41, RR-43, RR-118, RR-61
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ */
+
 -- ==========================================
 -- tests/guias-contrataciones-rutinas.sql
 -- Responsable: Sebastián Armas

@@ -2,8 +2,16 @@
 /**
  * @file database/tests/incidencias-gestion.sql
  * @author Javier Otero
- * @brief Verifica restricciones de objetivo, estado y ciclo de vida de incidencias.
- * @note Suite de contrato o integración SQL con datos ficticios; no confundir con aceptación de UI.
+ * @brief Restricciones y transiciones de incidencias.
+ * @spec SDD-TP-02
+ * @test Restricciones y transiciones de incidencias.
+ * @scenario Ejecuta los casos válidos y de rechazo descritos en los comentarios y aserciones
+ * del archivo.
+ * @expected Las relaciones, estados, verificaciones y cierres satisfacen los casos de
+ * integridad.
+ * @restriction RR-86, RR-91, RR-87, RR-88, RR-90
+ * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
+ * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
  */
 -- ============================================================
 
