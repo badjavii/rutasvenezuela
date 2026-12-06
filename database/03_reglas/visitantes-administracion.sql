@@ -1,10 +1,26 @@
 /**
- * @file visitantes-administracion.sql
+ * @file database/03_reglas/visitantes-administracion.sql
  * @author Valeria Loreto
  * @brief Consulta y mantenimiento del perfil y la cuenta del visitante. HU-09.1 a HU-09.4.
  * @see specs/actors-commerce/actores-identidades/spec.md
+ * @spec SDD-AC-01
  */
-/** @security Comprueba la identidad administrativa antes de devolver datos personales. */
+/**
+ * @brief Visitantes admin.
+ * @spec SDD-AC-01
+ * @return TABLE (id_cuenta integer, cedula_pasaporte varchar, nombres varchar, apellidos
+ * varchar, pais_origen varchar, idioma_nativo varchar, telefono_emergencia varchar,
+ * grupo_sanguineo varchar, accesibilidad varchar). Resultado según los parámetros de la
+ * rutina.
+ * @details Orígenes consultados: visitante, cuenta_visitante. Delega comprobaciones o
+ * cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * security Comprueba la identidad administrativa antes de devolver datos personales.
+ */
 CREATE FUNCTION rutasvzla.fn_visitantes_admin()
 RETURNS TABLE (id_cuenta integer, cedula_pasaporte varchar, nombres varchar, apellidos varchar,
     pais_origen varchar, idioma_nativo varchar, telefono_emergencia varchar,
@@ -19,9 +35,31 @@ END;
 $$;
 
 /**
- * @param[in] p_cuenta Identificador estable en edición. Un valor nulo solicita un alta.
- * @param[in] p_clave Contraseña inicial o nueva. Un valor nulo en edición conserva el hash.
- * @transaction El perfil, la cuenta y su asociación se guardan en la misma transacción.
+ * @brief Guardar visitante.
+ * @spec SDD-AC-01
+ * @param p_cuenta cuenta (integer).
+ * @param p_documento documento (text).
+ * @param p_nombres nombres (text).
+ * @param p_apellidos apellidos (text).
+ * @param p_pais pais (text).
+ * @param p_idioma idioma (text).
+ * @param p_telefono telefono (text).
+ * @param p_grupo grupo (text).
+ * @param p_accesibilidad accesibilidad (text).
+ * @param p_clave clave (text).
+ * @details Orígenes consultados: unnest, cuenta_visitante, visitante. Escrituras declaradas:
+ * INSERT INTO visitante; INSERT INTO cuenta; INSERT INTO cuenta_visitante; UPDATE visitante;
+ * UPDATE cuenta. Delega comprobaciones o cálculos en fn_administrador_actual.
+ * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 22023 Completa los datos del visitante; Revisa la longitud de la contraseña.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_cuenta Identificador estable en edición. Un valor nulo solicita un alta.
+ * param[in] p_clave Contraseña inicial o nueva. Un valor nulo en edición conserva el hash.
+ * transaction El perfil, la cuenta y su asociación se guardan en la misma transacción.
  */
 CREATE PROCEDURE rutasvzla.sp_guardar_visitante(p_cuenta integer,p_documento text,p_nombres text,
     p_apellidos text,p_pais text,p_idioma text,p_telefono text,p_grupo text,p_accesibilidad text,p_clave text)
@@ -56,8 +94,22 @@ END;
 $$;
 
 /**
- * @transaction Bloquea la cuenta, el perfil y su asociación antes de comprobar actividad.
- * @throws 23503 Si hay actividad vinculada. Al eliminar una cuenta sin actividad, la FK
+ * @brief Eliminar visitante.
+ * @spec SDD-AC-01
+ * @param p_cuenta cuenta (integer).
+ * @details Orígenes consultados: cuenta_visitante, visitante, cuenta, realiza,
+ * respaldada_por, adquiere, crea, contrata_visitante, genera. Escrituras declaradas: DELETE
+ * FROM cuenta_visitante; DELETE FROM visitante; DELETE FROM cuenta. Delega comprobaciones o
+ * cálculos en fn_administrador_actual.
+ * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 23503 El visitante tiene %..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * transaction Bloquea la cuenta, el perfil y su asociación antes de comprobar actividad.
+ * throws 23503 Si hay actividad vinculada. Al eliminar una cuenta sin actividad, la FK
  * de sesion_web elimina sus sesiones.
  */
 CREATE PROCEDURE rutasvzla.sp_eliminar_visitante(p_cuenta integer)

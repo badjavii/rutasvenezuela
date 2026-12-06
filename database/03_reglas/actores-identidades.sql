@@ -4,6 +4,8 @@
  * @author Valeria Loreto
  * @brief Reglas y operaciones de actores identidades.
  * @note Las restricciones conservan la autoridad del gestor.
+ * @spec SDD-AC-01
+ * @note Las firmas y el SQL de esta fase conservan su implementación original.
  */
 -- ============================================================
 
@@ -13,10 +15,23 @@ SET search_path = rutasvzla, pg_temp;
 -- RR-61. Serializar sobre la cuenta antes de contar los seis vínculos al cierre.
 -- ------------------------------------------------------------
 /**
- * @brief Comprueba la exclusividad de las asociaciones de actor de la cuenta.
- * @param[in] p_id Valor de id utilizado en la operación.
- * @return Sin valor de retorno.
- * @rr RR-61
+ * @brief Comprueba la especialización total y disjunta de una cuenta entre los seis actores.
+ * @spec SDD-AC-01
+ * @restriction RR-61
+ * @param p_id Identificador de la entidad comprobada (integer).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: cuenta, cuenta_visitante, cuenta_guia, cuenta_comercio,
+ * cuenta_ente_publico, cuenta_funcionario, cuenta_administrador.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE. Se mantienen según la transacción
+ * del llamador.
+ * @exception 23514 RR-61: cada cuenta requiere exactamente un actor.
+ *
+ * @note Documentación previa conservada:
+ * brief Comprueba la exclusividad de las asociaciones de actor de la cuenta.
+ * param[in] p_id Valor de id utilizado en la operación.
+ * return Sin valor de retorno.
+ * rr RR-61
  */
 CREATE FUNCTION fn_verificar_cuenta_actor(p_id integer) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -49,7 +64,14 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición cuenta actor según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @spec SDD-AC-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: OLD.id_cuenta. Delega comprobaciones o cálculos en
+ * fn_verificar_cuenta_actor. Distingue el evento mediante TG_OP y las versiones OLD/NEW
+ * cuando están presentes.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_cuenta_actor
  */
 CREATE FUNCTION tf_cuenta_actor() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -66,30 +88,100 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_cuenta_actor ante cambios en cuenta.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_cuenta_actor
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+/**
+ * @brief Ejecuta tf_cuenta_actor ante cambios en cuenta_visitante.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_cuenta_actor
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_visitante_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_visitante
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+/**
+ * @brief Ejecuta tf_cuenta_actor ante cambios en cuenta_guia.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_cuenta_actor
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_guia_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_guia
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+/**
+ * @brief Ejecuta tf_cuenta_actor ante cambios en cuenta_comercio.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_cuenta_actor
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_comercio_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_comercio
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+/**
+ * @brief Ejecuta tf_cuenta_actor ante cambios en cuenta_ente_publico.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_cuenta_actor
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_ente_publico_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_ente_publico
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+/**
+ * @brief Ejecuta tf_cuenta_actor ante cambios en cuenta_funcionario.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_cuenta_actor
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_funcionario_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_funcionario
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+/**
+ * @brief Ejecuta tf_cuenta_actor ante cambios en cuenta_administrador.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_cuenta_actor
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_administrador_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_administrador
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
@@ -97,10 +189,21 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 -- RR-62
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación verificar visitante identidad según el contrato de la capacidad.
- * @param[in] p_id Valor de id utilizado en la operación.
- * @return Sin valor de retorno.
- * @rr RR-62
+ * @brief Verificar visitante identidad.
+ * @spec SDD-AC-01
+ * @restriction RR-62
+ * @param p_id Identificador de la entidad comprobada (varchar).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: visitante, cuenta_visitante.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE. Se mantienen según la transacción
+ * del llamador.
+ * @exception 23514 RR-62: falta la cuenta de visitante.
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_id Valor de id utilizado en la operación.
+ * return Sin valor de retorno.
+ * rr RR-62
  */
 CREATE FUNCTION fn_verificar_visitante_identidad(p_id varchar) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -117,7 +220,14 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición visitante identidad según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @spec SDD-AC-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: OLD.cedula_pasaporte. Delega comprobaciones o cálculos en
+ * fn_verificar_visitante_identidad. Distingue el evento mediante TG_OP y las versiones
+ * OLD/NEW cuando están presentes.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_visitante_identidad
  */
 CREATE FUNCTION tf_visitante_identidad() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -134,10 +244,30 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_visitante_identidad ante cambios en visitante.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_visitante_identidad
+ */
 CREATE CONSTRAINT TRIGGER tg_visitante_visitante_identidad
 AFTER INSERT OR UPDATE OR DELETE ON visitante
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_visitante_identidad();
 
+/**
+ * @brief Ejecuta tf_visitante_identidad ante cambios en cuenta_visitante.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_visitante_identidad
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_visitante_visitante_identidad
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_visitante
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_visitante_identidad();
@@ -145,10 +275,22 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_visitante_identid
 -- RR-64
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación verificar funcionario identidad según el contrato de la capacidad.
- * @param[in] p_id Valor de id utilizado en la operación.
- * @return Sin valor de retorno.
- * @rr RR-64, RR-68
+ * @brief Verificar funcionario identidad.
+ * @spec SDD-AC-01
+ * @restriction RR-64, RR-68
+ * @param p_id Identificador de la entidad comprobada (varchar).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: funcionario, cuenta_funcionario, pertenece_a.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE. Se mantienen según la transacción
+ * del llamador.
+ * @exception 23514 RR-64: falta la cuenta de funcionario; RR-68: falta el ente del
+ * funcionario.
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_id Valor de id utilizado en la operación.
+ * return Sin valor de retorno.
+ * rr RR-64, RR-68
  */
 CREATE FUNCTION fn_verificar_funcionario_identidad(p_id varchar) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -169,7 +311,14 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición funcionario identidad según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @spec SDD-AC-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: OLD.cedula_funcionario. Delega comprobaciones o cálculos en
+ * fn_verificar_funcionario_identidad. Distingue el evento mediante TG_OP y las versiones
+ * OLD/NEW cuando están presentes.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_funcionario_identidad
  */
 CREATE FUNCTION tf_funcionario_identidad() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -186,14 +335,44 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_funcionario_identidad ante cambios en funcionario.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_funcionario_identidad
+ */
 CREATE CONSTRAINT TRIGGER tg_funcionario_funcionario_identidad
 AFTER INSERT OR UPDATE OR DELETE ON funcionario
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_funcionario_identidad();
 
+/**
+ * @brief Ejecuta tf_funcionario_identidad ante cambios en cuenta_funcionario.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_funcionario_identidad
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_funcionario_funcionario_identidad
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_funcionario
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_funcionario_identidad();
 
+/**
+ * @brief Ejecuta tf_funcionario_identidad ante cambios en pertenece_a.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_funcionario_identidad
+ */
 CREATE CONSTRAINT TRIGGER tg_pertenece_a_funcionario_identidad
 AFTER INSERT OR UPDATE OR DELETE ON pertenece_a
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_funcionario_identidad();
@@ -201,10 +380,21 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_funcionario_ident
 -- RR-65
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta la operación verificar administrador identidad según el contrato de la capacidad.
- * @param[in] p_id Valor de id utilizado en la operación.
- * @return Sin valor de retorno.
- * @rr RR-65
+ * @brief Verificar administrador identidad.
+ * @spec SDD-AC-01
+ * @restriction RR-65
+ * @param p_id Identificador de la entidad comprobada (varchar).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: administrador, cuenta_administrador.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE. Se mantienen según la transacción
+ * del llamador.
+ * @exception 23514 RR-65: falta la cuenta de administrador.
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_id Valor de id utilizado en la operación.
+ * return Sin valor de retorno.
+ * rr RR-65
  */
 CREATE FUNCTION fn_verificar_administrador_identidad(p_id varchar) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -221,7 +411,14 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Comprueba la condición administrador identidad según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @spec SDD-AC-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: OLD.cedula_admin. Delega comprobaciones o cálculos en
+ * fn_verificar_administrador_identidad. Distingue el evento mediante TG_OP y las versiones
+ * OLD/NEW cuando están presentes.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_administrador_identidad
  */
 CREATE FUNCTION tf_administrador_identidad() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -238,10 +435,30 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_administrador_identidad ante cambios en administrador.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_administrador_identidad
+ */
 CREATE CONSTRAINT TRIGGER tg_administrador_administrador_identidad
 AFTER INSERT OR UPDATE OR DELETE ON administrador
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_administrador_identidad();
 
+/**
+ * @brief Ejecuta tf_administrador_identidad ante cambios en cuenta_administrador.
+ * @spec SDD-AC-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_administrador_identidad
+ */
 CREATE CONSTRAINT TRIGGER tg_cuenta_administrador_administrador_identidad
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_administrador
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_administrador_identidad();
@@ -249,8 +466,19 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_administrador_ide
 -- Contexto establecido por la aplicación para esta transacción.
 -- ------------------------------------------------------------
 /**
- * @brief Valida y recupera la cuenta del contexto transaccional.
- * @return Resultado de tipo integer.
+ * @brief Resuelve la cuenta lógica desde el contexto transaccional de la aplicación.
+ * @spec SDD-AC-01
+ * @return integer. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: cuenta.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @exception 42501 No hay una sesión válida.
+ *
+ * @note Documentación previa conservada:
+ * brief Valida y recupera la cuenta del contexto transaccional.
+ * return Resultado de tipo integer.
  */
 CREATE FUNCTION fn_cuenta_actual() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -273,8 +501,21 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Resuelve la cédula administrativa de la cuenta actual.
- * @return Resultado de tipo varchar.
- * @security Resuelve la identidad mediante fn_cuenta_actual.
+ * @spec SDD-AC-01
+ * @return varchar. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: cuenta_administrador. Delega comprobaciones o cálculos en
+ * fn_cuenta_actual.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_cuenta_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 42501 La cuenta no corresponde a un administrador.
+ * @see fn_cuenta_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Resuelve la cédula administrativa de la cuenta actual.
+ * return Resultado de tipo varchar.
+ * security Resuelve la identidad mediante fn_cuenta_actual.
  */
 CREATE FUNCTION fn_administrador_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -294,8 +535,21 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Resuelve la cédula o pasaporte del visitante.
- * @return Resultado de tipo varchar.
- * @security Resuelve la identidad mediante fn_cuenta_actual.
+ * @spec SDD-AC-01
+ * @return varchar. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: cuenta_visitante. Delega comprobaciones o cálculos en
+ * fn_cuenta_actual.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_cuenta_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 42501 La cuenta no corresponde al actor solicitado.
+ * @see fn_cuenta_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Resuelve la cédula o pasaporte del visitante.
+ * return Resultado de tipo varchar.
+ * security Resuelve la identidad mediante fn_cuenta_actual.
  */
 CREATE FUNCTION fn_visitante_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -315,8 +569,21 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Resuelve el RIF jurídico del comercio.
- * @return Resultado de tipo varchar.
- * @security Resuelve la identidad mediante fn_cuenta_actual.
+ * @spec SDD-AC-01
+ * @return varchar. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: cuenta_comercio. Delega comprobaciones o cálculos en
+ * fn_cuenta_actual.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_cuenta_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 42501 La cuenta no corresponde al actor solicitado.
+ * @see fn_cuenta_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Resuelve el RIF jurídico del comercio.
+ * return Resultado de tipo varchar.
+ * security Resuelve la identidad mediante fn_cuenta_actual.
  */
 CREATE FUNCTION fn_comercio_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -336,8 +603,21 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Resuelve la cédula del funcionario.
- * @return Resultado de tipo varchar.
- * @security Resuelve la identidad mediante fn_cuenta_actual.
+ * @spec SDD-AC-01
+ * @return varchar. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: cuenta_funcionario. Delega comprobaciones o cálculos en
+ * fn_cuenta_actual.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_cuenta_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 42501 La cuenta no corresponde al actor solicitado.
+ * @see fn_cuenta_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Resuelve la cédula del funcionario.
+ * return Resultado de tipo varchar.
+ * security Resuelve la identidad mediante fn_cuenta_actual.
  */
 CREATE FUNCTION fn_funcionario_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -357,8 +637,21 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Resuelve el RIF institucional de la cuenta.
- * @return Resultado de tipo varchar.
- * @security Resuelve la identidad mediante fn_cuenta_actual.
+ * @spec SDD-AC-01
+ * @return varchar. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: cuenta_ente_publico. Delega comprobaciones o cálculos en
+ * fn_cuenta_actual.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_cuenta_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 42501 La cuenta no corresponde al actor solicitado.
+ * @see fn_cuenta_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Resuelve el RIF institucional de la cuenta.
+ * return Resultado de tipo varchar.
+ * security Resuelve la identidad mediante fn_cuenta_actual.
  */
 CREATE FUNCTION fn_ente_actual() RETURNS varchar
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -379,8 +672,22 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Recupera RTN y licencia del guía.
- * @return Resultado de tipo TABLE (rtn varchar, codigo_licencia varchar).
- * @security Resuelve la identidad mediante fn_cuenta_actual.
+ * @spec SDD-AC-01
+ * @return TABLE (rtn varchar, codigo_licencia varchar). Resultado según los parámetros y las
+ * comprobaciones de la rutina.
+ * @details Orígenes consultados: cuenta_guia. Delega comprobaciones o cálculos en
+ * fn_cuenta_actual.
+ * @note Bloqueos explícitos de filas: FOR SHARE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_cuenta_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 42501 La cuenta no corresponde al actor solicitado.
+ * @see fn_cuenta_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Recupera RTN y licencia del guía.
+ * return Resultado de tipo TABLE (rtn varchar, codigo_licencia varchar).
+ * security Resuelve la identidad mediante fn_cuenta_actual.
  */
 CREATE FUNCTION fn_guia_actual() RETURNS TABLE (rtn varchar, codigo_licencia varchar)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$

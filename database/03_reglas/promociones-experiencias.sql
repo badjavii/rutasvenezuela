@@ -3,7 +3,7 @@
  * @file database/03_reglas/promociones-experiencias.sql
  * @author Valeria Loreto
  * @brief Reglas y operaciones de promociones experiencias.
- * @note Plantilla pendiente; no acredita implementación.
+ * @spec SDD-AC-04
  */
 -- ============================================================
 
@@ -15,6 +15,20 @@
 SET search_path TO rutasvzla, public, extensions;
 
 -- Al confirmar, cada experiencia debe conservar sus vínculos obligatorios.
+/**
+ * @brief Comprueba las participaciones y destinos de una experiencia turística.
+ * @spec SDD-AC-04
+ * @restriction RR-69, RR-70, RR-71, RR-126, RR-125, RR-124
+ * @param p_titulo titulo (varchar).
+ * @param p_fecha Fecha u hora (date).
+ * @return void. Sin valor de negocio; las comprobaciones pueden producir errores.
+ * @details Orígenes consultados: experiencia_turistica, promueve, dirige, transcurre,
+ * ruta_fija, ruta_dinamica, incluye, conforma, incluye_comercio.
+ * @note Bloqueos de filas: FOR NO KEY UPDATE, FOR SHARE. Se conservan según la transacción
+ * del llamador.
+ * @exception 23514 RR-69: falta el comercio promotor; RR-70: falta el guía; RR-71: falta la
+ * ruta; RR-126: la ruta debe ser fija o dinámica pública; entre otras condiciones.
+ */
 CREATE FUNCTION fn_verificar_experiencia(p_titulo varchar, p_fecha date) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -65,6 +79,15 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Experiencia vinculos.
+ * @spec SDD-AC-04
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Delega comprobaciones o cálculos en fn_verificar_experiencia. Distingue eventos
+ * mediante TG_OP y versiones OLD/NEW.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_verificar_experiencia
+ */
 CREATE FUNCTION tf_experiencia_vinculos() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -79,31 +102,100 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_experiencia_vinculos ante cambios en experiencia_turistica.
+ * @spec SDD-AC-04
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_experiencia_vinculos
+ */
 CREATE CONSTRAINT TRIGGER tg_experiencia_turistica_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON experiencia_turistica
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+/**
+ * @brief Ejecuta tf_experiencia_vinculos ante cambios en promueve.
+ * @spec SDD-AC-04
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_experiencia_vinculos
+ */
 CREATE CONSTRAINT TRIGGER tg_promueve_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON promueve
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+/**
+ * @brief Ejecuta tf_experiencia_vinculos ante cambios en dirige.
+ * @spec SDD-AC-04
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_experiencia_vinculos
+ */
 CREATE CONSTRAINT TRIGGER tg_dirige_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON dirige
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+/**
+ * @brief Ejecuta tf_experiencia_vinculos ante cambios en transcurre.
+ * @spec SDD-AC-04
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_experiencia_vinculos
+ */
 CREATE CONSTRAINT TRIGGER tg_transcurre_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON transcurre
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+/**
+ * @brief Ejecuta tf_experiencia_vinculos ante cambios en incluye.
+ * @spec SDD-AC-04
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_experiencia_vinculos
+ */
 CREATE CONSTRAINT TRIGGER tg_incluye_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON incluye
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+/**
+ * @brief Ejecuta tf_experiencia_vinculos ante cambios en incluye_comercio.
+ * @spec SDD-AC-04
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_experiencia_vinculos
+ */
 CREATE CONSTRAINT TRIGGER tg_incluye_comercio_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON incluye_comercio
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
 -- RR-125/126 también deben cumplirse si se modifica la ruta después de publicar.
+/**
+ * @brief Experiencias de ruta.
+ * @spec SDD-AC-04
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: transcurre. Delega comprobaciones o cálculos en
+ * fn_verificar_experiencia.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_verificar_experiencia
+ */
 CREATE FUNCTION tf_experiencias_de_ruta() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -127,14 +219,44 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Ejecuta tf_experiencias_de_ruta ante cambios en conforma.
+ * @spec SDD-AC-04
+ * @event UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_experiencias_de_ruta
+ */
 CREATE CONSTRAINT TRIGGER tg_conforma_experiencias
 AFTER UPDATE OR DELETE ON conforma
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencias_de_ruta();
 
+/**
+ * @brief Ejecuta tf_experiencias_de_ruta ante cambios en ruta_dinamica.
+ * @spec SDD-AC-04
+ * @event UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_experiencias_de_ruta
+ */
 CREATE CONSTRAINT TRIGGER tg_ruta_dinamica_experiencias
 AFTER UPDATE OR DELETE ON ruta_dinamica
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencias_de_ruta();
 
+/**
+ * @brief Ejecuta tf_experiencias_de_ruta ante cambios en ruta_fija.
+ * @spec SDD-AC-04
+ * @event UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_experiencias_de_ruta
+ */
 CREATE CONSTRAINT TRIGGER tg_ruta_fija_experiencias
 AFTER UPDATE OR DELETE ON ruta_fija
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencias_de_ruta();
@@ -142,6 +264,17 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencias_de_r
 -- HU-32. Mostrar únicamente las promociones de la ruta elegida; ambos extremos son inclusivos.
 -- RR-126. Son candidatas las rutas fijas y las dinámicas públicas, incluso si
 -- todavía no tienen experiencias o si todas quedaron fuera de vigencia.
+/**
+ * @brief Rutas para promociones.
+ * @spec SDD-AC-04
+ * @return TABLE (nombre_estado varchar, nombre_municipio varchar, nombre_ruta varchar).
+ * Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: ruta_fija, ruta_dinamica. Delega comprobaciones o cálculos
+ * en fn_visitante_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_visitante_actual
+ */
 CREATE FUNCTION fn_rutas_para_promociones()
 RETURNS TABLE (nombre_estado varchar, nombre_municipio varchar, nombre_ruta varchar)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -155,6 +288,21 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Experiencias vigentes.
+ * @spec SDD-AC-04
+ * @param p_estado Nombre del estado (varchar).
+ * @param p_municipio Nombre del municipio (varchar).
+ * @param p_ruta Nombre de la ruta (varchar).
+ * @return TABLE (titulo varchar, fecha_activacion date, descripcion text, precio_total
+ * numeric, porcentaje_descuento numeric, cupo_maximo integer, codigo_promocional varchar).
+ * Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: transcurre, experiencia_turistica. Delega comprobaciones o
+ * cálculos en fn_visitante_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_visitante_actual
+ */
 CREATE FUNCTION fn_experiencias_vigentes(p_estado varchar, p_municipio varchar, p_ruta varchar)
 RETURNS TABLE (titulo varchar, fecha_activacion date, descripcion text, precio_total numeric,
                porcentaje_descuento numeric, cupo_maximo integer, codigo_promocional varchar)
@@ -172,6 +320,21 @@ END;
 $$;
 
 -- HU-18: la cuenta de la transacción identifica al promotor o al guía.
+/**
+ * @brief Actor experiencias.
+ * @spec SDD-AC-04
+ * @param[out] rif RIF de la entidad (varchar).
+ * @param[out] rtn Registro turístico nacional (varchar).
+ * @param[out] licencia Código de licencia (varchar).
+ * @return record. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: fn_guia_actual. Delega comprobaciones o cálculos en
+ * fn_comercio_actual, fn_guia_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_comercio_actual, fn_guia_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 42501 Se requiere un comercio o un guía.
+ * @see fn_comercio_actual
+ * @see fn_guia_actual
+ */
 CREATE FUNCTION fn_actor_experiencias(OUT rif varchar, OUT rtn varchar, OUT licencia varchar)
 RETURNS record LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
@@ -186,12 +349,27 @@ $$;
 -- Vistas de apoyo de V11, en vez de subconsultas en el SELECT y en el FROM. Sin GRANT:
 -- solo las leen las funciones SECURITY DEFINER.
 -- Las rutas que admiten experiencias: las fijas y las dinámicas públicas.
+/**
+ * @brief Expone la relación auxiliar de ruta para experiencia.
+ * @spec SDD-AC-04
+ * @details Vista convencional. Orígenes expresos: ruta_fija, ruta_dinamica.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_ruta_para_experiencia AS
 SELECT nombre_estado,nombre_municipio,nombre_ruta FROM ruta_fija
 UNION ALL
 SELECT nombre_estado,nombre_municipio,nombre_ruta FROM ruta_dinamica WHERE visibilidad='pública';
 
 -- Los hitos de cada ruta en orden de visita.
+/**
+ * @brief Expone la relación auxiliar de ruta paradas experiencia.
+ * @spec SDD-AC-04
+ * @details Vista convencional. Orígenes expresos: conforma. Agrupa filas por clave. Construye
+ * agregados JSONB.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_ruta_paradas_experiencia AS
 SELECT c.estado_ruta,c.municipio_ruta,c.nombre_ruta,
     jsonb_agg(jsonb_build_array(c.estado_hito,c.municipio_hito,c.parroquia_hito,c.nombre_hito) ORDER BY c.orden) AS stops
@@ -199,6 +377,14 @@ FROM conforma c
 GROUP BY c.estado_ruta,c.municipio_ruta,c.nombre_ruta;
 
 -- Los hitos y los comercios incluidos en cada experiencia.
+/**
+ * @brief Expone la relación auxiliar de experiencia paradas.
+ * @spec SDD-AC-04
+ * @details Vista convencional. Orígenes expresos: incluye. Agrupa filas por clave. Construye
+ * agregados JSONB.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_experiencia_paradas AS
 SELECT i.titulo,i.fecha_activacion,
     jsonb_agg(jsonb_build_array(i.nombre_estado,i.nombre_municipio,i.nombre_parroquia,i.nombre_hito)
@@ -206,11 +392,29 @@ SELECT i.titulo,i.fecha_activacion,
 FROM incluye i
 GROUP BY i.titulo,i.fecha_activacion;
 
+/**
+ * @brief Expone la relación auxiliar de experiencia servicios.
+ * @spec SDD-AC-04
+ * @details Vista convencional. Orígenes expresos: incluye_comercio, comercio. Agrupa filas
+ * por clave. Construye agregados JSONB.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_experiencia_servicios AS
 SELECT i.titulo,i.fecha_activacion,jsonb_agg(s.razon_social ORDER BY s.razon_social) AS services
 FROM incluye_comercio i JOIN comercio s USING(rif_juridico)
 GROUP BY i.titulo,i.fecha_activacion;
 
+/**
+ * @brief Opciones experiencia.
+ * @spec SDD-AC-04
+ * @return jsonb. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: fn_actor_experiencias, comercio, guia,
+ * v_ruta_para_experiencia, v_ruta_paradas_experiencia. Delega comprobaciones o cálculos en
+ * fn_actor_experiencias. Agrega registros en JSONB.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_actor_experiencias
+ */
 CREATE FUNCTION fn_opciones_experiencia() RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE
@@ -241,6 +445,16 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Mis experiencias.
+ * @spec SDD-AC-04
+ * @return SETOF jsonb. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: fn_actor_experiencias, experiencia_turistica, promueve,
+ * comercio, dirige, transcurre, v_experiencia_paradas, v_experiencia_servicios. Delega
+ * comprobaciones o cálculos en fn_actor_experiencias.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_actor_experiencias
+ */
 CREATE FUNCTION fn_mis_experiencias() RETURNS SETOF jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE actor record;
@@ -261,6 +475,31 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Registrar experiencia.
+ * @spec SDD-AC-04
+ * @param p_titulo titulo (varchar).
+ * @param p_inicio inicio (date).
+ * @param p_fin fin (date).
+ * @param p_descripcion Descripción de la entidad (text).
+ * @param p_precio precio (numeric).
+ * @param p_cupo cupo (integer).
+ * @param p_descuento descuento (numeric).
+ * @param p_codigo Código identificador (varchar).
+ * @param p_promotor promotor (varchar).
+ * @param p_guia guia (jsonb).
+ * @param p_ruta Nombre de la ruta (jsonb).
+ * @param p_hitos hitos (jsonb).
+ * @param p_servicios servicios (jsonb).
+ * @details Orígenes consultados: fn_actor_experiencias, actor.rif, jsonb_build_array,
+ * jsonb_array_elements, jsonb_array_elements_text. Escrituras declaradas: INSERT INTO
+ * experiencia_turistica; INSERT INTO promueve; INSERT INTO dirige; INSERT INTO transcurre;
+ * INSERT INTO incluye; INSERT INTO incluye_comercio. Delega comprobaciones o cálculos en
+ * fn_actor_experiencias.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception 42501 Solo puedes registrar tus propias experiencias.
+ * @see fn_actor_experiencias
+ */
 CREATE PROCEDURE sp_registrar_experiencia(
     p_titulo varchar, p_inicio date, p_fin date, p_descripcion text, p_precio numeric,
     p_cupo integer, p_descuento numeric, p_codigo varchar, p_promotor varchar,
@@ -285,6 +524,19 @@ END;
 $$;
 
 -- HU-18.3/4. Verificar y bloquear la experiencia y los vínculos de autoría.
+/**
+ * @brief Bloquear experiencia propia.
+ * @spec SDD-AC-04
+ * @param p_titulo titulo (varchar).
+ * @param p_inicio inicio (date).
+ * @return void. Sin valor de negocio; las comprobaciones pueden producir errores.
+ * @details Orígenes consultados: fn_actor_experiencias, experiencia_turistica, promueve,
+ * dirige. Delega comprobaciones o cálculos en fn_actor_experiencias.
+ * @note Bloqueos de filas: FOR UPDATE, FOR SHARE. Se conservan según la transacción del
+ * llamador.
+ * @exception 42501 La experiencia ya no está disponible para esta cuenta.
+ * @see fn_actor_experiencias
+ */
 CREATE FUNCTION fn_bloquear_experiencia_propia(p_titulo varchar, p_inicio date) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
 DECLARE actor record;
@@ -302,6 +554,26 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Modificar experiencia.
+ * @spec SDD-AC-04
+ * @restriction RR-134
+ * @param p_original original (varchar).
+ * @param p_fecha_original fecha original (date).
+ * @param p_titulo titulo (varchar).
+ * @param p_inicio inicio (date).
+ * @param p_fin fin (date).
+ * @param p_descripcion Descripción de la entidad (text).
+ * @param p_precio precio (numeric).
+ * @param p_cupo cupo (integer).
+ * @param p_descuento descuento (numeric).
+ * @param p_codigo Código identificador (varchar).
+ * @details Orígenes consultados: ampara, credencial_digital. Escrituras declaradas: UPDATE
+ * experiencia_turistica. Delega comprobaciones o cálculos en fn_bloquear_experiencia_propia.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @exception 23514 Las nuevas fechas o el cupo excluyen una credencial existente.
+ * @see fn_bloquear_experiencia_propia
+ */
 CREATE PROCEDURE sp_modificar_experiencia(
     p_original varchar, p_fecha_original date, p_titulo varchar, p_inicio date, p_fin date,
     p_descripcion text, p_precio numeric, p_cupo integer, p_descuento numeric, p_codigo varchar
@@ -323,6 +595,16 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Eliminar experiencia.
+ * @spec SDD-AC-04
+ * @param p_titulo titulo (varchar).
+ * @param p_inicio inicio (date).
+ * @details Orígenes consultados: experiencia_turistica. Escrituras declaradas: DELETE FROM
+ * experiencia_turistica. Delega comprobaciones o cálculos en fn_bloquear_experiencia_propia.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_bloquear_experiencia_propia
+ */
 CREATE PROCEDURE sp_eliminar_experiencia(p_titulo varchar, p_inicio date)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN

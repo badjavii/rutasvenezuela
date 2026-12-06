@@ -48,3 +48,12 @@ Fuente de RR: [catálogo oficial](../requirements/relational-rules.csv).
 - Explicar el efecto de ON UPDATE y ON DELETE desde la fila referenciada hacia las filas dependientes; distinguir borrar una asociación de borrar una entidad. Si no se declaran acciones, el valor predeterminado de PostgreSQL es NO ACTION, no RESTRICT.
 - Conservar las decisiones de HU y los efectos sobre historiales, especializaciones y catálogos. No atribuir a una FK participación total, exclusividad global ni autorización.
 - Mantener las sentencias y agrupaciones ALTER TABLE originales; comprobar los tokens SQL antes y después, incluidos los literales.
+
+## Convenciones para database/03_reglas
+
+- Documentar cada función, procedimiento, vista y trigger con `@brief`, `@spec` y `@restriction` cuando corresponde. Identificar las RR de la implementación; conservar las justificaciones previas de diseño.
+- `@param` identifica los parámetros de la firma, incluido el modo OUT/INOUT cuando corresponda. `@return` describe el tipo y significado del resultado; `@exception` identifica los errores declarados y su condición. No asumir que la lista de errores es exhaustiva.
+- Explicar lecturas, escrituras, rutinas llamadas, bloqueos explícitos, contexto de identidad y decisiones de seguridad. `@pre` y `@post` solo para condiciones sustentadas por el código. Un SECURITY DEFINER no constituye autorización por sí solo.
+- Para triggers: `@event`, `@timing` y `@granularity` identifican evento, momento y nivel. Documentar OLD/NEW, restricciones diferidas y dependencias de la función de disparo. Los bloques de generación dinámica conservan la sentencia original.
+- Para vistas: describir origen, agregación y propiedad; no atribuirles aislamiento sin revisar RLS y permisos. Para las cuatro funciones de lectura sujetas a RLS, considerar su cambio de propietario en fase 04.
+- Los comentarios no cambian el SQL ejecutable ni la firma; conservar también las notas históricas relevantes para la defensa.

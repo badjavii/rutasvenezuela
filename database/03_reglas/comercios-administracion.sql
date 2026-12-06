@@ -1,10 +1,20 @@
 /**
- * @file comercios-administracion.sql
+ * @file database/03_reglas/comercios-administracion.sql
  * @author Valeria Loreto
  * @brief Registro, actualización y eliminación de comercios con sus relaciones.
+ * @spec SDD-AC-02
+ * @note Las firmas y el SQL de esta fase conservan su implementación original.
  */
 -- Los horarios de cada comercio, para unirlos con LEFT JOIN en vez de una subconsulta en
 -- el SELECT. Sin GRANT: solo la lee la función SECURITY DEFINER.
+/**
+ * @brief Expone la relación auxiliar de comercio horarios admin.
+ * @spec SDD-AC-02
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * disponible. Agrupa las filas para obtener resultados por clave. Construye agregados JSONB.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_comercio_horarios_admin AS
 SELECT d.rif_juridico,
        jsonb_agg(jsonb_build_object('day',d.dia_semana,'opens',d.hora_apertura,'closes',d.hora_cierre)
@@ -13,6 +23,20 @@ FROM disponible d
 GROUP BY d.rif_juridico;
 
 -- HU-30. El id de cuenta identifica al comercio aun después de cambiar su RIF.
+/**
+ * @brief Comercios admin.
+ * @spec SDD-AC-02
+ * @param p_cuenta cuenta (integer).
+ * @return TABLE (id_cuenta integer,rif_juridico varchar,razon_social
+ * varchar,categoria_comercial varchar, aforo integer,permiso_sanitario
+ * varchar,cuenta_bancaria varchar,latitud numeric,longitud numeric, elevacion
+ * numeric,horarios jsonb). Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: comercio, cuenta_comercio, ubicado,
+ * v_comercio_horarios_admin. Delega comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ */
 CREATE FUNCTION rutasvzla.fn_comercios_admin(p_cuenta integer)
 RETURNS TABLE (id_cuenta integer,rif_juridico varchar,razon_social varchar,categoria_comercial varchar,
     aforo integer,permiso_sanitario varchar,cuenta_bancaria varchar,latitud numeric,longitud numeric,
@@ -28,6 +52,37 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Guardar comercio.
+ * @spec SDD-AC-02
+ * @param p_cuenta cuenta (integer).
+ * @param p_rif RIF de la entidad (text).
+ * @param p_razon razon (text).
+ * @param p_categoria categoria (text).
+ * @param p_aforo aforo (integer).
+ * @param p_permiso permiso (text).
+ * @param p_banco banco (text).
+ * @param p_latitud Latitud geográfica (numeric).
+ * @param p_longitud Longitud geográfica (numeric).
+ * @param p_elevacion elevacion (numeric).
+ * @param p_horarios horarios (jsonb).
+ * @param p_clave clave (text).
+ * @details Orígenes consultados: comercio, cuenta_comercio, jsonb_to_recordset, disponible,
+ * reserva_comercio, credencial_digital. Escrituras declaradas: INSERT INTO comercio; INSERT
+ * INTO cuenta; INSERT INTO cuenta_comercio; UPDATE comercio; UPDATE cuenta; INSERT INTO
+ * ubicacion_geografica; INSERT INTO ubicado; INSERT INTO horario; DELETE FROM disponible;
+ * INSERT INTO disponible. Delega comprobaciones o cálculos en fn_administrador_actual,
+ * fn_horario_credencial.
+ * @note Bloqueos explícitos de filas: FOR UPDATE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 22023 Completa los datos del comercio; Revisa las coordenadas; Revisa la
+ * longitud de la contraseña; Se requiere al menos una franja horaria.
+ * @exception 23514 Una reserva queda fuera del nuevo horario.
+ * @see fn_administrador_actual
+ * @see fn_horario_credencial
+ */
 CREATE PROCEDURE rutasvzla.sp_guardar_comercio(p_cuenta integer,p_rif text,p_razon text,p_categoria text,p_aforo integer,
     p_permiso text,p_banco text,p_latitud numeric,p_longitud numeric,p_elevacion numeric,p_horarios jsonb,p_clave text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -81,6 +136,19 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Eliminar comercio.
+ * @spec SDD-AC-02
+ * @param p_cuenta cuenta (integer).
+ * @details Orígenes consultados: comercio, cuenta_comercio, cuenta. Escrituras declaradas:
+ * DELETE FROM comercio; DELETE FROM cuenta. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @note Bloqueos explícitos de filas: FOR UPDATE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ */
 CREATE PROCEDURE rutasvzla.sp_eliminar_comercio(p_cuenta integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 DECLARE rif varchar;

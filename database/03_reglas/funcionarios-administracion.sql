@@ -1,10 +1,23 @@
 /**
- * @file funcionarios-administracion.sql
+ * @file database/03_reglas/funcionarios-administracion.sql
  * @author Valeria Loreto
  * @brief Gestión del funcionario, su cuenta y su adscripción institucional (HU-26).
  * @see specs/actors-commerce/actores-identidades/spec.md
+ * @spec SDD-AC-01
+ * @note Las firmas y el SQL de esta fase conservan su implementación original.
  */
 -- HU-26. El rol habilita la rutina y la asociación de la cuenta identifica al administrador.
+/**
+ * @brief Instituciones para funcionarios.
+ * @spec SDD-AC-01
+ * @return TABLE (rif_institucional varchar, denominacion varchar). Resultado según los
+ * parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: ente_publico. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ */
 CREATE FUNCTION rutasvzla.fn_instituciones_para_funcionarios()
 RETURNS TABLE (rif_institucional varchar, denominacion varchar)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -14,6 +27,19 @@ BEGIN
 END;
 $$;
 
+/**
+ * @brief Funcionarios admin.
+ * @spec SDD-AC-01
+ * @param p_institucion institucion (text).
+ * @return TABLE (id_cuenta integer,cedula_funcionario varchar,nombre_funcionario varchar,
+ * cargo varchar,rif_institucional varchar,denominacion varchar). Resultado según los
+ * parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: funcionario, cuenta_funcionario, pertenece_a, ente_publico.
+ * Delega comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ */
 CREATE FUNCTION rutasvzla.fn_funcionarios_admin(p_institucion text)
 RETURNS TABLE (id_cuenta integer,cedula_funcionario varchar,nombre_funcionario varchar,
     cargo varchar,rif_institucional varchar,denominacion varchar)
@@ -30,9 +56,29 @@ END;
 $$;
 
 /**
- * @param[in] p_cuenta Cuenta estable en edición, nula al registrar.
- * @param[in] p_clave En edición, una clave nula conserva la contraseña.
- * @transaction La adscripción, el perfil y la cuenta se escriben juntos.
+ * @brief Guardar funcionario.
+ * @spec SDD-AC-01
+ * @param p_cuenta cuenta (integer).
+ * @param p_cedula Documento identificador del actor (text).
+ * @param p_nombre Nombre del objeto consultado o modificado (text).
+ * @param p_cargo cargo (text).
+ * @param p_institucion institucion (text).
+ * @param p_clave clave (text).
+ * @details Orígenes consultados: funcionario, cuenta_funcionario. Escrituras declaradas:
+ * INSERT INTO funcionario; INSERT INTO pertenece_a; INSERT INTO cuenta; INSERT INTO
+ * cuenta_funcionario; UPDATE funcionario; UPDATE pertenece_a; UPDATE cuenta. Delega
+ * comprobaciones o cálculos en fn_administrador_actual.
+ * @note Bloqueos explícitos de filas: FOR UPDATE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 22023 Completa los datos del funcionario; Revisa la longitud de la contraseña.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_cuenta Cuenta estable en edición, nula al registrar.
+ * param[in] p_clave En edición, una clave nula conserva la contraseña.
+ * transaction La adscripción, el perfil y la cuenta se escriben juntos.
  */
 CREATE PROCEDURE rutasvzla.sp_guardar_funcionario(p_cuenta integer,p_cedula text,p_nombre text,
     p_cargo text,p_institucion text,p_clave text)
@@ -68,8 +114,24 @@ BEGIN
 END;
 $$;
 
-/** @transaction Bloquea el perfil, su asociación y la cuenta antes del borrado.
- * @throws 23503 Las incidencias vinculadas impiden eliminar el historial de la cuenta.
+/**
+ * @brief Eliminar funcionario.
+ * @spec SDD-AC-01
+ * @param p_cuenta cuenta (integer).
+ * @details Orígenes consultados: funcionario, cuenta_funcionario, cuenta, verifica, cierra,
+ * pertenece_a. Escrituras declaradas: DELETE FROM pertenece_a; DELETE FROM
+ * cuenta_funcionario; DELETE FROM funcionario; DELETE FROM cuenta. Delega comprobaciones o
+ * cálculos en fn_administrador_actual.
+ * @note Bloqueos explícitos de filas: FOR UPDATE. Se mantienen según la transacción del
+ * llamador.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 23503 El funcionario verificó o cerró incidencias..
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * transaction Bloquea el perfil, su asociación y la cuenta antes del borrado.
+ * throws 23503 Las incidencias vinculadas impiden eliminar el historial de la cuenta.
  */
 CREATE PROCEDURE rutasvzla.sp_eliminar_funcionario(p_cuenta integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$

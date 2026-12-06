@@ -4,6 +4,7 @@
  * @author Javier Otero
  * @brief Reglas y operaciones de patrimonio anclajes 3d.
  * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ * @spec SDD-TP-04
  */
 -- ============================================================
 
@@ -22,18 +23,34 @@ SET search_path TO rutasvzla, public, extensions;
 -- Rutina: fn_verificar_punto
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta verificar punto según el contrato de la capacidad.
- * @param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
- * @param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
- * @param[in] p_nombre_parroquia Valor de nombre parroquia utilizado en la operación.
- * @param[in] p_nombre_hito Valor de nombre hito utilizado en la operación.
- * @param[in] p_latitud Valor de latitud utilizado en la operación.
- * @param[in] p_longitud Valor de longitud utilizado en la operación.
- * @param[in] p_altitud_respecto_suelo Valor de altitud respecto suelo utilizado en la operación.
- * @return Sin valor de retorno.
- * @throws 23514: incumplimiento de regla de integridad.
- * @rr RR-15
- * @note Bloquea las filas seleccionadas antes de modificar datos.
+ * @brief Comprueba la asociación del punto con un recurso tridimensional.
+ * @spec SDD-TP-04
+ * @restriction RR-15
+ * @param p_nombre_estado nombre estado (VARCHAR).
+ * @param p_nombre_municipio nombre municipio (VARCHAR).
+ * @param p_nombre_parroquia nombre parroquia (VARCHAR).
+ * @param p_nombre_hito nombre hito (VARCHAR).
+ * @param p_latitud Latitud geográfica (NUMERIC).
+ * @param p_longitud Longitud geográfica (NUMERIC).
+ * @param p_altitud_respecto_suelo altitud respecto suelo (NUMERIC).
+ * @return void. Sin valor de negocio; las comprobaciones pueden producir errores.
+ * @details Orígenes consultados: punto_geoespacial, proyecta.
+ * @note Bloqueos de filas: FOR NO KEY UPDATE. Se conservan según la transacción del llamador.
+ * @exception check_violation RR-15: el punto debe proyectar un recurso.
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_nombre_estado Valor de nombre estado utilizado en la operación.
+ * param[in] p_nombre_municipio Valor de nombre municipio utilizado en la operación.
+ * param[in] p_nombre_parroquia Valor de nombre parroquia utilizado en la operación.
+ * param[in] p_nombre_hito Valor de nombre hito utilizado en la operación.
+ * param[in] p_latitud Valor de latitud utilizado en la operación.
+ * param[in] p_longitud Valor de longitud utilizado en la operación.
+ * param[in] p_altitud_respecto_suelo Valor de altitud respecto suelo utilizado en la
+ * operación.
+ * return Sin valor de retorno.
+ * throws 23514: incumplimiento de regla de integridad.
+ * rr RR-15
+ * note Bloquea las filas seleccionadas antes de modificar datos.
  */
 CREATE FUNCTION fn_verificar_punto(p_nombre_estado VARCHAR, p_nombre_municipio VARCHAR, p_nombre_parroquia VARCHAR, p_nombre_hito VARCHAR, p_latitud NUMERIC, p_longitud NUMERIC, p_altitud_respecto_suelo NUMERIC)
 RETURNS void LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -51,8 +68,16 @@ $$;
 -- Rutina: tf_punto_relaciones
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta punto relaciones según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @brief Punto relaciones.
+ * @spec SDD-TP-04
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Delega comprobaciones o cálculos en fn_verificar_punto. Distingue eventos mediante
+ * TG_OP y versiones OLD/NEW.
+ * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_verificar_punto
+ *
+ * @note Documentación previa conservada:
+ * return Resultado exigido por el trigger.
  */
 CREATE FUNCTION tf_punto_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -71,6 +96,16 @@ $$;
 
 -- ------------------------------------------
 -- Trigger: tg_punto_geoespacial_punto
+/**
+ * @brief Ejecuta tf_punto_relaciones ante cambios en punto_geoespacial.
+ * @spec SDD-TP-04
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_punto_relaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_punto_geoespacial_punto
     AFTER INSERT OR UPDATE OR DELETE ON punto_geoespacial
     DEFERRABLE INITIALLY DEFERRED
@@ -78,6 +113,16 @@ CREATE CONSTRAINT TRIGGER tg_punto_geoespacial_punto
 
 -- ------------------------------------------
 -- Trigger: tg_proyecta_punto
+/**
+ * @brief Ejecuta tf_punto_relaciones ante cambios en proyecta.
+ * @spec SDD-TP-04
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
+ * cambios intermedios coordinados.
+ * @see tf_punto_relaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_proyecta_punto
     AFTER INSERT OR UPDATE OR DELETE ON proyecta
     DEFERRABLE INITIALLY DEFERRED
@@ -90,15 +135,29 @@ CREATE CONSTRAINT TRIGGER tg_proyecta_punto
 -- las FK preservan el uso de recursos compartidos y propagan su cambio.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta registrar recurso 3d según el contrato de la capacidad.
- * @param[in] p_id Valor de id utilizado en la operación.
- * @param[in] p_formato Valor de formato utilizado en la operación.
- * @param[in] p_version Valor de version utilizado en la operación.
- * @param[in] p_tamano Valor de tamano utilizado en la operación.
- * @param[in] p_ruta Valor de ruta utilizado en la operación.
- * @param[in] p_descripcion Valor de descripcion utilizado en la operación.
- * @security Comprueba identidad o autorización mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Registrar recurso 3d.
+ * @spec SDD-TP-04
+ * @param p_id Identificador de la entidad (INTEGER).
+ * @param p_formato formato (VARCHAR).
+ * @param p_version version (VARCHAR).
+ * @param p_tamano tamano (NUMERIC).
+ * @param p_ruta Nombre de la ruta (TEXT).
+ * @param p_descripcion Descripción de la entidad (TEXT).
+ * @details Escrituras declaradas: INSERT INTO recurso_3d. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_id Valor de id utilizado en la operación.
+ * param[in] p_formato Valor de formato utilizado en la operación.
+ * param[in] p_version Valor de version utilizado en la operación.
+ * param[in] p_tamano Valor de tamano utilizado en la operación.
+ * param[in] p_ruta Valor de ruta utilizado en la operación.
+ * param[in] p_descripcion Valor de descripcion utilizado en la operación.
+ * security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_registrar_recurso_3d(p_id INTEGER,p_formato VARCHAR,p_version VARCHAR,p_tamano NUMERIC,p_ruta TEXT,p_descripcion TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -112,9 +171,18 @@ $$;
 
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta consultar recursos 3d según el contrato de la capacidad.
- * @return Resultado de tipo SETOF recurso_3d.
- * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @brief Consultar recursos 3d.
+ * @spec SDD-TP-04
+ * @return SETOF recurso_3d. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: recurso_3d. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * return Resultado de tipo SETOF recurso_3d.
+ * security Comprueba identidad o autorización mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_recursos_3d() RETURNS SETOF recurso_3d
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -127,10 +195,20 @@ $$;
 
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta consultar usos recurso 3d según el contrato de la capacidad.
- * @param[in] p_id Valor de id utilizado en la operación.
- * @return Resultado de tipo JSONB.
- * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @brief Consultar usos recurso 3d.
+ * @spec SDD-TP-04
+ * @param p_id Identificador de la entidad (INTEGER).
+ * @return JSONB. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: proyecta. Delega comprobaciones o cálculos en
+ * fn_administrador_actual. Agrega registros en JSONB.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_id Valor de id utilizado en la operación.
+ * return Resultado de tipo JSONB.
+ * security Comprueba identidad o autorización mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_usos_recurso_3d(p_id INTEGER) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -148,17 +226,33 @@ $$;
 
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta modificar recurso 3d según el contrato de la capacidad.
- * @param[in] p_id Valor de id utilizado en la operación.
- * @param[in] p_nuevo_id Valor de nuevo id utilizado en la operación.
- * @param[in] p_formato Valor de formato utilizado en la operación.
- * @param[in] p_version Valor de version utilizado en la operación.
- * @param[in] p_tamano Valor de tamano utilizado en la operación.
- * @param[in] p_ruta Valor de ruta utilizado en la operación.
- * @param[in] p_descripcion Valor de descripcion utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @security Comprueba identidad o autorización mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Modificar recurso 3d.
+ * @spec SDD-TP-04
+ * @param p_id Identificador de la entidad (INTEGER).
+ * @param p_nuevo_id nuevo id (INTEGER).
+ * @param p_formato formato (VARCHAR).
+ * @param p_version version (VARCHAR).
+ * @param p_tamano tamano (NUMERIC).
+ * @param p_ruta Nombre de la ruta (TEXT).
+ * @param p_descripcion Descripción de la entidad (TEXT).
+ * @details Escrituras declaradas: UPDATE recurso_3d. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found Recurso inexistente.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_id Valor de id utilizado en la operación.
+ * param[in] p_nuevo_id Valor de nuevo id utilizado en la operación.
+ * param[in] p_formato Valor de formato utilizado en la operación.
+ * param[in] p_version Valor de version utilizado en la operación.
+ * param[in] p_tamano Valor de tamano utilizado en la operación.
+ * param[in] p_ruta Valor de ruta utilizado en la operación.
+ * param[in] p_descripcion Valor de descripcion utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_modificar_recurso_3d(p_id INTEGER,p_nuevo_id INTEGER,p_formato VARCHAR,p_version VARCHAR,p_tamano NUMERIC,p_ruta TEXT,p_descripcion TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -174,11 +268,21 @@ $$;
 
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta eliminar recurso 3d según el contrato de la capacidad.
- * @param[in] p_id Valor de id utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @security Comprueba identidad o autorización mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Eliminar recurso 3d.
+ * @spec SDD-TP-04
+ * @param p_id Identificador de la entidad (INTEGER).
+ * @details Orígenes consultados: recurso_3d. Escrituras declaradas: DELETE FROM recurso_3d.
+ * Delega comprobaciones o cálculos en fn_administrador_actual.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found Recurso inexistente.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_id Valor de id utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_eliminar_recurso_3d(p_id INTEGER)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -197,17 +301,34 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Asocia el recurso y los hipervínculos al punto geoespacial.
- * @param[in] p_estado Valor de estado utilizado en la operación.
- * @param[in] p_municipio Valor de municipio utilizado en la operación.
- * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * @param[in] p_hito Valor de hito utilizado en la operación.
- * @param[in] p_latitud Valor de latitud utilizado en la operación.
- * @param[in] p_longitud Valor de longitud utilizado en la operación.
- * @param[in] p_altitud Valor de altitud utilizado en la operación.
- * @param[in] p_recurso Valor de recurso utilizado en la operación.
- * @param[in] p_enlaces Hipervínculos del anclaje.
- * @return Sin valor de retorno.
- * @transaction Participa en la transacción del invocador.
+ * @spec SDD-TP-04
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ * @param p_latitud Latitud geográfica (NUMERIC).
+ * @param p_longitud Longitud geográfica (NUMERIC).
+ * @param p_altitud altitud (NUMERIC).
+ * @param p_recurso recurso (INTEGER).
+ * @param p_enlaces enlaces (TEXT[]).
+ * @return VOID. Sin valor de negocio; las comprobaciones pueden producir errores.
+ * @details Orígenes consultados: punto_hipervinculo, unnest. Escrituras declaradas: INSERT
+ * INTO proyecta; DELETE FROM punto_hipervinculo; INSERT INTO punto_hipervinculo. Delega
+ * comprobaciones o cálculos en fn_verificar_punto.
+ * @see fn_verificar_punto
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Valor de estado utilizado en la operación.
+ * param[in] p_municipio Valor de municipio utilizado en la operación.
+ * param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * param[in] p_hito Valor de hito utilizado en la operación.
+ * param[in] p_latitud Valor de latitud utilizado en la operación.
+ * param[in] p_longitud Valor de longitud utilizado en la operación.
+ * param[in] p_altitud Valor de altitud utilizado en la operación.
+ * param[in] p_recurso Valor de recurso utilizado en la operación.
+ * param[in] p_enlaces Hipervínculos del anclaje.
+ * return Sin valor de retorno.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE FUNCTION fn_asociar_anclaje(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_latitud NUMERIC, p_longitud NUMERIC, p_altitud NUMERIC, p_recurso INTEGER,p_enlaces TEXT[]) RETURNS VOID
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -228,16 +349,32 @@ $$;
 -- HU-13.1: los parámetros se reciben como objeto con nombres del modelo.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta registrar anclaje según el contrato de la capacidad.
- * @param[in] p_estado Valor de estado utilizado en la operación.
- * @param[in] p_municipio Valor de municipio utilizado en la operación.
- * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * @param[in] p_hito Valor de hito utilizado en la operación.
- * @param[in] p_parametros Parámetros del punto geoespacial.
- * @param[in] p_recurso Valor de recurso utilizado en la operación.
- * @param[in] p_enlaces Hipervínculos del anclaje.
- * @security Comprueba identidad o autorización mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Registrar anclaje.
+ * @spec SDD-TP-04
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ * @param p_parametros parametros (JSONB).
+ * @param p_recurso recurso (INTEGER).
+ * @param p_enlaces enlaces (TEXT[]).
+ * @details Escrituras declaradas: INSERT INTO punto_geoespacial. Delega comprobaciones o
+ * cálculos en fn_administrador_actual, fn_asociar_anclaje.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ * @see fn_asociar_anclaje
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Valor de estado utilizado en la operación.
+ * param[in] p_municipio Valor de municipio utilizado en la operación.
+ * param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * param[in] p_hito Valor de hito utilizado en la operación.
+ * param[in] p_parametros Parámetros del punto geoespacial.
+ * param[in] p_recurso Valor de recurso utilizado en la operación.
+ * param[in] p_enlaces Hipervínculos del anclaje.
+ * security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_registrar_anclaje(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR,p_parametros JSONB,p_recurso INTEGER,p_enlaces TEXT[])
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -258,6 +395,14 @@ $$;
 -- ------------------------------------------------------------
 -- Los hipervínculos de cada punto geoespacial, para unirlos con LEFT JOIN en vez de una
 -- subconsulta en el SELECT. Sin GRANT: solo la leen las funciones SECURITY DEFINER.
+/**
+ * @brief Expone la relación auxiliar de punto hipervinculos.
+ * @spec SDD-TP-04
+ * @details Vista convencional. Orígenes expresos: punto_hipervinculo. Agrupa filas por clave.
+ * Construye agregados JSONB.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_punto_hipervinculos AS
 SELECT h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito, h.latitud, h.longitud,
        h.altitud_respecto_suelo, jsonb_agg(h.hipervinculo ORDER BY h.hipervinculo) AS hipervinculos
@@ -267,13 +412,27 @@ GROUP BY h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito,
 
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta consultar anclajes según el contrato de la capacidad.
- * @param[in] p_estado Valor de estado utilizado en la operación.
- * @param[in] p_municipio Valor de municipio utilizado en la operación.
- * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * @param[in] p_hito Valor de hito utilizado en la operación.
- * @return Resultado de tipo JSONB.
- * @security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @brief Consultar anclajes.
+ * @spec SDD-TP-04
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ * @return JSONB. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: punto_geoespacial, proyecta, recurso_3d,
+ * v_punto_hipervinculos. Delega comprobaciones o cálculos en fn_administrador_actual. Agrega
+ * registros en JSONB.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Valor de estado utilizado en la operación.
+ * param[in] p_municipio Valor de municipio utilizado en la operación.
+ * param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * param[in] p_hito Valor de hito utilizado en la operación.
+ * return Resultado de tipo JSONB.
+ * security Comprueba identidad o autorización mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_anclajes(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -299,20 +458,40 @@ $$;
 -- HU-13.3: cambio de clave natural y parámetros, sin cambiar el hito.
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta modificar anclaje según el contrato de la capacidad.
- * @param[in] p_estado Valor de estado utilizado en la operación.
- * @param[in] p_municipio Valor de municipio utilizado en la operación.
- * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * @param[in] p_hito Valor de hito utilizado en la operación.
- * @param[in] p_latitud Valor de latitud utilizado en la operación.
- * @param[in] p_longitud Valor de longitud utilizado en la operación.
- * @param[in] p_altitud Valor de altitud utilizado en la operación.
- * @param[in] p_parametros Parámetros del punto geoespacial.
- * @param[in] p_recurso Valor de recurso utilizado en la operación.
- * @param[in] p_enlaces Hipervínculos del anclaje.
- * @throws P0002: registro inexistente.
- * @security Comprueba identidad o autorización mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
+ * @brief Modificar anclaje.
+ * @spec SDD-TP-04
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ * @param p_latitud Latitud geográfica (NUMERIC).
+ * @param p_longitud Longitud geográfica (NUMERIC).
+ * @param p_altitud altitud (NUMERIC).
+ * @param p_parametros parametros (JSONB).
+ * @param p_recurso recurso (INTEGER).
+ * @param p_enlaces enlaces (TEXT[]).
+ * @details Escrituras declaradas: UPDATE punto_geoespacial. Delega comprobaciones o cálculos
+ * en fn_administrador_actual, fn_asociar_anclaje.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found Anclaje inexistente.
+ * @see fn_administrador_actual
+ * @see fn_asociar_anclaje
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Valor de estado utilizado en la operación.
+ * param[in] p_municipio Valor de municipio utilizado en la operación.
+ * param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * param[in] p_hito Valor de hito utilizado en la operación.
+ * param[in] p_latitud Valor de latitud utilizado en la operación.
+ * param[in] p_longitud Valor de longitud utilizado en la operación.
+ * param[in] p_altitud Valor de altitud utilizado en la operación.
+ * param[in] p_parametros Parámetros del punto geoespacial.
+ * param[in] p_recurso Valor de recurso utilizado en la operación.
+ * param[in] p_enlaces Hipervínculos del anclaje.
+ * throws P0002: registro inexistente.
+ * security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_modificar_anclaje(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_latitud NUMERIC, p_longitud NUMERIC, p_altitud NUMERIC,p_parametros JSONB,p_recurso INTEGER,p_enlaces TEXT[])
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -337,17 +516,35 @@ $$;
 -- ------------------------------------------------------------
 /**
  * @brief Elimina el punto y sus asociaciones, conservando el recurso reutilizable.
- * @param[in] p_estado Valor de estado utilizado en la operación.
- * @param[in] p_municipio Valor de municipio utilizado en la operación.
- * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * @param[in] p_hito Valor de hito utilizado en la operación.
- * @param[in] p_latitud Valor de latitud utilizado en la operación.
- * @param[in] p_longitud Valor de longitud utilizado en la operación.
- * @param[in] p_altitud Valor de altitud utilizado en la operación.
- * @throws P0002: registro inexistente.
- * @security Comprueba identidad o autorización mediante fn_administrador_actual.
- * @transaction Participa en la transacción del invocador.
- * @note Bloquea las filas seleccionadas antes de modificar datos.
+ * @spec SDD-TP-04
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ * @param p_latitud Latitud geográfica (NUMERIC).
+ * @param p_longitud Longitud geográfica (NUMERIC).
+ * @param p_altitud altitud (NUMERIC).
+ * @details Orígenes consultados: punto_geoespacial, proyecta. Escrituras declaradas: DELETE
+ * FROM proyecta; DELETE FROM punto_geoespacial. Delega comprobaciones o cálculos en
+ * fn_administrador_actual.
+ * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception no_data_found Anclaje inexistente.
+ * @see fn_administrador_actual
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Valor de estado utilizado en la operación.
+ * param[in] p_municipio Valor de municipio utilizado en la operación.
+ * param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * param[in] p_hito Valor de hito utilizado en la operación.
+ * param[in] p_latitud Valor de latitud utilizado en la operación.
+ * param[in] p_longitud Valor de longitud utilizado en la operación.
+ * param[in] p_altitud Valor de altitud utilizado en la operación.
+ * throws P0002: registro inexistente.
+ * security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * transaction Participa en la transacción del invocador.
+ * note Bloquea las filas seleccionadas antes de modificar datos.
  */
 CREATE PROCEDURE sp_eliminar_anclaje(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_latitud NUMERIC, p_longitud NUMERIC, p_altitud NUMERIC)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -368,15 +565,23 @@ $$;
 -- ============================================================
 
 /**
- * @brief Calcula la distancia horizontal de círculo máximo entre dos coordenadas.
- * @param[in] p_latitud_origen Latitud del visitante en grados.
- * @param[in] p_longitud_origen Longitud del visitante en grados.
- * @param[in] p_latitud_destino Latitud del anclaje en grados.
- * @param[in] p_longitud_destino Longitud del anclaje en grados.
- * @return Distancia en metros, utilizando un radio terrestre medio de 6371000 m.
- * @pre Coordenadas geográficas válidas y finitas.
- * @note Haversine; el acotamiento evita errores numéricos en puntos antipodales.
- * @hu HU-02
+ * @brief Calcula la distancia horizontal entre dos coordenadas geográficas.
+ * @spec SDD-TP-04
+ * @param p_latitud_origen latitud origen (NUMERIC).
+ * @param p_longitud_origen longitud origen (NUMERIC).
+ * @param p_latitud_destino latitud destino (NUMERIC).
+ * @param p_longitud_destino longitud destino (NUMERIC).
+ * @return DOUBLE PRECISION. Resultado según los parámetros de la rutina.
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_latitud_origen Latitud del visitante en grados.
+ * param[in] p_longitud_origen Longitud del visitante en grados.
+ * param[in] p_latitud_destino Latitud del anclaje en grados.
+ * param[in] p_longitud_destino Longitud del anclaje en grados.
+ * return Distancia en metros, utilizando un radio terrestre medio de 6371000 m.
+ * pre Coordenadas geográficas válidas y finitas.
+ * note Haversine; el acotamiento evita errores numéricos en puntos antipodales.
+ * hu HU-02
  */
 CREATE FUNCTION fn_distancia_horizontal_m(
     p_latitud_origen NUMERIC, p_longitud_origen NUMERIC,
@@ -400,18 +605,33 @@ END;
 $$;
 
 /**
- * @brief Recupera anclajes dentro de su propio radio de activación.
- * @param[in] p_latitud Latitud de origen en grados.
- * @param[in] p_longitud Longitud de origen en grados.
- * @param[in] p_elevacion Elevación absoluta del origen, en metros.
- * @return Colección JSONB ordenada por distancia, con punto, recurso y enlaces.
- * @throws 22023 si la posición es nula, no finita o fuera de rango.
- * @throws 42501 si la cuenta no corresponde a un visitante.
- * @security Solo rol_visitante; fn_visitante_actual valida identidad real.
- * @note Referencia vertical pendiente: no se resta elevación absoluta de altitud
+ * @brief Consulta recursos tridimensionales próximos a una posición.
+ * @spec SDD-TP-04
+ * @param p_latitud Latitud geográfica (NUMERIC).
+ * @param p_longitud Longitud geográfica (NUMERIC).
+ * @param p_elevacion elevacion (NUMERIC).
+ * @return JSONB. Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: punto_geoespacial, proyecta, recurso_3d,
+ * v_punto_hipervinculos. Delega comprobaciones o cálculos en fn_visitante_actual,
+ * fn_distancia_horizontal_m. Agrega registros en JSONB.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception 22023 Posición de origen inválida.
+ * @see fn_visitante_actual
+ * @see fn_distancia_horizontal_m
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_latitud Latitud de origen en grados.
+ * param[in] p_longitud Longitud de origen en grados.
+ * param[in] p_elevacion Elevación absoluta del origen, en metros.
+ * return Colección JSONB ordenada por distancia, con punto, recurso y enlaces.
+ * throws 22023 si la posición es nula, no finita o fuera de rango.
+ * throws 42501 si la cuenta no corresponde a un visitante.
+ * security Solo rol_visitante; fn_visitante_actual valida identidad real.
+ * note Referencia vertical pendiente: no se resta elevación absoluta de altitud
  * relativa al suelo. El radio se interpreta provisionalmente en el plano horizontal.
- * @hu HU-02
- * @rr RR-3, RR-15, RR-78, RR-80, RR-81
+ * hu HU-02
+ * rr RR-3, RR-15, RR-78, RR-80, RR-81
  */
 CREATE FUNCTION fn_recursos_3d_cercanos(
     p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC

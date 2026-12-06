@@ -4,6 +4,7 @@
  * @author Sebastián Armas
  * @brief Consultas de tiempos reales de una ruta y de desvíos por incidencia.
  * @note Capacidad sin tablas propias: solo lee tablas de otras capacidades.
+ * @spec SDD-MR-08
  */
 -- ============================================================
 
@@ -23,6 +24,13 @@ SET search_path TO rutasvzla, public, extensions;
 -- ------------------------------------------------------------
 -- VA-1: los recorridos terminados (completados y abandonados) de cada ruta, con el día
 -- en que empezaron para filtrar el rango (criterio 4).
+/**
+ * @brief Expone la relación auxiliar de recorrido terminado.
+ * @spec SDD-MR-08
+ * @details Vista convencional. Orígenes expresos: recorrido, sobre.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_recorrido_terminado AS
 SELECT r.id_recorrido, s.nombre_estado, s.nombre_municipio, s.nombre_ruta, r.estado_recorrido,
        r.fecha_hora_inicio::DATE AS dia
@@ -31,6 +39,13 @@ JOIN sobre s ON s.id_recorrido = r.id_recorrido
 WHERE r.estado_recorrido IS NOT NULL;
 
 -- Cada paso (transita) de esos recorridos.
+/**
+ * @brief Expone la relación auxiliar de paso terminado.
+ * @spec SDD-MR-08
+ * @details Vista convencional. Orígenes expresos: v_recorrido_terminado, transita.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_paso_terminado AS
 SELECT rt.id_recorrido, rt.nombre_estado, rt.nombre_municipio, rt.nombre_ruta, rt.estado_recorrido, rt.dia,
        t.nombre_estado AS estado_hito, t.nombre_municipio AS municipio_hito,
@@ -39,6 +54,13 @@ FROM v_recorrido_terminado rt
 JOIN transita t ON t.id_recorrido = rt.id_recorrido;
 
 -- El último paso de cada recorrido abandonado: el hito después del cual se abandonó.
+/**
+ * @brief Expone la relación auxiliar de ultimo paso abandono.
+ * @spec SDD-MR-08
+ * @details Vista convencional. Orígenes expresos: v_paso_terminado.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_ultimo_paso_abandono AS
 SELECT DISTINCT ON (p.id_recorrido) p.id_recorrido, p.nombre_estado, p.nombre_municipio, p.nombre_ruta,
        p.dia, p.estado_hito, p.municipio_hito, p.parroquia_hito, p.nombre_hito
@@ -48,6 +70,13 @@ ORDER BY p.id_recorrido, p.fecha_hora_paso DESC;
 
 -- VA-2: los tramos de cada ruta, los de sus hitos (se_ubica_en) y los de sus paradas
 -- (esta_en).
+/**
+ * @brief Expone la relación auxiliar de ruta tramo.
+ * @spec SDD-MR-08
+ * @details Vista convencional. Orígenes expresos: conforma, se_ubica_en, usa, esta_en.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_ruta_tramo AS
 SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta,
        s.estado_tramo AS te, s.municipio_tramo AS tm, s.nombre_via AS tv, s.numero_tramo AS tn
@@ -61,6 +90,14 @@ FROM usa u
 JOIN esta_en e ON e.codigo_terminal = u.codigo_terminal;
 
 -- Cuántas incidencias activas y preliminares tiene cada tramo.
+/**
+ * @brief Expone la relación auxiliar de tramo incidencias conteo.
+ * @spec SDD-MR-08
+ * @details Vista convencional. Orígenes expresos: afecta_tramo, incidencia. Agrupa filas por
+ * clave.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_tramo_incidencias_conteo AS
 SELECT a.nombre_estado AS te, a.nombre_municipio AS tm, a.nombre_via AS tv, a.numero_tramo AS tn,
        count(*) FILTER (WHERE i.estado_operativo = 'activa') AS activas,
@@ -70,6 +107,13 @@ JOIN incidencia i ON i.numero_reporte = a.numero_reporte
 GROUP BY a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo;
 
 -- La incidencia activa de menor número de cada tramo, que lo descarta como desvío.
+/**
+ * @brief Expone la relación auxiliar de tramo primera activa.
+ * @spec SDD-MR-08
+ * @details Vista convencional. Orígenes expresos: afecta_tramo, incidencia.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_tramo_primera_activa AS
 SELECT DISTINCT ON (a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo)
        a.nombre_estado AS te, a.nombre_municipio AS tm, a.nombre_via AS tv, a.numero_tramo AS tn,
@@ -81,6 +125,14 @@ ORDER BY a.nombre_estado, a.nombre_municipio, a.nombre_via, a.numero_tramo, i.nu
 
 -- Cada tramo conectado a otro (v_tramo_vecino, de movilidad-vias-y-tramos, da los dos
 -- sentidos de conecta), con si su vía está cerrada y su primera incidencia activa.
+/**
+ * @brief Expone la relación auxiliar de tramo candidato.
+ * @spec SDD-MR-08
+ * @details Vista convencional. Orígenes expresos: v_tramo_vecino, via,
+ * v_tramo_primera_activa.
+ * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
+ * privilegios de fase 04.
+ */
 CREATE VIEW v_tramo_candidato AS
 SELECT DISTINCT v.nombre_estado AS te, v.nombre_municipio AS tm, v.nombre_via AS tv, v.numero_tramo AS tn,
        v.estado AS de, v.municipio AS dm, v.via AS dv, v.tramo AS dn,
@@ -101,18 +153,41 @@ LEFT JOIN v_tramo_primera_activa pa ON pa.te = v.estado AND pa.tm = v.municipio 
 -- viene vacía (criterio 5).
 -- ------------------------------------------------------------
 /**
- * @brief Muestra los tiempos reales y los abandonos de una ruta, hito por hito.
- * @param[in] p_estado Estado de la ruta.
- * @param[in] p_municipio Municipio de la ruta.
- * @param[in] p_ruta Nombre de la ruta.
- * @param[in] p_desde Primer día del rango, o NULL sin límite.
- * @param[in] p_hasta Último día del rango, o NULL sin límite.
- * @return Resultado de tipo TABLE (orden INTEGER, estado_hito VARCHAR, municipio_hito VARCHAR, parroquia_hito VARCHAR, nombre_hito VARCHAR, total_recorridos INTEGER, porcentaje_paso NUMERIC, minutos_desde_anterior NUMERIC, abandonos INTEGER, hito_abandono BOOLEAN, completados INTEGER, abandonados INTEGER).
- * @note completados y abandonados resumen los recorridos terminados del rango para la
- *       pestaña Tiempos reales de V04; se repiten en cada fila.
- * @throws P0002: la ruta no existe o no se puede consultar.
- * @throws 22023: el rango de fechas está invertido.
- * @security Resuelve la identidad mediante fn_visitante_actual.
+ * @brief Consulta los tiempos reales registrados de la ruta.
+ * @spec SDD-MR-08
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_ruta Nombre de la ruta (VARCHAR).
+ * @param p_desde desde (DATE DEFAULT NULL).
+ * @param p_hasta hasta (DATE DEFAULT NULL).
+ * @return TABLE (orden INTEGER, estado_hito VARCHAR, municipio_hito VARCHAR, parroquia_hito
+ * VARCHAR, nombre_hito VARCHAR, total_recorridos INTEGER, porcentaje_paso NUMERIC,
+ * minutos_desde_anterior NUMERIC, abandonos INTEGER, hito_abandono BOOLEAN, completados
+ * INTEGER, abandonados INTEGER). Resultado según los parámetros de la rutina.
+ * @details Orígenes consultados: conforma, v_recorrido_terminado, v_ultimo_paso_abandono,
+ * v_paso_terminado, p.fecha_hora_paso. Delega comprobaciones o cálculos en
+ * fn_visitante_actual, fn_ruta_visible.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception invalid_parameter_value La fecha inicial del rango es posterior a la final..
+ * @see fn_visitante_actual
+ * @see fn_ruta_visible
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Estado de la ruta.
+ * param[in] p_municipio Municipio de la ruta.
+ * param[in] p_ruta Nombre de la ruta.
+ * param[in] p_desde Primer día del rango, o NULL sin límite.
+ * param[in] p_hasta Último día del rango, o NULL sin límite.
+ * return Resultado de tipo TABLE (orden INTEGER, estado_hito VARCHAR, municipio_hito VARCHAR,
+ * parroquia_hito VARCHAR, nombre_hito VARCHAR, total_recorridos INTEGER, porcentaje_paso
+ * NUMERIC, minutos_desde_anterior NUMERIC, abandonos INTEGER, hito_abandono BOOLEAN,
+ * completados INTEGER, abandonados INTEGER).
+ * note completados y abandonados resumen los recorridos terminados del rango para la
+ * pestaña Tiempos reales de V04; se repiten en cada fila.
+ * throws P0002: la ruta no existe o no se puede consultar.
+ * throws 22023: el rango de fechas está invertido.
+ * security Resuelve la identidad mediante fn_visitante_actual.
  */
 CREATE FUNCTION fn_tiempos_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR,
                                 p_desde DATE DEFAULT NULL, p_hasta DATE DEFAULT NULL)
@@ -230,16 +305,42 @@ $$;
 -- uno: vía cerrada, modo no permitido o una incidencia activa.
 -- ------------------------------------------------------------
 /**
- * @brief Propone desvíos para los tramos de una ruta con incidencias.
- * @param[in] p_estado Estado de la ruta.
- * @param[in] p_municipio Municipio de la ruta.
- * @param[in] p_ruta Nombre de la ruta.
- * @param[in] p_modo Modo de transporte en una ruta fija; en una dinámica se usa su preferencia.
- * @return Resultado de tipo TABLE (estado_tramo VARCHAR, municipio_tramo VARCHAR, nombre_via VARCHAR, numero_tramo INTEGER, incidencias_activas INTEGER, incidencias_preliminares INTEGER, aviso VARCHAR, estado_desvio VARCHAR, municipio_desvio VARCHAR, via_desvio VARCHAR, tramo_desvio INTEGER, modo VARCHAR, incidencias JSONB, conectados JSONB).
- * @throws P0002: la ruta no existe o quien consulta no la puede recorrer.
- * @throws 22023: falta el modo en una ruta fija o el modo no existe.
- * @security Resuelve la identidad mediante fn_visitante_actual o, si la cuenta no es de
- *           un visitante, mediante fn_guia_actual.
+ * @brief Consulta los desvíos asociados a incidencias de la ruta.
+ * @spec SDD-MR-08
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_ruta Nombre de la ruta (VARCHAR).
+ * @param p_modo modo (VARCHAR DEFAULT NULL).
+ * @return TABLE (estado_tramo VARCHAR, municipio_tramo VARCHAR, nombre_via VARCHAR,
+ * numero_tramo INTEGER, incidencias_activas INTEGER, incidencias_preliminares INTEGER, aviso
+ * VARCHAR, estado_desvio VARCHAR, municipio_desvio VARCHAR, via_desvio VARCHAR, tramo_desvio
+ * INTEGER, modo VARCHAR, incidencias JSONB, conectados JSONB). Resultado según los parámetros
+ * de la rutina.
+ * @details Orígenes consultados: v_ruta_tramo, v_tramo_incidencias_conteo, fn_guia_actual,
+ * afecta_tramo, incidencia, v_tramo_candidato, via_modo. Delega comprobaciones o cálculos en
+ * fn_visitante_actual, fn_guia_actual, fn_ruta_visible. Agrega registros en JSONB.
+ * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
+ * fn_visitante_actual, fn_guia_actual. Fija search_path a rutasvzla, pg_temp.
+ * @exception invalid_parameter_value Elija el modo de transporte: a pie, bicicleta,
+ * transporte público o vehículo adaptado..
+ * @see fn_visitante_actual
+ * @see fn_guia_actual
+ * @see fn_ruta_visible
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_estado Estado de la ruta.
+ * param[in] p_municipio Municipio de la ruta.
+ * param[in] p_ruta Nombre de la ruta.
+ * param[in] p_modo Modo de transporte en una ruta fija; en una dinámica se usa su
+ * preferencia.
+ * return Resultado de tipo TABLE (estado_tramo VARCHAR, municipio_tramo VARCHAR, nombre_via
+ * VARCHAR, numero_tramo INTEGER, incidencias_activas INTEGER, incidencias_preliminares
+ * INTEGER, aviso VARCHAR, estado_desvio VARCHAR, municipio_desvio VARCHAR, via_desvio
+ * VARCHAR, tramo_desvio INTEGER, modo VARCHAR, incidencias JSONB, conectados JSONB).
+ * throws P0002: la ruta no existe o quien consulta no la puede recorrer.
+ * throws 22023: falta el modo en una ruta fija o el modo no existe.
+ * security Resuelve la identidad mediante fn_visitante_actual o, si la cuenta no es de
+ * un visitante, mediante fn_guia_actual.
  */
 CREATE FUNCTION fn_desvios_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR, p_modo VARCHAR DEFAULT NULL)
 RETURNS TABLE (estado_tramo VARCHAR, municipio_tramo VARCHAR, nombre_via VARCHAR, numero_tramo INTEGER,

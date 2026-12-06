@@ -4,6 +4,8 @@
  * @author Javier Otero
  * @brief Reglas y operaciones de evaluaciones publicacion.
  * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ * @spec SDD-TP-01
+ * @note Las firmas y el SQL de esta fase conservan su implementación original.
  */
 -- ============================================================
 
@@ -24,12 +26,27 @@ SET search_path TO rutasvzla, public, extensions;
 -- Rutina: fn_verificar_evaluacion
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta verificar evaluacion según el contrato de la capacidad.
- * @param[in] p_codigo Valor de codigo utilizado en la operación.
- * @return Sin valor de retorno.
- * @throws 23514: incumplimiento de regla de integridad.
- * @rr RR-95, RR-19, RR-96, RR-97, RR-98, RR-99, RR-100
- * @note Bloquea las filas seleccionadas antes de modificar datos.
+ * @brief Comprueba el recorrido de respaldo, destino y coherencia de una evaluación.
+ * @spec SDD-TP-01
+ * @restriction RR-95, RR-19, RR-96, RR-97, RR-98, RR-99, RR-100
+ * @param p_codigo Código identificador del objeto (VARCHAR).
+ * @return void. No devuelve un valor de negocio; la comprobación puede abortar con una
+ * excepción.
+ * @details Orígenes consultados: evaluacion_experiencia, evalua_hito, evalua_ruta, recorrido,
+ * respaldada_por, sobre, transita.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE. Se mantienen según la transacción
+ * del llamador.
+ * @exception check_violation RR-95: la evaluación requiere exactamente un objetivo; RR-19: la
+ * evaluación requiere un recorrido; RR-96: la evaluación de ruta requiere un recorrido
+ * completado de esa ruta; RR-97: la evaluación de hito requiere un recorrido terminado que
+ * pasó por el hito; entre otras condiciones.
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_codigo Valor de codigo utilizado en la operación.
+ * return Sin valor de retorno.
+ * throws 23514: incumplimiento de regla de integridad.
+ * rr RR-95, RR-19, RR-96, RR-97, RR-98, RR-99, RR-100
+ * note Bloquea las filas seleccionadas antes de modificar datos.
  */
 CREATE FUNCTION fn_verificar_evaluacion(p_codigo VARCHAR) RETURNS void
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -96,8 +113,14 @@ $$;
 -- Rutina: tf_evaluacion_relaciones
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta evaluacion relaciones según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @brief Aplica la comprobación de evaluacion relaciones al evento de disparo.
+ * @spec SDD-TP-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Delega comprobaciones o cálculos en fn_verificar_evaluacion. Distingue el evento
+ * mediante TG_OP y las versiones OLD/NEW cuando están presentes.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_evaluacion
  */
 CREATE FUNCTION tf_evaluacion_relaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -116,6 +139,16 @@ $$;
 
 -- ------------------------------------------
 -- Trigger: tg_evaluacion_experiencia_evaluacion
+/**
+ * @brief Ejecuta tf_evaluacion_relaciones ante cambios en evaluacion_experiencia.
+ * @spec SDD-TP-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_evaluacion_relaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_evaluacion_experiencia_evaluacion
     AFTER INSERT OR UPDATE OR DELETE ON evaluacion_experiencia
     DEFERRABLE INITIALLY DEFERRED
@@ -123,6 +156,16 @@ CREATE CONSTRAINT TRIGGER tg_evaluacion_experiencia_evaluacion
 
 -- ------------------------------------------
 -- Trigger: tg_respaldada_por_evaluacion
+/**
+ * @brief Ejecuta tf_evaluacion_relaciones ante cambios en respaldada_por.
+ * @spec SDD-TP-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_evaluacion_relaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_respaldada_por_evaluacion
     AFTER INSERT OR UPDATE OR DELETE ON respaldada_por
     DEFERRABLE INITIALLY DEFERRED
@@ -130,6 +173,16 @@ CREATE CONSTRAINT TRIGGER tg_respaldada_por_evaluacion
 
 -- ------------------------------------------
 -- Trigger: tg_evalua_hito_evaluacion
+/**
+ * @brief Ejecuta tf_evaluacion_relaciones ante cambios en evalua_hito.
+ * @spec SDD-TP-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_evaluacion_relaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_evalua_hito_evaluacion
     AFTER INSERT OR UPDATE OR DELETE ON evalua_hito
     DEFERRABLE INITIALLY DEFERRED
@@ -137,6 +190,16 @@ CREATE CONSTRAINT TRIGGER tg_evalua_hito_evaluacion
 
 -- ------------------------------------------
 -- Trigger: tg_evalua_ruta_evaluacion
+/**
+ * @brief Ejecuta tf_evaluacion_relaciones ante cambios en evalua_ruta.
+ * @spec SDD-TP-01
+ * @event INSERT OR UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_evaluacion_relaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_evalua_ruta_evaluacion
     AFTER INSERT OR UPDATE OR DELETE ON evalua_ruta
     DEFERRABLE INITIALLY DEFERRED
@@ -148,8 +211,15 @@ CREATE CONSTRAINT TRIGGER tg_evalua_ruta_evaluacion
 -- Rutina: tf_recorrido_verificar_evaluaciones
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta recorrido verificar evaluaciones según el contrato de la capacidad.
- * @return Resultado exigido por el trigger.
+ * @brief Aplica la comprobación de recorrido verificar evaluaciones al evento de disparo.
+ * @spec SDD-TP-01
+ * @return trigger. Retorna NULL en la rama correspondiente.
+ * @details Orígenes consultados: respaldada_por. Delega comprobaciones o cálculos en
+ * fn_verificar_evaluacion. Distingue el evento mediante TG_OP y las versiones OLD/NEW cuando
+ * están presentes. Incluye procesamiento iterativo.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_verificar_evaluacion
  */
 CREATE FUNCTION tf_recorrido_verificar_evaluaciones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -178,6 +248,16 @@ $$;
 
 -- ------------------------------------------
 -- Trigger: tg_recorrido_evaluaciones
+/**
+ * @brief Ejecuta tf_recorrido_verificar_evaluaciones ante cambios en recorrido.
+ * @spec SDD-TP-01
+ * @event UPDATE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_recorrido_verificar_evaluaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_recorrido_evaluaciones
     AFTER UPDATE ON recorrido
     DEFERRABLE INITIALLY DEFERRED
@@ -185,6 +265,16 @@ CREATE CONSTRAINT TRIGGER tg_recorrido_evaluaciones
 
 -- ------------------------------------------
 -- Trigger: tg_sobre_evaluaciones
+/**
+ * @brief Ejecuta tf_recorrido_verificar_evaluaciones ante cambios en sobre.
+ * @spec SDD-TP-01
+ * @event UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_recorrido_verificar_evaluaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_sobre_evaluaciones
     AFTER UPDATE OR DELETE ON sobre
     DEFERRABLE INITIALLY DEFERRED
@@ -192,6 +282,16 @@ CREATE CONSTRAINT TRIGGER tg_sobre_evaluaciones
 
 -- ------------------------------------------
 -- Trigger: tg_transita_evaluaciones
+/**
+ * @brief Ejecuta tf_recorrido_verificar_evaluaciones ante cambios en transita.
+ * @spec SDD-TP-01
+ * @event UPDATE OR DELETE
+ * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ * @granularity FOR EACH ROW
+ * @details Comprueba el estado al finalizar la transacción, salvo evaluación anticipada con
+ * SET CONSTRAINTS. Permite cambios intermedios coordinados.
+ * @see tf_recorrido_verificar_evaluaciones
+ */
 CREATE CONSTRAINT TRIGGER tg_transita_evaluaciones
     AFTER UPDATE OR DELETE ON transita
     DEFERRABLE INITIALLY DEFERRED
@@ -205,16 +305,34 @@ CREATE CONSTRAINT TRIGGER tg_transita_evaluaciones
 -- ------------------------------------------------------------
 /**
  * @brief Crea una evaluación respaldada por un recorrido propio.
- * @param[in] p_recorrido Identificador del recorrido de respaldo.
- * @param[in] p_calificacion Valor de calificacion utilizado en la operación.
- * @param[in] p_seguridad Valor de seguridad utilizado en la operación.
- * @param[in] p_opinion Valor de opinion utilizado en la operación.
- * @return Resultado de tipo VARCHAR.
- * @throws 42501: autorización insuficiente.
- * @throws 23514: incumplimiento de regla de integridad.
- * @security Comprueba identidad o autorización mediante fn_visitante_actual.
- * @transaction Participa en la transacción del invocador.
- * @note Bloquea las filas seleccionadas antes de modificar datos.
+ * @spec SDD-TP-01
+ * @param p_recorrido recorrido (INTEGER).
+ * @param p_calificacion calificacion (INTEGER).
+ * @param p_seguridad seguridad (INTEGER).
+ * @param p_opinion opinion (TEXT).
+ * @return VARCHAR. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: recorrido, realiza. Escrituras declaradas: INSERT INTO
+ * evaluacion_experiencia; INSERT INTO respaldada_por. Delega comprobaciones o cálculos en
+ * fn_visitante_actual.
+ * @note Bloqueos explícitos de filas: FOR NO KEY UPDATE, FOR SHARE. Se mantienen según la
+ * transacción del llamador.
+ * @security Comprueba identidad mediante fn_visitante_actual.
+ * @exception insufficient_privilege Recorrido no autorizado.
+ * @exception check_violation El recorrido aún no terminó.
+ * @see fn_visitante_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Crea una evaluación respaldada por un recorrido propio.
+ * param[in] p_recorrido Identificador del recorrido de respaldo.
+ * param[in] p_calificacion Valor de calificacion utilizado en la operación.
+ * param[in] p_seguridad Valor de seguridad utilizado en la operación.
+ * param[in] p_opinion Valor de opinion utilizado en la operación.
+ * return Resultado de tipo VARCHAR.
+ * throws 42501: autorización insuficiente.
+ * throws 23514: incumplimiento de regla de integridad.
+ * security Comprueba identidad o autorización mediante fn_visitante_actual.
+ * transaction Participa en la transacción del invocador.
+ * note Bloquea las filas seleccionadas antes de modificar datos.
  */
 CREATE FUNCTION fn_nueva_evaluacion(p_recorrido INTEGER,p_calificacion INTEGER,p_seguridad INTEGER,p_opinion TEXT)
 RETURNS VARCHAR LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -238,16 +356,33 @@ $$;
 
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta publicar evaluacion ruta según el contrato de la capacidad.
- * @param[in] p_recorrido Identificador del recorrido de respaldo.
- * @param[in] p_estado Valor de estado utilizado en la operación.
- * @param[in] p_municipio Valor de municipio utilizado en la operación.
- * @param[in] p_ruta Valor de ruta utilizado en la operación.
- * @param[in] p_calificacion Valor de calificacion utilizado en la operación.
- * @param[in] p_seguridad Valor de seguridad utilizado en la operación.
- * @param[in] p_opinion Valor de opinion utilizado en la operación.
- * @param[out] p_codigo Valor generado por el procedimiento.
- * @transaction Participa en la transacción del invocador.
+ * @brief Publicar evaluacion ruta.
+ * @spec SDD-TP-01
+ * @param p_recorrido recorrido (INTEGER).
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ * @param p_calificacion calificacion (INTEGER).
+ * @param p_seguridad seguridad (INTEGER).
+ * @param p_opinion opinion (TEXT).
+ * @param[out] p_codigo Código identificador del objeto (VARCHAR).
+ * @details Escrituras declaradas: INSERT INTO evalua_ruta. Delega comprobaciones o cálculos
+ * en fn_nueva_evaluacion, fn_verificar_evaluacion.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_nueva_evaluacion
+ * @see fn_verificar_evaluacion
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_recorrido Identificador del recorrido de respaldo.
+ * param[in] p_estado Valor de estado utilizado en la operación.
+ * param[in] p_municipio Valor de municipio utilizado en la operación.
+ * param[in] p_ruta Valor de ruta utilizado en la operación.
+ * param[in] p_calificacion Valor de calificacion utilizado en la operación.
+ * param[in] p_seguridad Valor de seguridad utilizado en la operación.
+ * param[in] p_opinion Valor de opinion utilizado en la operación.
+ * param[out] p_codigo Valor generado por el procedimiento.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_publicar_evaluacion_ruta(p_recorrido INTEGER,p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR,
     p_calificacion INTEGER,p_seguridad INTEGER,p_opinion TEXT,OUT p_codigo VARCHAR)
@@ -263,17 +398,35 @@ $$;
 
 -- ------------------------------------------------------------
 /**
- * @brief Ejecuta publicar evaluacion hito según el contrato de la capacidad.
- * @param[in] p_recorrido Identificador del recorrido de respaldo.
- * @param[in] p_estado Valor de estado utilizado en la operación.
- * @param[in] p_municipio Valor de municipio utilizado en la operación.
- * @param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * @param[in] p_hito Valor de hito utilizado en la operación.
- * @param[in] p_calificacion Valor de calificacion utilizado en la operación.
- * @param[in] p_seguridad Valor de seguridad utilizado en la operación.
- * @param[in] p_opinion Valor de opinion utilizado en la operación.
- * @param[out] p_codigo Valor generado por el procedimiento.
- * @transaction Participa en la transacción del invocador.
+ * @brief Publicar evaluacion hito.
+ * @spec SDD-TP-01
+ * @param p_recorrido recorrido (INTEGER).
+ * @param p_estado Nombre del estado (VARCHAR).
+ * @param p_municipio Nombre del municipio (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia (VARCHAR).
+ * @param p_hito Nombre del hito patrimonial (VARCHAR).
+ * @param p_calificacion calificacion (INTEGER).
+ * @param p_seguridad seguridad (INTEGER).
+ * @param p_opinion opinion (TEXT).
+ * @param[out] p_codigo Código identificador del objeto (VARCHAR).
+ * @details Escrituras declaradas: INSERT INTO evalua_hito. Delega comprobaciones o cálculos
+ * en fn_nueva_evaluacion, fn_verificar_evaluacion.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Fija search_path a
+ * rutasvzla, pg_temp.
+ * @see fn_nueva_evaluacion
+ * @see fn_verificar_evaluacion
+ *
+ * @note Documentación previa conservada:
+ * param[in] p_recorrido Identificador del recorrido de respaldo.
+ * param[in] p_estado Valor de estado utilizado en la operación.
+ * param[in] p_municipio Valor de municipio utilizado en la operación.
+ * param[in] p_parroquia Valor de parroquia utilizado en la operación.
+ * param[in] p_hito Valor de hito utilizado en la operación.
+ * param[in] p_calificacion Valor de calificacion utilizado en la operación.
+ * param[in] p_seguridad Valor de seguridad utilizado en la operación.
+ * param[in] p_opinion Valor de opinion utilizado en la operación.
+ * param[out] p_codigo Valor generado por el procedimiento.
+ * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_publicar_evaluacion_hito(p_recorrido INTEGER,p_estado VARCHAR,p_municipio VARCHAR,p_parroquia VARCHAR,p_hito VARCHAR,
     p_calificacion INTEGER,p_seguridad INTEGER,p_opinion TEXT,OUT p_codigo VARCHAR)
@@ -293,17 +446,42 @@ $$;
 -- Vistas de apoyo de fn_consultar_objetivos_evaluacion, en vez de LEFT JOIN LATERAL y
 -- de una subconsulta en el SELECT. Sin GRANT: solo las lee la función SECURITY DEFINER.
 -- La evaluación de ruta y las de hito que respalda cada recorrido.
+/**
+ * @brief Expone la relación auxiliar de evaluacion ruta recorrido.
+ * @spec SDD-TP-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * evalua_ruta, respaldada_por.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_evaluacion_ruta_recorrido AS
 SELECT bp.id_recorrido, e.codigo_resena
 FROM evalua_ruta e
 JOIN respaldada_por bp USING(codigo_resena);
 
+/**
+ * @brief Expone la relación auxiliar de evaluacion hito recorrido.
+ * @spec SDD-TP-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * evalua_hito, respaldada_por.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_evaluacion_hito_recorrido AS
 SELECT bp.id_recorrido, e.nombre_estado, e.nombre_municipio, e.nombre_parroquia, e.nombre_hito, e.codigo_resena
 FROM evalua_hito e
 JOIN respaldada_por bp USING(codigo_resena);
 
 -- RR-97 y RR-100: los pasos históricos de cada recorrido, con su evaluación si la tiene.
+/**
+ * @brief Expone la relación auxiliar de recorrido hitos evaluables.
+ * @spec SDD-TP-01
+ * @details Vista convencional; su consulta se evalúa al utilizarla. Orígenes expresos:
+ * transita, recorrido, v_evaluacion_hito_recorrido. Agrupa las filas para obtener resultados
+ * por clave. Construye agregados JSONB.
+ * @security La vista no constituye por sí sola una frontera de autorización; revisar su
+ * propietario y los privilegios de fase 04.
+ */
 CREATE VIEW v_recorrido_hitos_evaluables AS
 SELECT t.id_recorrido,
        jsonb_agg(jsonb_build_object(
@@ -325,13 +503,24 @@ GROUP BY t.id_recorrido;
 
 /**
  * @brief Recupera los recorridos del visitante y sus objetivos evaluables.
- * @return JSONB con identificador, fechas, estado, ruta, hitos transitados,
+ * @spec SDD-TP-01
+ * @return JSONB. Resultado según los parámetros y las comprobaciones de la rutina.
+ * @details Orígenes consultados: recorrido, realiza, sobre, v_evaluacion_ruta_recorrido,
+ * v_recorrido_hitos_evaluables. Delega comprobaciones o cálculos en fn_visitante_actual.
+ * Agrega registros en JSONB.
+ * @security Ejecuta con los privilegios del propietario, no del invocador. Resuelve o
+ * verifica identidad mediante fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @see fn_visitante_actual
+ *
+ * @note Documentación previa conservada:
+ * brief Recupera los recorridos del visitante y sus objetivos evaluables.
+ * return JSONB con identificador, fechas, estado, ruta, hitos transitados,
  * elegibilidad y código de la evaluación anterior de cada objetivo.
- * @security Solo rol_visitante; la identidad se obtiene del contexto.
- * @note Las opciones reflejan una lectura; la publicación vuelve a verificar
+ * security Solo rol_visitante; la identidad se obtiene del contexto.
+ * note Las opciones reflejan una lectura; la publicación vuelve a verificar
  * pertenencia y restricciones bajo bloqueo del recorrido.
- * @hu HU-22
- * @rr RR-96, RR-97, RR-99, RR-100
+ * hu HU-22
+ * rr RR-96, RR-97, RR-99, RR-100
  */
 CREATE FUNCTION fn_consultar_objetivos_evaluacion()
 RETURNS JSONB
