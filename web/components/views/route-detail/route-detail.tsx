@@ -13,6 +13,8 @@ import type { TabLink } from "@/components/ui/tab-links";
 import { sentenceCase } from "@/lib/catalog-values";
 import { formatDistance, formatDuration, formatNumber, formatRating, formatTime } from "@/lib/format";
 import type { FormAction } from "@/lib/form-state";
+import { landmarkHref } from "@/lib/landmark-key";
+import type { LandmarkKey } from "@/lib/landmark-key";
 import type { RouteKey } from "@/lib/route-links";
 import type { GeoPoint } from "@/lib/route-sketch";
 import { RouteSketch } from "./route-sketch";
@@ -72,6 +74,8 @@ export interface RouteStep {
   distanceFromPrevious: number | null;
   position: GeoPoint | null;
   unavailable: boolean;
+  /** Clave del hito para abrir su ficha (V03); null en una parada. */
+  landmark: LandmarkKey | null;
 }
 
 export interface RouteDetailProps {
@@ -108,6 +112,18 @@ function stepRole(index: number, total: number): string {
   return "";
 }
 
+// Un hito enlaza a su ficha (V03); una parada solo muestra su nombre.
+function stepName(step: RouteStep): ReactNode {
+  if (step.landmark === null) {
+    return step.name;
+  }
+  return (
+    <Link href={landmarkHref(step.landmark)} className="text-accent hover:underline">
+      {step.name}
+    </Link>
+  );
+}
+
 function Sequence({ steps }: { steps: RouteStep[] }) {
   let landmarks = 0;
   for (const step of steps) {
@@ -128,7 +144,7 @@ function Sequence({ steps }: { steps: RouteStep[] }) {
       <li key={step.order} className="flex items-center gap-3 py-2">
         <StepNode kind={step.kind} order={step.order} tone={tone} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-medium text-ink">{step.name}</p>
+          <p className="truncate text-[13.5px] font-medium text-ink">{stepName(step)}</p>
           <p className="truncate text-[12px] text-muted">
             {step.detail}
             {stepRole(index, steps.length)}

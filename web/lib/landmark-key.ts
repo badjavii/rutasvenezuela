@@ -24,6 +24,13 @@ export function landmarkKeyFromParts(parts: string[]): LandmarkKey {
   return { state: parts[0], municipality: parts[1], parish: parts[2], name: parts[3] };
 }
 
+/**
+ * Enlace a la ficha del hito (V03), con cada parte de su clave codificada para la URL.
+ */
+export function landmarkHref(key: LandmarkKey): string {
+  return "/hitos/" + landmarkKeyParts(key).map(encodeURIComponent).join("/");
+}
+
 export function decodeLandmarkKey(value: string): LandmarkKey | null {
   const parts = decodeKeyParts(value, MAX_LENGTHS);
   if (parts === null) {

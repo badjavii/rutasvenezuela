@@ -517,6 +517,14 @@ BEGIN
        <> ARRAY['1|hito|Hito D1|0', '2|parada|Parada RGR|autobús|0|0', '3|hito|Hito D2|0.009|1001']::TEXT[] THEN
         RAISE EXCEPTION 'V04 no devuelve la secuencia: %', v_detalle.pasos;
     END IF;
+    -- Cada hito trae su estado, municipio y parroquia para abrir su ficha (V03); una
+    -- parada no los trae.
+    IF (SELECT array_agg(concat_ws('|', p->>'orden', p->>'estado', p->>'municipio', p->>'parroquia')
+                         ORDER BY (p->>'orden')::INTEGER)
+        FROM jsonb_array_elements(v_detalle.pasos) p)
+       <> ARRAY['1|Test RGR|Municipio B|Parroquia B', '2', '3|Test RGR|Municipio B|Parroquia B']::TEXT[] THEN
+        RAISE EXCEPTION 'V04 no identifica cada hito para abrir su ficha: %', v_detalle.pasos;
+    END IF;
     -- Calificación promedio de las evaluaciones y guías adscritos de una ruta fija.
     SELECT * INTO v_detalle FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Ruta Valorada');
     IF concat_ws('|', v_detalle.calificacion_promedio, v_detalle.evaluaciones) <> '4.5|2' THEN

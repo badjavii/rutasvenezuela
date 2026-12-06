@@ -92,14 +92,20 @@ function toStep(item: Record<string, unknown>, unavailable: Set<number>): RouteS
   if (latitude !== null && longitude !== null) {
     position = { latitude: latitude, longitude: longitude };
   }
+  const name = textField(item, "nombre");
+  let landmark: RouteStep["landmark"] = null;
+  if (kind === "hito") {
+    landmark = { state: textField(item, "estado"), municipality: textField(item, "municipio"), parish: textField(item, "parroquia"), name: name };
+  }
   return {
     order: order,
     kind: kind,
-    name: textField(item, "nombre"),
+    name: name,
     detail: detail,
     distanceFromPrevious: numberOrNull(item.distancia_m, "pasos.distancia_m"),
     position: position,
     unavailable: kind === "parada" && unavailable.has(order),
+    landmark: landmark,
   };
 }
 
