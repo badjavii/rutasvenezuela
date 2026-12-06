@@ -2,7 +2,7 @@ name: Local defense stack
 on:
   pull_request:
     branches: [develop, main]
-    paths: ['compose.yaml', 'docker/**', 'scripts/defense.py', 'web/**', 'database/**', '.github/workflows/local-defense.yml']
+    paths: ['compose.yaml', 'docker/**', 'scripts/defense.py', 'scripts/verify-local-audit.py', 'web/**', 'database/**', '.github/workflows/local-defense.yml']
   workflow_dispatch:
 permissions:
   contents: read

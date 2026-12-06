@@ -1,4 +1,5 @@
 """Smoke de pgAudit local: eventos reales, sin imprimir el contenido de logs."""
+import json
 import re
 import secrets
 from datetime import datetime, timezone
@@ -26,11 +27,10 @@ def main():
     assert any(re.search(r",WRITE,UPDATE,TABLE,rutasvzla\.estado,", line) for line in audit), "Falta WRITE"
     assert any(",ROLE,GRANT," in line for line in audit), "Falta ROLE"
     assert marker not in logs, "El literal sintético se filtró al log"
+    # El servicio web aún puede no estar creado: se comprueba la configuración Compose.
+    config = json.loads(run("--profile", "web", "config", "--format", "json", capture=True))
     for service in ("db", "web"):
-        # El servicio web aún puede no estar creado: se comprueba su configuración Compose.
-        config = run("--profile", "web", "config", "--format", "json", capture=True)
-        import json
-        logging = json.loads(config)["services"][service]["logging"]
+        logging = config["services"][service]["logging"]
         assert logging["driver"] == "local"
         assert logging["options"] == {"max-size": "10m", "max-file": "5"}
     print("OK: pgAudit READ/WRITE/ROLE, literal suprimido y rotación local configurada.")
