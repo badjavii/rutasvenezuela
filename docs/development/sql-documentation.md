@@ -57,3 +57,11 @@ Fuente de RR: [catálogo oficial](../requirements/relational-rules.csv).
 - Para triggers: `@event`, `@timing` y `@granularity` identifican evento, momento y nivel. Documentar OLD/NEW, restricciones diferidas y dependencias de la función de disparo. Los bloques de generación dinámica conservan la sentencia original.
 - Para vistas: describir origen, agregación y propiedad; no atribuirles aislamiento sin revisar RLS y permisos. Para las cuatro funciones de lectura sujetas a RLS, considerar su cambio de propietario en fase 04.
 - Los comentarios no cambian el SQL ejecutable ni la firma; conservar también las notas históricas relevantes para la defensa.
+
+## Convenciones para database/04_seguridad
+
+- Documentar las concesiones y revocaciones por firma con `@role`, `@privilege` y `@see`. Diferenciar invocación de una rutina de acceso directo a tablas, y rol de identidad lógica de la cuenta.
+- No afirmar que un GRANT garantiza por sí solo autorización por registro; comprobar las validaciones de fase 03 y las políticas aplicables. Un REVOKE a PUBLIC no elimina privilegios obtenidos mediante otras membresías.
+- Para RLS, `@policy` identifica la política; explicar USING, el rol sujeto, el tipo de operación y el alcance de la autorización. Distinguir ENABLE de FORCE, propietario de tablas de propietario de funciones, y permisos a columnas de permisos a tablas completas.
+- Documentar los cambios de rol y propietario y las concesiones temporales; el rol interno de lectura no debe quedar accesible como membresía de las cuentas técnicas de aplicación. Las escrituras conservan su autorización procedimental.
+- Mantener la autoría declarada en el archivo, las firmas y todas las sentencias originales. Estas etiquetas son documentación, no nuevas comprobaciones de seguridad.
