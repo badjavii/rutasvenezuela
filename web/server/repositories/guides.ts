@@ -90,13 +90,11 @@ function toGuide(row: Record<string, unknown>): GuideRow {
     languages: texts(row.idiomas, "idiomas"),
     hourlyRate: decimal(row.tarifa_horaria, "tarifa_horaria"),
     zone: zones(row.municipios, "municipios").map(municipalityName),
-    // `valida` (credenciales validadas) llega con el trabajo de Valeria; mientras no
-    // exista, el gestor tampoco la cuenta para impedir la eliminación.
     activity: {
       routes: integer(row.rutas, "rutas"),
       experiences: integer(row.experiencias, "experiencias"),
       hires: integer(row.contrataciones, "contrataciones"),
-      validations: 0,
+      validations: integer(row.validaciones, "validaciones"),
     },
   };
 }
