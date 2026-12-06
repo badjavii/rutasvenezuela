@@ -1,5 +1,7 @@
 # Especificación: movilidad vias y tramos
 
+**Identificador SDD:** `SDD-MR-03`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de movilidad vias y tramos: 8 historias de Sebastián Armas (HU-15.1, HU-15.2, HU-15.3, HU-15.4, HU-35.1, HU-35.2, HU-35.3, HU-35.4), conforme a la primera entrega.

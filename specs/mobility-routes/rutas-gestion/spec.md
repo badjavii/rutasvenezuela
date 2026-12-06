@@ -1,5 +1,7 @@
 # Especificación: rutas gestion
 
+**Identificador SDD:** `SDD-MR-04`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de rutas gestion: 9 historias de Sebastián Armas (HU-03, HU-17.1, HU-17.2, HU-17.3, HU-17.4, HU-25.1, HU-25.2, HU-25.3, HU-25.4), conforme a la primera entrega.

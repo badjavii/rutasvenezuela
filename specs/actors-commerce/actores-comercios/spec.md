@@ -1,5 +1,7 @@
 # Especificación: actores comercios
 
+**Identificador SDD:** `SDD-AC-02`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de actores comercios: 4 historias de Valeria Loreto (HU-30.1, HU-30.2, HU-30.3, HU-30.4), conforme a la primera entrega.

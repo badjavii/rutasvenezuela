@@ -1,0 +1,42 @@
+# Identificadores y convenciones documentales SQL
+
+Los identificadores SDD son referencias estables de documentación, no nuevas HU ni RR. El catálogo no modifica las especificaciones académicas. `inicio-sesion.sql` comparte SDD-AC-01 (sección 8) y contiene una tabla técnica, no una relación académica.
+
+| Identificador | Especificación |
+|---|---|
+| `SDD-AC-01` | [actores-identidades](../../specs/actors-commerce/actores-identidades/spec.md) |
+| `SDD-AC-02` | [actores-comercios](../../specs/actors-commerce/actores-comercios/spec.md) |
+| `SDD-AC-03` | [credenciales-gestion](../../specs/actors-commerce/credenciales-gestion/spec.md) |
+| `SDD-AC-04` | [promociones-experiencias](../../specs/actors-commerce/promociones-experiencias/spec.md) |
+| `SDD-AC-05` | [evaluaciones-consulta](../../specs/actors-commerce/evaluaciones-consulta/spec.md) |
+| `SDD-AC-06` | [reportes-promociones](../../specs/actors-commerce/reportes-promociones/spec.md) |
+| `SDD-MR-01` | [guias-contrataciones](../../specs/mobility-routes/guias-contrataciones/spec.md) |
+| `SDD-MR-02` | [movilidad-paradas](../../specs/mobility-routes/movilidad-paradas/spec.md) |
+| `SDD-MR-03` | [movilidad-vias-y-tramos](../../specs/mobility-routes/movilidad-vias-y-tramos/spec.md) |
+| `SDD-MR-04` | [rutas-gestion](../../specs/mobility-routes/rutas-gestion/spec.md) |
+| `SDD-MR-05` | [rutas-recorridos](../../specs/mobility-routes/rutas-recorridos/spec.md) |
+| `SDD-MR-06` | [movilidad-servicios-y-transbordos](../../specs/mobility-routes/movilidad-servicios-y-transbordos/spec.md) |
+| `SDD-MR-07` | [reportes-afluencia](../../specs/mobility-routes/reportes-afluencia/spec.md) |
+| `SDD-MR-08` | [rutas-tiempos-y-desvios](../../specs/mobility-routes/rutas-tiempos-y-desvios/spec.md) |
+| `SDD-TP-01` | [evaluaciones-publicacion](../../specs/territory-heritage/evaluaciones-publicacion/spec.md) |
+| `SDD-TP-02` | [incidencias-gestion](../../specs/territory-heritage/incidencias-gestion/spec.md) |
+| `SDD-TP-03` | [instituciones-entes](../../specs/territory-heritage/instituciones-entes/spec.md) |
+| `SDD-TP-04` | [patrimonio-anclajes-3d](../../specs/territory-heritage/patrimonio-anclajes-3d/spec.md) |
+| `SDD-TP-05` | [patrimonio-eventos](../../specs/territory-heritage/patrimonio-eventos/spec.md) |
+| `SDD-TP-06` | [patrimonio-hitos](../../specs/territory-heritage/patrimonio-hitos/spec.md) |
+| `SDD-TP-07` | [territorio-catalogo](../../specs/territory-heritage/territorio-catalogo/spec.md) |
+| `SDD-TP-08` | [reportes-conservacion](../../specs/territory-heritage/reportes-conservacion/spec.md) |
+| `SDD-TP-09` | [reportes-seguridad-rutas](../../specs/territory-heritage/reportes-seguridad-rutas/spec.md) |
+
+La referencia transversal `SDD-SEG` se reserva al [contrato de seguridad](security.md), no a una capacidad académica nueva.
+
+## Convenciones para database/01_tablas
+
+- Encabezado `/** ... */` con `@file`, `@author`, `@brief`, `@spec`, `@tables` y `@note`. Preservar autoría original y enumerar los objetos en orden de creación.
+- Documentar `SET search_path`, cada tabla y cada índice explícito. No inferir garantías de seguridad que el código no establece.
+- `@restriction` enumera las RR relacionadas; `@details` distingue restricciones declarativas locales de FK (fase 02) y reglas entre filas, tablas o temporales (fase 03). Las etiquetas no implican por sí mismas que toda RR se implemente en la tabla.
+- Comentario `-- RR-n: ...` junto al atributo o constraint cuando corresponda; no inventar RR para una decisión de implementación o una tabla técnica.
+- `@security` para información sensible o límites de acceso. `@spec`, `@tables`, `@restriction` y `@security` son convenciones propias inspiradas en Doxygen; no se ha configurado extracción automática de SQL ni generado HTML de Doxygen.
+- La refactorización documental no cambia tipos, nombres, literales, restricciones, índices, orden ni sentencias. Revisar diferencias sin comentarios antes de fusionar.
+
+Fuente de RR: [catálogo oficial](../requirements/relational-rules.csv).

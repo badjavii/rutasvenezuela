@@ -1,5 +1,7 @@
 # Especificación: guias contrataciones
 
+**Identificador SDD:** `SDD-MR-01`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de guias contrataciones: 6 historias de Sebastián Armas (HU-29.1, HU-29.2, HU-29.3, HU-29.4, HU-28, VA-3), conforme a la primera entrega.

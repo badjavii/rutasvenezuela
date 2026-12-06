@@ -1,5 +1,7 @@
 # Especificación: movilidad paradas
 
+**Identificador SDD:** `SDD-MR-02`
+
 ## 1. Objetivo
 
 Describir el comportamiento verificable de movilidad paradas: 4 historias de Sebastián Armas (HU-16.1, HU-16.2, HU-16.3, HU-16.4), conforme a la primera entrega.
