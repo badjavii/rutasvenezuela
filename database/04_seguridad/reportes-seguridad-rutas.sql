@@ -24,10 +24,9 @@
  * comprobar su visibilidad en fn_ruta_visible().
  *
  * @security EXECUTE habilita la invocación de la firma, no SELECT ni
- * escrituras directas sobre tablas. La concesión no valida por sí misma la
- * compatibilidad de la llamada interna a fn_ruta_visible(). Se conserva la
- * implementación existente y queda pendiente verificar la incompatibilidad
- * observada en la fase 03.
+ * escrituras directas sobre tablas. La visibilidad se comprueba dentro de
+ * fn_seguridad_ruta mediante la sobrecarga de cuatro argumentos de
+ * fn_ruta_visible, con retorno BOOLEAN, definida en patrimonio-hitos.sql.
  *
  * @note La fase 00 establece la revocación de EXECUTE por defecto para las
  * rutinas creadas por rv_owner; este archivo únicamente concede los permisos
