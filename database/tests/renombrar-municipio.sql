@@ -1,35 +1,98 @@
 -- ============================================================
 /**
  * @file database/tests/renombrar-municipio.sql
- * @brief Regresión de la propagación de cambios de nombre municipal.
+ *
+ * @brief Comprueba la propagación de un cambio de nombre municipal
+ * sobre rutas, hitos y guías (HU-33.3).
+ *
  * @spec SDD-TP-07, SDD-MR-04
- * @test Regresión de la propagación de cambios de nombre municipal.
- * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
- * @expected Las referencias y las relaciones dependientes conservan su coherencia tras la
- * actualización.
+ *
+ * @test Comprueba la propagación de un cambio de nombre municipal sobre
+ * rutas, hitos y guías (HU-33.3).
+ *
+ * @scenario Confirma un territorio con una ruta fija y un guía
+ * adscrito. En otra transacción renombra Municipio A a Municipio A2,
+ * comprueba RR-111 y RR-117 y revierte el cambio. Finalmente elimina y
+ * confirma la limpieza del fixture.
+ *
+ * @expected Las referencias de conforma, sirve y trabaja reflejan el
+ * nuevo municipio durante el ensayo; después se elimina el territorio
+ * de prueba.
+ *
  * @restriction RR-111, RR-117
- * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
- * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ *
+ * @pre Ejecutar mediante psql después de build.sql en una base de
+ * pruebas autorizada, con ON_ERROR_STOP habilitado y
+ * plpgsql.check_asserts activo. Los identificadores de ensayo deben
+ * estar libres.
+ *
+ * @details Los casos negativos emplean subbloques EXCEPTION para
+ * revertir los cambios del intento rechazado. Los manejadores verifican
+ * el tipo de error y, cuando se indica, el mensaje o la restricción
+ * específica. Las condiciones IF y las aserciones del script definen
+ * las comprobaciones efectivas.
+ *
+ * @security El ensayo estructural se ejecuta bajo rv_owner y no
+ * pretende comprobar la autorización de las rutinas de aplicación.
+ *
+ * @transaction Tres transacciones: COMMIT de preparación, ROLLBACK del
+ * cambio y COMMIT de limpieza.
+ *
+ * @note A diferencia de las demás pruebas, confirma datos. Si falla
+ * entre los COMMIT, pueden quedar registros persistentes. La coordenada
+ * (1,1,1) y los identificadores del fixture deben estar libres. No
+ * ejecutar sobre producción ni reconstruir una base existente sin
+ * autorización.
+ *
+ * @post La limpieza confirmada elimina los datos del fixture; si el
+ * ensayo falla antes, pueden persistir. Las secuencias no se restauran.
+ *
+ * @see specs/territory-heritage/territorio-catalogo/spec.md
+ *
+ * @see database/03_reglas/territorio-catalogo.sql
+ *
+ * @see specs/mobility-routes/rutas-gestion/spec.md
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ *
+ * @see specs/mobility-routes/guias-contrataciones/spec.md
+ *
+ * @see database/03_reglas/guias-contrataciones.sql
+ *
+ * @see database/test.sql
  */
 -- ============================================================
 
--- Renombrar un municipio con rutas, hitos y guías (HU-33.3), con los datos ya
--- confirmados, como ocurre en el sistema.
--- Por qué no va en una transacción con ROLLBACK, como las demás pruebas: el cambio
--- llega a conforma por dos caminos (municipio → ruta_turistica → conforma y
--- municipio → parroquia → hito → conforma). Cuando la fila de conforma se creó en la
--- misma transacción, PostgreSQL vuelve a revisar fk_conforma_hito tras el primer
--- camino, antes de que llegue el segundo, y la rechaza. Con la fila ya confirmada,
--- esa revisión no se hace porque la clave hacia hito no cambió en ese paso.
--- Primera transacción: crea y confirma los datos. Segunda: renombra y verifica, y
--- termina en ROLLBACK. Tercera: elimina los datos confirmados. Si la prueba falla en
--- medio, los datos quedan en la base; build.sql la reconstruye desde cero.
 
+/**
+ * @brief Preparar y confirmar el fixture de regresión.
+ *
+ * @details La fila de conforma recibe cambios por la ruta y por el
+ * hito. El ensayo original distingue las filas ya confirmadas de las
+ * insertadas en la misma transacción.
+ *
+ * @warning El COMMIT posterior persiste estos datos de prueba.
+ */
 BEGIN;
--- Preparar el contexto de permisos de prueba: rv_owner.
-SET LOCAL ROLE rv_owner;
-SET LOCAL search_path TO rutasvzla, pg_catalog;
 
+/**
+ * @brief Adoptar el rol propietario para la preparación.
+ *
+ * @security Las escrituras directas de fixtures no representan los
+ * permisos concedidos a los actores.
+ */
+SET LOCAL ROLE rv_owner;
+
+/**
+ * @brief Configurar la resolución de nombres del ensayo.
+ *
+ * @details Prioriza rutasvzla y mantiene el orden indicado en la
+ * sentencia. LOCAL limita el ajuste a la transacción.
+ *
+ * @warning Reservar CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
+SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
 DECLARE
     v_cuenta integer;
@@ -45,12 +108,10 @@ BEGIN
                                  ('Test RM', 'Municipio A', 'Parroquia A', 'Hito 2', 'Categoría RM');
     INSERT INTO registra VALUES ('Test RM', 'Municipio A', 'Parroquia A', 'Hito 1', 1, 1, 1),
                                 ('Test RM', 'Municipio A', 'Parroquia A', 'Hito 2', 1, 1, 1);
-
     INSERT INTO ruta_turistica VALUES ('Test RM', 'Municipio A', 'Fija', 60, '08:00', 'baja');
     INSERT INTO ruta_fija VALUES ('Test RM', 'Municipio A', 'Fija');
     INSERT INTO conforma VALUES ('Test RM', 'Municipio A', 'Fija', 'Test RM', 'Municipio A', 'Parroquia A', 'Hito 1', 1),
                                 ('Test RM', 'Municipio A', 'Fija', 'Test RM', 'Municipio A', 'Parroquia A', 'Hito 2', 2);
-
     INSERT INTO guia VALUES ('RTN-RM', 'LIC-RM', 'Acreditación', 5, 20);
     INSERT INTO cuenta (contrasena) VALUES ('hash-prueba') RETURNING id_cuenta INTO v_cuenta;
     INSERT INTO cuenta_guia VALUES ('RTN-RM', 'LIC-RM', v_cuenta);
@@ -62,20 +123,45 @@ BEGIN
 END
 $$;
 
+/**
+ * @brief Confirmar el fixture inicial.
+ *
+ * @post Los registros persisten aunque una transacción posterior se
+ * revierta.
+ */
 COMMIT;
 
+/**
+ * @brief Renombrar un municipio cuyos datos ya están confirmados.
+ *
+ * @details Se comprueban las cascadas hacia conforma, trabaja y sirve
+ * después de adelantar las restricciones diferidas.
+ *
+ * @expected Ambas claves municipales de conforma y las asociaciones del
+ * guía reflejan Municipio A2.
+ */
 BEGIN;
--- Preparar el contexto de permisos de prueba: rv_owner.
-SET LOCAL ROLE rv_owner;
-SET LOCAL search_path TO rutasvzla, pg_catalog;
 
+/**
+ * @brief Adoptar el rol propietario para la preparación.
+ *
+ * @security Las escrituras directas de fixtures no representan los
+ * permisos concedidos a los actores.
+ */
+SET LOCAL ROLE rv_owner;
+
+/**
+ * @brief Configurar la resolución de nombres del ensayo.
+ *
+ * @details Prioriza rutasvzla y mantiene el orden indicado en la
+ * sentencia. LOCAL limita el ajuste a la transacción.
+ *
+ * @warning Reservar CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
+SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
 BEGIN
-    -- HU-33.3: renombrar el municipio se acepta. ON UPDATE CASCADE cambia el
-    -- municipio de la ruta y, por parroquia → hito → conforma, el del hito, en pasos
-    -- distintos; RR-111 lo ve consistente al confirmar. También cambia la zona del
-    -- guía (trabaja) y su adscripción (sirve) en pasos distintos; RR-117 lo ve
-    -- consistente al confirmar.
     UPDATE municipio SET nombre_municipio = 'Municipio A2'
         WHERE nombre_estado = 'Test RM' AND nombre_municipio = 'Municipio A';
     SET CONSTRAINTS ALL IMMEDIATE;
@@ -90,15 +176,43 @@ BEGIN
 END
 $$;
 
+/**
+ * @brief Revertir exclusivamente el cambio de nombre.
+ *
+ * @post Los datos originales confirmados en la primera transacción
+ * permanecen hasta la limpieza.
+ */
 ROLLBACK;
 
--- Eliminar los datos confirmados. Se elimina primero lo que impide eliminar lo demás
--- (ON DELETE RESTRICT), como lo harían las rutinas de eliminar.
+/**
+ * @brief Limpiar los registros confirmados en la primera transacción.
+ *
+ * @details Elimina dependencias antes de los registros referenciados y
+ * confirma la limpieza.
+ *
+ * @warning Si se interrumpe esta fase, los datos del primer COMMIT
+ * pueden permanecer.
+ */
 BEGIN;
--- Preparar el contexto de permisos de prueba: rv_owner.
-SET LOCAL ROLE rv_owner;
-SET LOCAL search_path TO rutasvzla, pg_catalog;
 
+/**
+ * @brief Adoptar el rol propietario para la preparación.
+ *
+ * @security Las escrituras directas de fixtures no representan los
+ * permisos concedidos a los actores.
+ */
+SET LOCAL ROLE rv_owner;
+
+/**
+ * @brief Configurar la resolución de nombres del ensayo.
+ *
+ * @details Prioriza rutasvzla y mantiene el orden indicado en la
+ * sentencia. LOCAL limita el ajuste a la transacción.
+ *
+ * @warning Reservar CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
+SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
 DECLARE
     v_cuenta integer;
@@ -122,5 +236,11 @@ BEGIN
 END
 $$;
 
+/**
+ * @brief Confirmar la eliminación de los datos del fixture.
+ *
+ * @post La limpieza solo es definitiva si este COMMIT concluye
+ * correctamente.
+ */
 COMMIT;
 \echo 'OK: renombrar-municipio (HU-33.3, RR-111 y RR-117 con datos confirmados)'

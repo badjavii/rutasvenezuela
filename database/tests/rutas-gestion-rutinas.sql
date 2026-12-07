@@ -1,38 +1,111 @@
+-- ============================================================
 /**
  * @file database/tests/rutas-gestion-rutinas.sql
+ *
  * @author Sebastián Armas
- * @brief Operaciones de rutas fijas y dinámicas.
+ *
+ * @brief Comprueba las rutinas de rutas fijas y dinámicas, catálogo y
+ * detalle (HU-17, HU-25, HU-03 y V04).
+ *
  * @spec SDD-MR-04
- * @test Operaciones de rutas fijas y dinámicas.
- * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
- * @expected Las operaciones autorizadas, visibilidad y secuencias satisfacen las aserciones.
+ *
+ * @test Comprueba las rutinas de rutas fijas y dinámicas, catálogo y
+ * detalle (HU-17, HU-25, HU-03 y V04).
+ *
+ * @scenario Prepara cuentas, hitos, parada, rutas privadas, recorridos,
+ * guía y valoraciones. Ejecuta auxiliares de registro, modificación,
+ * eliminación, gestión de rutas propias, catálogo y detalle.
+ *
+ * @expected Las secuencias y datos consultados coinciden con los casos;
+ * se rechazan operaciones incompatibles, accesos ajenos y eliminaciones
+ * bloqueadas por historial.
+ *
  * @fixture fixtures/cuentas-rutinas.sql, fixtures/hitos-prueba.sql
+ *
  * @restriction RR-34, RR-107, RR-111, RR-109, RR-22, RR-36
- * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
- * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ *
+ * @pre Ejecutar mediante psql después de build.sql en una base de
+ * pruebas autorizada, con ON_ERROR_STOP habilitado y
+ * plpgsql.check_asserts activo. Los identificadores de ensayo deben
+ * estar libres. La sesión de prueba debe tener autorización para
+ * adoptar los logins técnicos y roles indicados.
+ *
+ * @details Los casos negativos emplean subbloques EXCEPTION para
+ * revertir los cambios del intento rechazado. Los manejadores verifican
+ * el tipo de error y, cuando se indica, el mensaje o la restricción
+ * específica. Las condiciones IF y las aserciones del script definen
+ * las comprobaciones efectivas.
+ *
+ * @security La preparación directa se realiza bajo rv_owner; las
+ * operaciones protegidas se ejecutan con los roles de aplicación y el
+ * contexto app.id_cuenta. Los cambios de SESSION AUTHORIZATION simulan
+ * identidades SQL, no conexiones independientes.
+ *
+ * @transaction Las transacciones se revierten. SET CONSTRAINTS ALL
+ * IMMEDIATE adelanta la comprobación de las restricciones diferidas
+ * pendientes en los puntos expresos; ROLLBACK no sustituye esa
+ * comprobación.
+ *
+ * @note Las comprobaciones de privilegios y de prosrc no sustituyen
+ * pruebas exhaustivas de autorización ni de concurrencia. Los datos de
+ * distancia son controlados y no describen rutas reales.
+ *
+ * @post ROLLBACK descarta los cambios transaccionales y los ajustes
+ * locales. No restaura valores consumidos de secuencias ni elimina
+ * variables de psql.
+ *
+ * @see specs/mobility-routes/rutas-gestion/spec.md
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ *
+ * @see docs/development/security.md
+ *
+ * @see database/test.sql
  */
+-- ============================================================
 
--- ==========================================
--- tests/rutas-gestion-rutinas.sql
--- Responsable: Sebastián Armas
--- ==========================================
--- Spec: specs/mobility-routes/rutas-gestion/spec.md
--- Rutinas de HU-17.1 a HU-17.4 (rutas fijas, administrador), HU-25.1 a HU-25.4 (rutas
--- dinámicas, visitante), HU-03 (catálogo por categoría y territorio, visitante) y el
--- detalle de ruta de V04 (visitante),
--- llamadas como las llama la aplicación: app_rv con SET LOCAL ROLE y app.id_cuenta.
--- La identidad la resuelven fn_administrador_actual() y fn_visitante_actual()
--- (actores-identidades, Valeria). Todo se revierte al final.
+
+/**
+ * @brief Iniciar una transacción de ensayo.
+ *
+ * @details Delimita los datos y ajustes de la prueba para revertirlos
+ * sin confirmar los cambios.
+ */
 BEGIN;
+
+/**
+ * @brief Adoptar el rol propietario para la preparación.
+ *
+ * @security Las escrituras directas de fixtures no representan los
+ * permisos concedidos a los actores.
+ */
 SET LOCAL ROLE rv_owner;
+
+/**
+ * @brief Configurar la resolución de nombres del ensayo.
+ *
+ * @details Prioriza rutasvzla y mantiene el orden indicado en la
+ * sentencia. LOCAL limita el ajuste a la transacción.
+ *
+ * @warning Reservar CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
--- ------------------------------------------
--- Fixture: cuentas, territorio, hitos de dos categorías, una parada, otro visitante
--- con su ruta privada, una ruta con un recorrido y un guía adscrito a ella.
+/**
+ * @brief Fixture: cuentas, territorio, hitos de dos categorías, una
+ * parada, otro visitante con su ruta privada, una ruta con un recorrido
+ * y un guía adscrito a ella.
+ */
 \ir fixtures/cuentas-rutinas.sql
-\ir fixtures/hitos-prueba.sql
 
+/**
+ * @brief Incluir fixtures/hitos-prueba.sql.
+ *
+ * @details psql resuelve la ruta respecto al archivo consumidor y
+ * ejecuta el fixture en la sesión y transacción actuales.
+ */
+\ir fixtures/hitos-prueba.sql
 INSERT INTO estado VALUES ('Test RGR');
 INSERT INTO municipio VALUES ('Test RGR', 'Municipio A'), ('Test RGR', 'Municipio B');
 INSERT INTO categoria VALUES ('Categoría RGR') ON CONFLICT DO NOTHING;
@@ -41,9 +114,12 @@ BEGIN
     PERFORM pg_temp.crear_hitos('Test RGR', 'Municipio A', 'Parroquia A', 'Hito 1', 'Hito 2', 'Hito 3');
     PERFORM pg_temp.crear_hitos('Test RGR', 'Municipio B', 'Parroquia B', 'Hito 4');
 END $$;
--- Hito 4 tiene además la categoría propia de esta prueba (HU-03).
-INSERT INTO clasifica VALUES ('Test RGR', 'Municipio B', 'Parroquia B', 'Hito 4', 'Categoría RGR');
 
+/**
+ * @brief Hito 4 tiene además la categoría propia de esta prueba
+ * (HU-03).
+ */
+INSERT INTO clasifica VALUES ('Test RGR', 'Municipio B', 'Parroquia B', 'Hito 4', 'Categoría RGR');
 INSERT INTO via VALUES ('Test RGR', 'Municipio A', 'Calle RGR', 'calle', 'asfalto', 'habilitada');
 INSERT INTO via_modo VALUES ('Test RGR', 'Municipio A', 'Calle RGR', 'a pie');
 INSERT INTO tramo VALUES ('Test RGR', 'Municipio A', 'Calle RGR', 1, false, false);
@@ -53,7 +129,9 @@ INSERT INTO se_localiza VALUES ('PT-RGR', 0, 0, 0);
 INSERT INTO esta_en VALUES ('PT-RGR', 'Test RGR', 'Municipio A', 'Calle RGR', 1);
 INSERT INTO funciona VALUES ('PT-RGR', 'lunes', '06:00', '22:00');
 
--- Otro visitante y su ruta privada.
+/**
+ * @brief Otro visitante y su ruta privada.
+ */
 INSERT INTO cuenta (contrasena) VALUES ('hash-prueba') RETURNING id_cuenta AS otro_id \gset
 INSERT INTO visitante VALUES ('V-OTRO', 'Otro', 'Visitante', 'Venezuela', 'español', '000', 'O+', 'ninguna');
 INSERT INTO cuenta_visitante VALUES ('V-OTRO', :otro_id);
@@ -63,7 +141,10 @@ INSERT INTO crea VALUES ('Test RGR', 'Municipio A', 'Ruta Ajena', 'V-OTRO');
 INSERT INTO conforma VALUES ('Test RGR', 'Municipio A', 'Ruta Ajena', 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 1', 1),
                             ('Test RGR', 'Municipio A', 'Ruta Ajena', 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 2', 2);
 
--- Ruta fija con un recorrido (su historial impide eliminarla) y un guía adscrito.
+/**
+ * @brief Ruta fija con un recorrido (su historial impide eliminarla) y
+ * un guía adscrito.
+ */
 INSERT INTO ruta_turistica VALUES ('Test RGR', 'Municipio A', 'Ruta Historial', 90, '09:00', 'media');
 INSERT INTO ruta_fija VALUES ('Test RGR', 'Municipio A', 'Ruta Historial');
 INSERT INTO conforma VALUES ('Test RGR', 'Municipio A', 'Ruta Historial', 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 1', 1),
@@ -78,8 +159,11 @@ INSERT INTO guia_idioma VALUES ('RTN-RGR', 'LIC-RGR', 'español');
 INSERT INTO guia_especialidad VALUES ('RTN-RGR', 'LIC-RGR', 'historia');
 INSERT INTO trabaja VALUES ('RTN-RGR', 'LIC-RGR', 'Test RGR', 'Municipio A');
 INSERT INTO sirve VALUES ('RTN-RGR', 'LIC-RGR', 'Test RGR', 'Municipio A', 'Ruta Historial');
--- Ruta Valorada: dos recorridos completados, cada uno con su evaluación, para el
--- promedio que muestra V02 (HU-03).
+
+/**
+ * @brief Ruta Valorada: dos recorridos completados, cada uno con su
+ * evaluación, para el promedio que muestra V02 (HU-03).
+ */
 INSERT INTO ruta_turistica VALUES ('Test RGR', 'Municipio A', 'Ruta Valorada', 45, '10:00', 'baja');
 INSERT INTO ruta_fija VALUES ('Test RGR', 'Municipio A', 'Ruta Valorada');
 INSERT INTO conforma VALUES ('Test RGR', 'Municipio A', 'Ruta Valorada', 'Test RGR', 'Municipio A', 'Parroquia A', 'Hito 3', 1),
@@ -104,7 +188,10 @@ BEGIN
 END
 $$;
 
--- Ruta dinámica de V-RUT con un recorrido suyo (HU-25.4, criterio 3).
+/**
+ * @brief Ruta dinámica de V-RUT con un recorrido suyo (HU-25.4,
+ * criterio 3).
+ */
 INSERT INTO ruta_turistica VALUES ('Test RGR', 'Municipio A', 'Mi Usada', NULL, NULL, NULL);
 INSERT INTO ruta_dinamica VALUES ('Test RGR', 'Municipio A', 'Mi Usada', 'privada', 'a pie');
 INSERT INTO crea VALUES ('Test RGR', 'Municipio A', 'Mi Usada', 'V-RUT');
@@ -113,9 +200,13 @@ INSERT INTO conforma VALUES ('Test RGR', 'Municipio A', 'Mi Usada', 'Test RGR', 
 INSERT INTO recorrido (fecha_hora_inicio) VALUES ('2026-12-02 09:00') RETURNING id_recorrido AS rec_din_id \gset
 INSERT INTO realiza VALUES (:rec_din_id, 'V-RUT');
 INSERT INTO sobre VALUES (:rec_din_id, 'Test RGR', 'Municipio A', 'Mi Usada');
--- Ruta Detalle (V04): hito, parada y hito en Municipio B, con el segundo hito a unos
--- 1000 m al norte de los otros dos puntos. Sus hitos solo son de la categoría de
--- prueba y su origen no está en Municipio A, así que HU-03 no la lista en sus casos.
+
+/**
+ * @brief Ruta Detalle (V04): hito, parada y hito en Municipio B, con el
+ * segundo hito a unos 1000 m al norte de los otros dos puntos. Sus
+ * hitos solo son de la categoría de prueba y su origen no está en
+ * Municipio A, así que HU-03 no la lista en sus casos.
+ */
 DO $$
 BEGIN
     PERFORM pg_temp.crear_hitos('Test RGR', 'Municipio B', 'Parroquia B', 'Hito D1', 'Hito D2');
@@ -127,39 +218,109 @@ INSERT INTO ruta_fija VALUES ('Test RGR', 'Municipio B', 'Ruta Detalle');
 INSERT INTO conforma VALUES ('Test RGR', 'Municipio B', 'Ruta Detalle', 'Test RGR', 'Municipio B', 'Parroquia B', 'Hito D1', 1),
                             ('Test RGR', 'Municipio B', 'Ruta Detalle', 'Test RGR', 'Municipio B', 'Parroquia B', 'Hito D2', 3);
 INSERT INTO usa VALUES ('PT-RGR', 'Test RGR', 'Municipio B', 'Ruta Detalle', 2);
+
+/**
+ * @brief Adelantar las comprobaciones diferidas pendientes.
+ *
+ * @details Si una restricción no se satisface, la sentencia falla antes
+ * de continuar con el ensayo.
+ */
 SET CONSTRAINTS ALL IMMEDIATE;
+
+/**
+ * @brief Restablecer la comprobación diferida.
+ *
+ * @details Permite preparar relaciones sujetas a restricciones
+ * diferibles antes de la próxima verificación explícita.
+ */
 SET CONSTRAINTS ALL DEFERRED;
 
--- Secuencias de prueba: cada elemento es un hito o una parada; el orden es su posición.
+/**
+ * @brief Construir la representación JSONB de un hito.
+ *
+ * @param p_municipio Municipio del hito (text).
+ *
+ * @param p_parroquia Parroquia del hito (text).
+ *
+ * @param p_nombre Nombre del hito (text).
+ *
+ * @return JSONB con tipo, estado Test RGR, municipio, parroquia y
+ * nombre.
+ *
+ * @note No consulta ni valida la existencia del hito.
+ *
+ * @pre Ejecutar dentro de la sesión de ensayo con los datos requeridos
+ * por el auxiliar.
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ */
 CREATE FUNCTION pg_temp.h(p_municipio text, p_parroquia text, p_nombre text) RETURNS jsonb
 LANGUAGE sql AS $$
     SELECT jsonb_build_object('tipo', 'hito', 'estado', 'Test RGR', 'municipio', p_municipio,
                               'parroquia', p_parroquia, 'nombre', p_nombre)
 $$;
+
+/**
+ * @brief Construir la representación JSONB de una parada.
+ *
+ * @param p_codigo Código de terminal (text).
+ *
+ * @return JSONB con tipo parada y codigo.
+ *
+ * @note No verifica la existencia de la parada.
+ *
+ * @pre Ejecutar dentro de la sesión de ensayo con los datos requeridos
+ * por el auxiliar.
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ */
 CREATE FUNCTION pg_temp.p(p_codigo text) RETURNS jsonb
 LANGUAGE sql AS $$ SELECT jsonb_build_object('tipo', 'parada', 'codigo', p_codigo) $$;
 GRANT EXECUTE ON FUNCTION pg_temp.h(text, text, text), pg_temp.p(text) TO rol_administrador, rol_visitante;
 
--- ------------------------------------------
--- Caso: registrar y consultar ruta fija (HU-17.1, HU-17.2; RR-34, RR-107 a RR-111)
+/**
+ * @brief Registrar y consultar rutas fijas (HU-17.1 y HU-17.2).
+ *
+ * @scenario Contrasta secuencia de hitos y parada, datos, listado y
+ * claves repetidas.
+ *
+ * @expected Se comprueban los atributos y se rechazan secuencias
+ * inválidas.
+ *
+ * @pre Ejecutar dentro de la sesión de ensayo con los datos requeridos
+ * por el auxiliar.
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ */
 CREATE PROCEDURE pg_temp.test_registrar_ruta_fija()
 LANGUAGE plpgsql AS $$
 DECLARE
     v_ruta record;
     v_detalle record;
 BEGIN
-    -- HU-17.1, criterios 1, 2 y 4: secuencia de hitos y paradas, con sus datos.
+
+    /**
+     * @brief HU-17.1, criterios 1, 2 y 4: secuencia de hitos y paradas,
+     * con sus datos.
+     */
     CALL sp_registrar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Uno', 120, '08:00', 'baja',
         jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), pg_temp.p('PT-RGR'),
                           pg_temp.h('Municipio A', 'Parroquia A', 'Hito 2')));
-    -- HU-17.2, criterio 1: el listado.
+
+    /**
+     * @brief HU-17.2, criterio 1: el listado.
+     */
     SELECT * INTO v_ruta FROM fn_consultar_rutas_fijas()
     WHERE nombre_estado = 'Test RGR' AND nombre_ruta = 'Ruta Uno';
     IF v_ruta IS NULL OR v_ruta.duracion_estimada <> 120 OR v_ruta.nivel_dificultad <> 'baja'
        OR v_ruta.hitos <> 2 OR v_ruta.paradas <> 1 THEN
         RAISE EXCEPTION 'La ruta fija no se lista con sus datos: %', v_ruta;
     END IF;
-    -- HU-17.2, criterio 2: secuencia, duración, horario, dificultad y guías.
+
+    /**
+     * @brief HU-17.2, criterio 2: secuencia, duración, horario,
+     * dificultad y guías.
+     */
     SELECT * INTO v_detalle FROM fn_consultar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Uno');
     IF jsonb_array_length(v_detalle.secuencia) <> 3
        OR v_detalle.secuencia -> 0 ->> 'tipo' <> 'hito' OR v_detalle.secuencia -> 0 ->> 'nombre' <> 'Hito 1'
@@ -167,7 +328,11 @@ BEGIN
        OR v_detalle.mejor_horario_inicio <> '08:00' OR v_detalle.guias <> '[]'::jsonb THEN
         RAISE EXCEPTION 'El detalle de la ruta fija no coincide: %', v_detalle;
     END IF;
-    -- V17 ofrece como elementos de la secuencia los hitos y las paradas registrados.
+
+    /**
+     * @brief V17 ofrece como elementos de la secuencia los hitos y las
+     * paradas registrados.
+     */
     IF NOT EXISTS (SELECT 1 FROM fn_elementos_ruta_fija()
                    WHERE tipo = 'hito' AND nombre_estado = 'Test RGR' AND nombre_municipio = 'Municipio A'
                      AND nombre_parroquia = 'Parroquia A' AND nombre = 'Hito 1' AND codigo_terminal IS NULL)
@@ -181,7 +346,16 @@ BEGIN
         RAISE EXCEPTION 'El detalle no muestra los guías de la ruta: %', v_detalle.guias;
     END IF;
 
-    -- HU-17.1, criterio 5: mismo nombre en el mismo municipio; en otro, se acepta.
+    /**
+     * @brief HU-17.1, criterio 5: mismo nombre en el mismo municipio;
+     * en otro, se acepta.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected unique_violation.
+     */
     BEGIN
         CALL sp_registrar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Uno', 60, '08:00', 'media',
             jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), pg_temp.h('Municipio A', 'Parroquia A', 'Hito 3')));
@@ -191,14 +365,31 @@ BEGIN
     CALL sp_registrar_ruta_fija('Test RGR', 'Municipio B', 'Ruta Uno', 60, '08:00', 'media',
         jsonb_build_array(pg_temp.h('Municipio B', 'Parroquia B', 'Hito 4'), pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1')));
 
-    -- HU-17.1, criterio 2 (RR-34): un solo hito.
+    /**
+     * @brief HU-17.1, criterio 2 (RR-34): un solo hito.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         CALL sp_registrar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Corta', 60, '08:00', 'media',
             jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1')));
         RAISE EXCEPTION 'Se registró una ruta con un solo hito (RR-34)';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
-    -- RR-109: la secuencia empieza con un hito.
+
+    /**
+     * @brief RR-109: la secuencia empieza con un hito.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         CALL sp_registrar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Parada', 60, '08:00', 'media',
             jsonb_build_array(pg_temp.p('PT-RGR'), pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'),
@@ -206,27 +397,66 @@ BEGIN
         RAISE EXCEPTION 'Se registró una ruta que empieza en una parada (RR-109)';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
-    -- RR-111: el origen está en el municipio de la ruta.
+
+    /**
+     * @brief RR-111: el origen está en el municipio de la ruta.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         CALL sp_registrar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Lejana', 60, '08:00', 'media',
             jsonb_build_array(pg_temp.h('Municipio B', 'Parroquia B', 'Hito 4'), pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1')));
         RAISE EXCEPTION 'Se registró una ruta con el origen en otro municipio (RR-111)';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
-    -- HU-17.1, criterio 4 (RR-107): sin dificultad.
+
+    /**
+     * @brief HU-17.1, criterio 4 (RR-107): sin dificultad.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         CALL sp_registrar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Sin Datos', 60, '08:00', NULL,
             jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), pg_temp.h('Municipio A', 'Parroquia A', 'Hito 2')));
         RAISE EXCEPTION 'Se registró una ruta fija sin dificultad (RR-107)';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
-    -- Un hito que no existe y un elemento que no es hito ni parada.
+
+    /**
+     * @brief Un hito que no existe y un elemento que no es hito ni
+     * parada.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected foreign_key_violation.
+     */
     BEGIN
         CALL sp_registrar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Fantasma', 60, '08:00', 'media',
             jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), pg_temp.h('Municipio A', 'Parroquia A', 'No existe')));
         RAISE EXCEPTION 'Se registró una ruta con un hito inexistente';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
+
+    /**
+     * @brief Caso negativo: Se registró un elemento que no es hito ni
+     * parada.
+     *
+     * @details El mensaje citado es el fallo del ensayo si la operación
+     * indebida se admite; el subbloque revierte sus cambios al capturar
+     * el error.
+     *
+     * @expected invalid_parameter_value.
+     */
     BEGIN
         CALL sp_registrar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Rara', 60, '08:00', 'media',
             jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), '{"tipo": "tren"}'::jsonb,
@@ -237,14 +467,29 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- Caso: modificar ruta fija (HU-17.3)
+/**
+ * @brief Modificar una ruta fija (HU-17.3).
+ *
+ * @scenario Cambia nombre, atributos y secuencia; ensaya una
+ * modificación sin secuencia.
+ *
+ * @expected Se conservan los elementos cuando no se envía una nueva
+ * secuencia y se rechazan los cambios incompatibles.
+ *
+ * @pre Ejecutar dentro de la sesión de ensayo con los datos requeridos
+ * por el auxiliar.
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ */
 CREATE PROCEDURE pg_temp.test_modificar_ruta_fija()
 LANGUAGE plpgsql AS $$
 DECLARE
     v_detalle record;
 BEGIN
-    -- Criterio 1: datos, nombre y secuencia.
+
+    /**
+     * @brief Criterio 1: datos, nombre y secuencia.
+     */
     CALL sp_modificar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Uno', 'Test RGR', 'Municipio A', 'Ruta Uno Bis',
         150, '07:30', 'alta',
         jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), pg_temp.h('Municipio A', 'Parroquia A', 'Hito 3'),
@@ -258,7 +503,10 @@ BEGIN
                                                           AND nombre_municipio = 'Municipio A') THEN
         RAISE EXCEPTION 'La ruta conserva su nombre anterior';
     END IF;
-    -- Sin secuencia, se conserva la que tenía.
+
+    /**
+     * @brief Sin secuencia, se conserva la que tenía.
+     */
     CALL sp_modificar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Uno Bis', 'Test RGR', 'Municipio A', 'Ruta Uno Bis',
         100, '07:30', 'alta', NULL);
     SELECT * INTO v_detalle FROM fn_consultar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Uno Bis');
@@ -266,27 +514,66 @@ BEGIN
         RAISE EXCEPTION 'Modificar sin secuencia cambió la secuencia o no cambió la duración';
     END IF;
 
-    -- Criterio 5: el nombre de otra ruta del mismo municipio.
+    /**
+     * @brief Criterio 5: el nombre de otra ruta del mismo municipio.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected unique_violation.
+     */
     BEGIN
         CALL sp_modificar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Uno Bis', 'Test RGR', 'Municipio A', 'Ruta Historial',
             100, '07:30', 'alta', NULL);
         RAISE EXCEPTION 'Se renombró una ruta con el nombre de otra (HU-17.3, criterio 5)';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
-    -- Criterios 2 y 4: la secuencia y los datos siguen cumpliendo las RR.
+
+    /**
+     * @brief Criterios 2 y 4: la secuencia y los datos siguen
+     * cumpliendo las RR.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         CALL sp_modificar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Uno Bis', 'Test RGR', 'Municipio A', 'Ruta Uno Bis',
             100, '07:30', 'alta', jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1')));
         RAISE EXCEPTION 'La ruta quedó con un solo hito (HU-17.3, criterio 2)';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
+
+    /**
+     * @brief Caso negativo: La ruta fija quedó sin duración (HU-17.3,
+     * criterio 4).
+     *
+     * @details El mensaje citado es el fallo del ensayo si la operación
+     * indebida se admite; el subbloque revierte sus cambios al capturar
+     * el error.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         CALL sp_modificar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Uno Bis', 'Test RGR', 'Municipio A', 'Ruta Uno Bis',
             NULL, '07:30', 'alta', NULL);
         RAISE EXCEPTION 'La ruta fija quedó sin duración (HU-17.3, criterio 4)';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
-    -- Una ruta que no existe, o que es dinámica, no se modifica como fija.
+
+    /**
+     * @brief Una ruta que no existe, o que es dinámica, no se modifica
+     * como fija.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected no_data_found.
+     */
     BEGIN
         CALL sp_modificar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Ajena', 'Test RGR', 'Municipio A', 'Ruta Ajena',
             100, '07:30', 'alta', NULL);
@@ -296,18 +583,44 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- Caso: eliminar ruta fija (HU-17.4)
+/**
+ * @brief Contrastar la eliminación de rutas fijas (HU-17.4).
+ *
+ * @scenario Distingue rutas eliminables y rutas con dependencias.
+ *
+ * @expected Las comprobaciones del procedimiento verifican la
+ * eliminación y los bloqueos previstos.
+ *
+ * @pre Ejecutar dentro de la sesión de ensayo con los datos requeridos
+ * por el auxiliar.
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ */
 CREATE PROCEDURE pg_temp.test_eliminar_ruta_fija()
 LANGUAGE plpgsql AS $$
 BEGIN
-    -- Criterio 1: sin recorridos, experiencias ni contrataciones, se elimina.
+
+    /**
+     * @brief Criterio 1: sin recorridos, experiencias ni
+     * contrataciones, se elimina.
+     */
     CALL sp_eliminar_ruta_fija('Test RGR', 'Municipio B', 'Ruta Uno');
     IF EXISTS (SELECT 1 FROM fn_consultar_rutas_fijas() WHERE nombre_estado = 'Test RGR' AND nombre_municipio = 'Municipio B'
                AND nombre_ruta = 'Ruta Uno') THEN
         RAISE EXCEPTION 'La ruta fija no se eliminó';
     END IF;
-    -- Criterio 2: con recorridos no se borra, y el mensaje dice por qué.
+
+    /**
+     * @brief Criterio 2: con recorridos no se borra, y el mensaje dice
+     * por qué.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected foreign_key_violation OR restrict_violation. El mensaje
+     * debe coincidir con el patrón %recorridos%.
+     */
     BEGIN
         CALL sp_eliminar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Historial');
         RAISE EXCEPTION 'Se eliminó una ruta con recorridos (HU-17.4, criterio 2)';
@@ -316,12 +629,31 @@ BEGIN
             RAISE EXCEPTION 'El mensaje no dice que la ruta tiene recorridos: %', SQLERRM;
         END IF;
     END;
+
+    /**
+     * @brief Caso negativo: Se eliminó una ruta que no existe.
+     *
+     * @details El mensaje citado es el fallo del ensayo si la operación
+     * indebida se admite; el subbloque revierte sus cambios al capturar
+     * el error.
+     *
+     * @expected no_data_found.
+     */
     BEGIN
         CALL sp_eliminar_ruta_fija('Test RGR', 'Municipio A', 'No existe');
         RAISE EXCEPTION 'Se eliminó una ruta que no existe';
     EXCEPTION WHEN no_data_found THEN NULL;
     END;
-    -- Una ruta dinámica no se elimina como fija.
+
+    /**
+     * @brief Una ruta dinámica no se elimina como fija.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected no_data_found.
+     */
     BEGIN
         CALL sp_eliminar_ruta_fija('Test RGR', 'Municipio A', 'Ruta Ajena');
         RAISE EXCEPTION 'Se eliminó como fija una ruta dinámica';
@@ -330,15 +662,30 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- Caso: rutas dinámicas del visitante (HU-25.1 a HU-25.4; RR-22, RR-34, RR-36)
+/**
+ * @brief Gestionar rutas dinámicas propias (HU-25).
+ *
+ * @scenario Crea, consulta, modifica y elimina rutas del visitante de
+ * ensayo.
+ *
+ * @expected Se preserva la propiedad y se rechazan operaciones ajenas o
+ * incompatibles con las restricciones.
+ *
+ * @pre Ejecutar dentro de la sesión de ensayo con los datos requeridos
+ * por el auxiliar.
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ */
 CREATE PROCEDURE pg_temp.test_rutas_dinamicas()
 LANGUAGE plpgsql AS $$
 DECLARE
     v_ruta record;
 BEGIN
-    -- HU-25.1, criterios 1, 3 y 5: hitos, orden, transporte y visibilidad; los datos de
-    -- toda ruta pueden quedar en blanco.
+
+    /**
+     * @brief HU-25.1, criterios 1, 3 y 5: hitos, orden, transporte y
+     * visibilidad; los datos de toda ruta pueden quedar en blanco.
+     */
     CALL sp_registrar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Ruta', 'privada', 'a pie', NULL, NULL, NULL,
         jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), pg_temp.h('Municipio A', 'Parroquia A', 'Hito 2')));
     CALL sp_registrar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Pública', 'pública', 'bicicleta', 60, '09:00', 'media',
@@ -346,62 +693,135 @@ BEGIN
     CALL sp_registrar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Privada', 'privada', 'a pie', NULL, NULL, NULL,
         jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 3'), pg_temp.h('Municipio B', 'Parroquia B', 'Hito 4')));
 
-    -- HU-25.2, criterio 1: solo mis rutas, privadas y públicas.
+    /**
+     * @brief HU-25.2, criterio 1: solo mis rutas, privadas y públicas.
+     */
     IF (SELECT array_agg(nombre_ruta ORDER BY nombre_ruta) FROM fn_consultar_mis_rutas())
        <> ARRAY['Mi Privada', 'Mi Pública', 'Mi Ruta', 'Mi Usada']::VARCHAR[] THEN
         RAISE EXCEPTION 'El visitante no ve exactamente sus rutas: %',
             (SELECT array_agg(nombre_ruta) FROM fn_consultar_mis_rutas());
     END IF;
-    -- V07: cuántos recorridos tiene cada ruta propia.
+
+    /**
+     * @brief V07: cuántos recorridos tiene cada ruta propia.
+     */
     IF (SELECT array_agg(nombre_ruta || '/' || recorridos ORDER BY nombre_ruta) FROM fn_consultar_mis_rutas())
        IS DISTINCT FROM ARRAY['Mi Privada/0', 'Mi Pública/0', 'Mi Ruta/0', 'Mi Usada/1'] THEN
         RAISE EXCEPTION 'V07 no cuenta los recorridos de cada ruta';
     END IF;
-    -- V07: los hitos que el visitante puede poner en su ruta (HU-25.1, criterio 1).
+
+    /**
+     * @brief V07: los hitos que el visitante puede poner en su ruta
+     * (HU-25.1, criterio 1).
+     */
     IF NOT EXISTS (SELECT 1 FROM fn_hitos_ruta_dinamica()
                    WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
                          = ('Test RGR', 'Municipio B', 'Parroquia B', 'Hito 4')) THEN
         RAISE EXCEPTION 'V07 no ofrece los hitos registrados';
     END IF;
-    -- HU-25.2, criterio 2: hitos, orden y preferencia de transporte.
+
+    /**
+     * @brief HU-25.2, criterio 2: hitos, orden y preferencia de
+     * transporte.
+     */
     SELECT * INTO v_ruta FROM fn_consultar_mi_ruta('Test RGR', 'Municipio A', 'Mi Pública');
     IF v_ruta.preferencia_transporte <> 'bicicleta' OR v_ruta.visibilidad <> 'pública'
        OR jsonb_array_length(v_ruta.hitos) <> 2 OR v_ruta.hitos -> 1 ->> 'nombre' <> 'Hito 4' THEN
         RAISE EXCEPTION 'El detalle de la ruta dinámica no coincide: %', v_ruta;
     END IF;
-    -- La ruta de otro visitante no se consulta, ni se modifica, ni se elimina.
+
+    /**
+     * @brief La ruta de otro visitante no se consulta, ni se modifica,
+     * ni se elimina.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected no_data_found.
+     */
     BEGIN
         PERFORM * FROM fn_consultar_mi_ruta('Test RGR', 'Municipio A', 'Ruta Ajena');
         RAISE EXCEPTION 'Un visitante consultó la ruta de otro (sección 8)';
     EXCEPTION WHEN no_data_found THEN NULL;
     END;
+
+    /**
+     * @brief Caso negativo: Un visitante modificó la ruta de otro
+     * (HU-25.3, criterio 1).
+     *
+     * @details El mensaje citado es el fallo del ensayo si la operación
+     * indebida se admite; el subbloque revierte sus cambios al capturar
+     * el error.
+     *
+     * @expected no_data_found.
+     */
     BEGIN
         CALL sp_modificar_ruta_dinamica('Test RGR', 'Municipio A', 'Ruta Ajena', 'Test RGR', 'Municipio A', 'Ruta Ajena',
             'pública', 'a pie', NULL, NULL, NULL, NULL);
         RAISE EXCEPTION 'Un visitante modificó la ruta de otro (HU-25.3, criterio 1)';
     EXCEPTION WHEN no_data_found THEN NULL;
     END;
+
+    /**
+     * @brief Caso negativo: Un visitante eliminó la ruta de otro
+     * (HU-25.4, criterio 1).
+     *
+     * @details El mensaje citado es el fallo del ensayo si la operación
+     * indebida se admite; el subbloque revierte sus cambios al capturar
+     * el error.
+     *
+     * @expected no_data_found.
+     */
     BEGIN
         CALL sp_eliminar_ruta_dinamica('Test RGR', 'Municipio A', 'Ruta Ajena');
         RAISE EXCEPTION 'Un visitante eliminó la ruta de otro (HU-25.4, criterio 1)';
     EXCEPTION WHEN no_data_found THEN NULL;
     END;
 
-    -- HU-25.1, criterio 2: al menos dos hitos; criterio 4: nombre repetido, aunque sea
-    -- de una ruta de otro (sección 8).
+    /**
+     * @brief HU-25.1, criterio 2: al menos dos hitos; criterio 4:
+     * nombre repetido, aunque sea de una ruta de otro (sección 8).
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         CALL sp_registrar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Corta', 'privada', 'a pie', NULL, NULL, NULL,
             jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1')));
         RAISE EXCEPTION 'Se registró una ruta dinámica con un solo hito';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
+
+    /**
+     * @brief Caso negativo: Se registró una ruta dinámica repetida.
+     *
+     * @details El mensaje citado es el fallo del ensayo si la operación
+     * indebida se admite; el subbloque revierte sus cambios al capturar
+     * el error.
+     *
+     * @expected unique_violation.
+     */
     BEGIN
         CALL sp_registrar_ruta_dinamica('Test RGR', 'Municipio A', 'Ruta Ajena', 'privada', 'a pie', NULL, NULL, NULL,
             jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), pg_temp.h('Municipio A', 'Parroquia A', 'Hito 2')));
         RAISE EXCEPTION 'Se registró una ruta dinámica repetida';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
-    -- Solo hitos: la ruta dinámica no lleva paradas (HU-25.1, criterio 1).
+
+    /**
+     * @brief Solo hitos: la ruta dinámica no lleva paradas (HU-25.1,
+     * criterio 1).
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected invalid_parameter_value.
+     */
     BEGIN
         CALL sp_registrar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Parada', 'privada', 'a pie', NULL, NULL, NULL,
             jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), pg_temp.p('PT-RGR'),
@@ -410,7 +830,10 @@ BEGIN
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
 
-    -- HU-25.3, criterios 2 y 3: hitos, orden, transporte y visibilidad.
+    /**
+     * @brief HU-25.3, criterios 2 y 3: hitos, orden, transporte y
+     * visibilidad.
+     */
     CALL sp_modificar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Ruta', 'Test RGR', 'Municipio A', 'Mi Ruta',
         'pública', 'transporte público', 45, NULL, 'baja',
         jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1'), pg_temp.h('Municipio A', 'Parroquia A', 'Hito 3'),
@@ -420,14 +843,33 @@ BEGIN
        OR jsonb_array_length(v_ruta.hitos) <> 3 OR v_ruta.hitos -> 1 ->> 'nombre' <> 'Hito 3' THEN
         RAISE EXCEPTION 'La ruta dinámica no quedó modificada: %', v_ruta;
     END IF;
-    -- HU-25.3, criterio 4.
+
+    /**
+     * @brief HU-25.3, criterio 4.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         CALL sp_modificar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Ruta', 'Test RGR', 'Municipio A', 'Mi Ruta',
             'pública', 'a pie', NULL, NULL, NULL, jsonb_build_array(pg_temp.h('Municipio A', 'Parroquia A', 'Hito 1')));
         RAISE EXCEPTION 'La ruta dinámica quedó con un solo hito';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
-    -- HU-25.3, criterio 5: el nombre de otra ruta del mismo municipio, aunque sea ajena.
+
+    /**
+     * @brief HU-25.3, criterio 5: el nombre de otra ruta del mismo
+     * municipio, aunque sea ajena.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected unique_violation.
+     */
     BEGIN
         CALL sp_modificar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Ruta', 'Test RGR', 'Municipio A', 'Ruta Ajena',
             'pública', 'a pie', NULL, NULL, NULL, NULL);
@@ -435,7 +877,17 @@ BEGIN
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
 
-    -- HU-25.4, criterio 3: con recorridos no se borra, y el mensaje dice por qué.
+    /**
+     * @brief HU-25.4, criterio 3: con recorridos no se borra, y el
+     * mensaje dice por qué.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected foreign_key_violation OR restrict_violation. El mensaje
+     * debe coincidir con el patrón %recorridos%.
+     */
     BEGIN
         CALL sp_eliminar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Usada');
         RAISE EXCEPTION 'Se eliminó una ruta dinámica con recorridos (HU-25.4, criterio 3)';
@@ -444,7 +896,10 @@ BEGIN
             RAISE EXCEPTION 'El mensaje no dice que la ruta tiene recorridos: %', SQLERRM;
         END IF;
     END;
-    -- HU-25.4, criterio 2: se elimina.
+
+    /**
+     * @brief HU-25.4, criterio 2: se elimina.
+     */
     CALL sp_eliminar_ruta_dinamica('Test RGR', 'Municipio A', 'Mi Privada');
     IF EXISTS (SELECT 1 FROM fn_consultar_mis_rutas() WHERE nombre_ruta = 'Mi Privada') THEN
         RAISE EXCEPTION 'La ruta dinámica no se eliminó';
@@ -452,13 +907,29 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- Caso: rutas por categoría y territorio (HU-03)
+/**
+ * @brief Consultar el catálogo de rutas (HU-03).
+ *
+ * @scenario Contrasta filtros de categoría y territorio con rutas de
+ * distinta visibilidad.
+ *
+ * @expected Los resultados coinciden con los conjuntos y atributos
+ * comprobados.
+ *
+ * @pre Ejecutar dentro de la sesión de ensayo con los datos requeridos
+ * por el auxiliar.
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ */
 CREATE PROCEDURE pg_temp.test_listar_rutas()
 LANGUAGE plpgsql AS $$
 BEGIN
-    -- Criterios 2 y 3: rutas con algún hito de la categoría y origen en el municipio;
-    -- fijas y dinámicas públicas, no privadas (Ruta Ajena es privada).
+
+    /**
+     * @brief Criterios 2 y 3: rutas con algún hito de la categoría y
+     * origen en el municipio; fijas y dinámicas públicas, no privadas
+     * (Ruta Ajena es privada).
+     */
     IF (SELECT array_agg(nombre_ruta || ':' || tipo_ruta ORDER BY nombre_ruta)
         FROM fn_listar_rutas('Categoría de prueba', 'Test RGR', 'Municipio A'))
        <> ARRAY['Mi Pública:dinámica', 'Mi Ruta:dinámica', 'Ruta Historial:fija', 'Ruta Uno Bis:fija',
@@ -466,25 +937,40 @@ BEGIN
         RAISE EXCEPTION 'HU-03 no lista las rutas esperadas: %',
             (SELECT array_agg(nombre_ruta) FROM fn_listar_rutas('Categoría de prueba', 'Test RGR', 'Municipio A'));
     END IF;
-    -- Por categoría y en todo el estado (criterio 1): las que pasan por el Hito 4, con
-    -- origen en cualquiera de sus municipios.
+
+    /**
+     * @brief Por categoría y en todo el estado (criterio 1): las que
+     * pasan por el Hito 4, con origen en cualquiera de sus municipios.
+     */
     IF (SELECT array_agg(nombre_ruta || ' @ ' || nombre_municipio ORDER BY nombre_ruta)
         FROM fn_listar_rutas('Categoría RGR', 'Test RGR', NULL))
        <> ARRAY['Mi Pública @ Municipio A', 'Ruta Uno @ Municipio B']::TEXT[] THEN
         RAISE EXCEPTION 'HU-03 no filtra por categoría en el estado: %',
             (SELECT array_agg(nombre_ruta) FROM fn_listar_rutas('Categoría RGR', 'Test RGR', NULL));
     END IF;
-    -- En un municipio, solo las que tienen allí su origen (criterio 2).
+
+    /**
+     * @brief En un municipio, solo las que tienen allí su origen
+     * (criterio 2).
+     */
     IF (SELECT array_agg(nombre_ruta) FROM fn_listar_rutas('Categoría RGR', 'Test RGR', 'Municipio B'))
        <> ARRAY['Ruta Uno']::VARCHAR[] THEN
         RAISE EXCEPTION 'HU-03 listó rutas con origen fuera del municipio';
     END IF;
-    -- Criterio 4: sin rutas, la lista viene vacía (la interfaz lo indica).
+
+    /**
+     * @brief Criterio 4: sin rutas, la lista viene vacía (la interfaz
+     * lo indica).
+     */
     IF EXISTS (SELECT 1 FROM fn_listar_rutas('Categoría sin rutas', 'Test RGR', NULL)) THEN
         RAISE EXCEPTION 'HU-03 listó rutas de una categoría que ninguna ruta tiene';
     END IF;
-    -- V02 muestra de cada ruta su origen (el primer hito), cuántos de sus hitos son de la
-    -- categoría, su calificación promedio y, si es dinámica, quién la creó.
+
+    /**
+     * @brief V02 muestra de cada ruta su origen (el primer hito),
+     * cuántos de sus hitos son de la categoría, su calificación
+     * promedio y, si es dinámica, quién la creó.
+     */
     IF (SELECT array_agg(concat_ws('|', nombre_ruta, origen, hitos_categoria, total_hitos,
                                    calificacion_promedio, evaluaciones, creador) ORDER BY nombre_ruta)
         FROM fn_listar_rutas('Categoría RGR', 'Test RGR', NULL))
@@ -499,7 +985,11 @@ BEGIN
         WHERE nombre_ruta = 'Ruta Valorada') <> 'Hito 3|2|2|4.5|2' THEN
         RAISE EXCEPTION 'HU-03 no promedia las evaluaciones de la ruta';
     END IF;
-    -- Criterio 1: el visitante elige entre las categorías y los territorios registrados.
+
+    /**
+     * @brief Criterio 1: el visitante elige entre las categorías y los
+     * territorios registrados.
+     */
     IF NOT EXISTS (SELECT 1 FROM fn_categorias_explorar() WHERE denominacion = 'Categoría RGR')
        OR (SELECT array_agg(nombre_municipio ORDER BY nombre_municipio) FROM fn_territorios_explorar()
            WHERE nombre_estado = 'Test RGR') <> ARRAY['Municipio A', 'Municipio B']::VARCHAR[] THEN
@@ -508,16 +998,31 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- Caso: detalle de una ruta para el visitante (V04)
+/**
+ * @brief Consultar el detalle de ruta para V04.
+ *
+ * @scenario Utiliza hitos y paradas con posiciones controladas.
+ *
+ * @expected La secuencia y los datos derivados satisfacen las
+ * comprobaciones del auxiliar.
+ *
+ * @pre Ejecutar dentro de la sesión de ensayo con los datos requeridos
+ * por el auxiliar.
+ *
+ * @see database/03_reglas/rutas-gestion.sql
+ */
 CREATE PROCEDURE pg_temp.test_detalle_ruta()
 LANGUAGE plpgsql AS $$
 DECLARE
     v_detalle RECORD;
 BEGIN
-    -- Datos de la ruta, categorías de sus hitos, guías adscritos (HU-28, criterio 4) y
-    -- pasos en orden, con la modalidad de la parada, la posición y la distancia desde el
-    -- paso anterior (HU-04, criterio 4).
+
+    /**
+     * @brief Datos de la ruta, categorías de sus hitos, guías adscritos
+     * (HU-28, criterio 4) y pasos en orden, con la modalidad de la
+     * parada, la posición y la distancia desde el paso anterior (HU-04,
+     * criterio 4).
+     */
     SELECT * INTO v_detalle FROM fn_detalle_ruta('Test RGR', 'Municipio B', 'Ruta Detalle');
     IF concat_ws('|', v_detalle.tipo_ruta, v_detalle.duracion_estimada, v_detalle.mejor_horario_inicio,
                  v_detalle.nivel_dificultad, array_to_string(v_detalle.categorias, ','),
@@ -531,15 +1036,22 @@ BEGIN
        <> ARRAY['1|hito|Hito D1|0', '2|parada|Parada RGR|autobús|0|0', '3|hito|Hito D2|0.009|1001']::TEXT[] THEN
         RAISE EXCEPTION 'V04 no devuelve la secuencia: %', v_detalle.pasos;
     END IF;
-    -- Cada hito trae su estado, municipio y parroquia para abrir su ficha (V03); una
-    -- parada no los trae.
+
+    /**
+     * @brief Cada hito trae su estado, municipio y parroquia para abrir
+     * su ficha (V03); una parada no los trae.
+     */
     IF (SELECT array_agg(concat_ws('|', p->>'orden', p->>'estado', p->>'municipio', p->>'parroquia')
                          ORDER BY (p->>'orden')::INTEGER)
         FROM jsonb_array_elements(v_detalle.pasos) p)
        <> ARRAY['1|Test RGR|Municipio B|Parroquia B', '2', '3|Test RGR|Municipio B|Parroquia B']::TEXT[] THEN
         RAISE EXCEPTION 'V04 no identifica cada hito para abrir su ficha: %', v_detalle.pasos;
     END IF;
-    -- Calificación promedio de las evaluaciones y guías adscritos de una ruta fija.
+
+    /**
+     * @brief Calificación promedio de las evaluaciones y guías
+     * adscritos de una ruta fija.
+     */
     SELECT * INTO v_detalle FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Ruta Valorada');
     IF concat_ws('|', v_detalle.calificacion_promedio, v_detalle.evaluaciones) <> '4.5|2' THEN
         RAISE EXCEPTION 'V04 no promedia las evaluaciones: %', v_detalle;
@@ -548,17 +1060,41 @@ BEGIN
     IF v_detalle.guias <> ARRAY['RTN-RGR']::VARCHAR[] THEN
         RAISE EXCEPTION 'V04 no muestra los guías adscritos: %', v_detalle.guias;
     END IF;
-    -- El autor consulta su ruta dinámica privada; una ruta dinámica no tiene guías.
+
+    /**
+     * @brief El autor consulta su ruta dinámica privada; una ruta
+     * dinámica no tiene guías.
+     */
     SELECT * INTO v_detalle FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Mi Usada');
     IF v_detalle.tipo_ruta <> 'dinámica' OR cardinality(v_detalle.guias) <> 0 THEN
         RAISE EXCEPTION 'V04 no muestra la ruta privada a su autor: %', v_detalle;
     END IF;
-    -- La ruta privada de otro visitante y una ruta inexistente responden igual.
+
+    /**
+     * @brief La ruta privada de otro visitante y una ruta inexistente
+     * responden igual.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected no_data_found.
+     */
     BEGIN
         PERFORM * FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Ruta Ajena');
         RAISE EXCEPTION 'V04 mostró la ruta privada de otro visitante';
     EXCEPTION WHEN no_data_found THEN NULL;
     END;
+
+    /**
+     * @brief Caso negativo: V04 mostró una ruta que no existe.
+     *
+     * @details El mensaje citado es el fallo del ensayo si la operación
+     * indebida se admite; el subbloque revierte sus cambios al capturar
+     * el error.
+     *
+     * @expected no_data_found.
+     */
     BEGIN
         PERFORM * FROM fn_detalle_ruta('Test RGR', 'Municipio A', 'Ruta Inexistente');
         RAISE EXCEPTION 'V04 mostró una ruta que no existe';
@@ -567,9 +1103,11 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- Caso: privilegios efectivos (contrato de seguridad, sección 5). Cada rutina la
--- ejecuta solo su rol y comprueba la cuenta con la función de identidad de ese rol.
+/**
+ * @brief Caso: privilegios efectivos (contrato de seguridad, sección
+ * 5). Cada rutina la ejecuta solo su rol y comprueba la cuenta con la
+ * función de identidad de ese rol.
+ */
 DO $$
 DECLARE
     v_rutina regprocedure;
@@ -611,8 +1149,11 @@ BEGIN
 END
 $$;
 
--- La regla de qué rutas puede consultar o recorrer cada actor vive en una sola función
--- interna, fn_ruta_visible, que usan HU-04, HU-05, VA-1 y VA-2. Ningún rol la ejecuta.
+/**
+ * @brief La regla de qué rutas puede consultar o recorrer cada actor
+ * vive en una sola función interna, fn_ruta_visible, que usan HU-04,
+ * HU-05, VA-1 y VA-2. Ningún rol la ejecuta.
+ */
 DO $$
 DECLARE
     v_rol TEXT;
@@ -639,46 +1180,161 @@ BEGIN
 END
 $$;
 
--- ------------------------------------------
--- Ejecutar los casos como la aplicación.
+/**
+ * @brief Ejecutar los casos como la aplicación.
+ */
 GRANT EXECUTE ON PROCEDURE pg_temp.test_registrar_ruta_fija(), pg_temp.test_modificar_ruta_fija(),
                            pg_temp.test_eliminar_ruta_fija() TO rol_administrador;
+
+/**
+ * @brief Conceder EXECUTE al rol que ejecuta el auxiliar de prueba.
+ *
+ * @security La concesión es transaccional y corresponde a una rutina
+ * temporal, no amplía de forma permanente los privilegios de
+ * aplicación.
+ */
 GRANT EXECUTE ON PROCEDURE pg_temp.test_rutas_dinamicas(), pg_temp.test_listar_rutas(),
                            pg_temp.test_detalle_ruta() TO rol_visitante;
 RESET ROLE;
+
+/**
+ * @brief Adoptar la identidad técnica app_rv_admin.
+ *
+ * @security La autorización de sesión condiciona los roles que se
+ * pueden asumir después. No se abre una conexión independiente.
+ */
 SET SESSION AUTHORIZATION app_rv_admin;
+
+/**
+ * @brief Adoptar rol_administrador para el caso funcional.
+ *
+ * @security El rol efectivo determina los privilegios; app.id_cuenta
+ * identifica al actor en las rutinas cuando corresponde.
+ */
 SET LOCAL ROLE rol_administrador;
+
+/**
+ * @brief Establecer el contexto de identidad del caso.
+ *
+ * @details El tercer argumento true limita la configuración a la
+ * transacción. La identidad y el rol efectivo son condiciones
+ * distintas.
+ */
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
 CALL pg_temp.test_registrar_ruta_fija();
 CALL pg_temp.test_modificar_ruta_fija();
-
 RESET SESSION AUTHORIZATION;
+
+/**
+ * @brief Adoptar la identidad técnica app_rv.
+ *
+ * @security La autorización de sesión condiciona los roles que se
+ * pueden asumir después. No se abre una conexión independiente.
+ */
 SET SESSION AUTHORIZATION app_rv;
+
+/**
+ * @brief Adoptar rol_visitante para el caso funcional.
+ *
+ * @security El rol efectivo determina los privilegios; app.id_cuenta
+ * identifica al actor en las rutinas cuando corresponde.
+ */
 SET LOCAL ROLE rol_visitante;
+
+/**
+ * @brief Establecer el contexto de identidad del caso.
+ *
+ * @details El tercer argumento true limita la configuración a la
+ * transacción. La identidad y el rol efectivo son condiciones
+ * distintas.
+ */
 SELECT set_config('app.id_cuenta', :'visit_id', true) \gset
 CALL pg_temp.test_rutas_dinamicas();
 CALL pg_temp.test_listar_rutas();
 CALL pg_temp.test_detalle_ruta();
-
 RESET SESSION AUTHORIZATION;
+
+/**
+ * @brief Adoptar la identidad técnica app_rv_admin.
+ *
+ * @security La autorización de sesión condiciona los roles que se
+ * pueden asumir después. No se abre una conexión independiente.
+ */
 SET SESSION AUTHORIZATION app_rv_admin;
+
+/**
+ * @brief Adoptar rol_administrador para el caso funcional.
+ *
+ * @security El rol efectivo determina los privilegios; app.id_cuenta
+ * identifica al actor en las rutinas cuando corresponde.
+ */
 SET LOCAL ROLE rol_administrador;
+
+/**
+ * @brief Establecer el contexto de identidad del caso.
+ *
+ * @details El tercer argumento true limita la configuración a la
+ * transacción. La identidad y el rol efectivo son condiciones
+ * distintas.
+ */
 SELECT set_config('app.id_cuenta', :'admin_id', true) \gset
 CALL pg_temp.test_eliminar_ruta_fija();
 
--- Con el rol de visitante, la cuenta de un administrador no es un visitante.
+/**
+ * @brief Con el rol de visitante, la cuenta de un administrador no es
+ * un visitante.
+ */
 RESET SESSION AUTHORIZATION;
+
+/**
+ * @brief Adoptar la identidad técnica app_rv.
+ *
+ * @security La autorización de sesión condiciona los roles que se
+ * pueden asumir después. No se abre una conexión independiente.
+ */
 SET SESSION AUTHORIZATION app_rv;
+
+/**
+ * @brief Adoptar rol_visitante para el caso funcional.
+ *
+ * @security El rol efectivo determina los privilegios; app.id_cuenta
+ * identifica al actor en las rutinas cuando corresponde.
+ */
 SET LOCAL ROLE rol_visitante;
 DO $$
+
+/**
+ * @brief Caso negativo: Una cuenta de administrador consultó rutas de
+ * visitante.
+ *
+ * @details El mensaje citado es el fallo del ensayo si la operación
+ * indebida se admite; el subbloque revierte sus cambios al capturar el
+ * error.
+ *
+ * @expected insufficient_privilege.
+ */
 BEGIN
     PERFORM * FROM fn_consultar_mis_rutas();
     RAISE EXCEPTION 'Una cuenta de administrador consultó rutas de visitante';
 EXCEPTION WHEN insufficient_privilege THEN NULL;
 END
 $$;
--- El rol de actor no lee las tablas directamente.
+
+/**
+ * @brief El rol de actor no lee las tablas directamente.
+ */
 DO $$
+
+/**
+ * @brief Caso negativo: El rol de visitante leyó ruta_turistica
+ * directamente.
+ *
+ * @details El mensaje citado es el fallo del ensayo si la operación
+ * indebida se admite; el subbloque revierte sus cambios al capturar el
+ * error.
+ *
+ * @expected insufficient_privilege.
+ */
 BEGIN
     PERFORM 1 FROM ruta_turistica LIMIT 1;
     RAISE EXCEPTION 'El rol de visitante leyó ruta_turistica directamente';
@@ -686,8 +1342,17 @@ EXCEPTION WHEN insufficient_privilege THEN NULL;
 END
 $$;
 
--- Al confirmar, las reglas diferidas siguen cumpliéndose.
+/**
+ * @brief Al confirmar, las reglas diferidas siguen cumpliéndose.
+ */
 SET CONSTRAINTS ALL IMMEDIATE;
 RESET SESSION AUTHORIZATION;
+
+/**
+ * @brief Revertir los cambios del ensayo.
+ *
+ * @post Los datos y objetos transaccionales se descartan; los valores
+ * consumidos de secuencia y las variables del cliente no se restauran.
+ */
 ROLLBACK;
 \echo 'OK: rutas-gestion (rutinas de HU-03, HU-17, HU-25 y el detalle de V04)'

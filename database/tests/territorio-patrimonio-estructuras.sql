@@ -1,30 +1,115 @@
 -- ============================================================
 /**
  * @file database/tests/territorio-patrimonio-estructuras.sql
- * @brief Estructuras relacionales de territorio y patrimonio.
+ *
+ * @brief Comprueba estructuras y restricciones de las relaciones de
+ * patrimonio, instituciones, incidencias y evaluaciones.
+ *
  * @spec SDD-TP-07, SDD-TP-06, SDD-TP-04, SDD-TP-05
- * @test Estructuras relacionales de territorio y patrimonio.
- * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
- * @expected Las tablas, atributos y restricciones comprobados coinciden con el contrato.
- * @restriction RR-81, RR-12, RR-82, RR-83, RR-93, RR-94, RR-78, RR-80, RR-15, RR-16, RR-17,
- * RR-84, RR-18, RR-95, RR-19
- * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
- * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ *
+ * @test Comprueba estructuras y restricciones de las relaciones de
+ * patrimonio, instituciones, incidencias y evaluaciones.
+ *
+ * @scenario Primera transacción: existencia de 18 relaciones y PK,
+ * referencias enumeradas con actualización en cascada y dominios
+ * simples. Segunda: anclajes, participación de recursos, competencias y
+ * objetivos o respaldos obligatorios.
+ *
+ * @expected Los dominios inválidos y las ausencias de vínculos generan
+ * los errores previstos; los cambios de recurso se propagan y la
+ * eliminación del punto conserva el recurso.
+ *
+ * @restriction RR-81, RR-12, RR-82, RR-83, RR-93, RR-94, RR-78, RR-80,
+ * RR-15, RR-16, RR-17, RR-84, RR-18, RR-95, RR-19
+ *
+ * @pre Ejecutar mediante psql después de build.sql en una base de
+ * pruebas autorizada, con ON_ERROR_STOP habilitado y
+ * plpgsql.check_asserts activo. Los identificadores de ensayo deben
+ * estar libres.
+ *
+ * @details Los casos negativos emplean subbloques EXCEPTION para
+ * revertir los cambios del intento rechazado. Los manejadores verifican
+ * el tipo de error y, cuando se indica, el mensaje o la restricción
+ * específica. Las condiciones IF y las aserciones del script definen
+ * las comprobaciones efectivas.
+ *
+ * @security El ensayo estructural se ejecuta bajo rv_owner y no
+ * pretende comprobar la autorización de las rutinas de aplicación.
+ *
+ * @transaction Las transacciones se revierten. SET CONSTRAINTS ALL
+ * IMMEDIATE adelanta la comprobación de las restricciones diferidas
+ * pendientes en los puntos expresos; ROLLBACK no sustituye esa
+ * comprobación.
+ *
+ * @note La inspección de claves por nombre no reconstruye por sí sola
+ * todas sus columnas ni sus acciones de borrado. Algunos registros de
+ * la primera transacción no completan sus participaciones y no se
+ * confirman.
+ *
+ * @post ROLLBACK descarta los cambios transaccionales y los ajustes
+ * locales. No restaura valores consumidos de secuencias ni elimina
+ * variables de psql.
+ *
+ * @see specs/territory-heritage/patrimonio-anclajes-3d/spec.md
+ *
+ * @see database/03_reglas/patrimonio-anclajes-3d.sql
+ *
+ * @see specs/territory-heritage/instituciones-entes/spec.md
+ *
+ * @see database/03_reglas/instituciones-entes.sql
+ *
+ * @see specs/territory-heritage/incidencias-gestion/spec.md
+ *
+ * @see database/03_reglas/incidencias-gestion.sql
+ *
+ * @see specs/territory-heritage/evaluaciones-publicacion/spec.md
+ *
+ * @see database/03_reglas/evaluaciones-publicacion.sql
+ *
+ * @see database/test.sql
  */
 -- ============================================================
 
--- Primera iteración: las 18 relaciones restantes del capítulo 6.1.
--- Verificación del catálogo, claves, tipos y restricciones simples.
--- Los casos de participación mínima y reglas interrelacionales son separados.
+
+/**
+ * @brief Iniciar una transacción de ensayo.
+ *
+ * @details Delimita los datos y ajustes de la prueba para revertirlos
+ * sin confirmar los cambios.
+ */
 BEGIN;
--- Preparar el contexto de permisos de prueba: rv_owner.
+
+/**
+ * @brief Adoptar el rol propietario para la preparación.
+ *
+ * @security Las escrituras directas de fixtures no representan los
+ * permisos concedidos a los actores.
+ */
 SET LOCAL ROLE rv_owner;
+
+/**
+ * @brief Configurar la resolución de nombres del ensayo.
+ *
+ * @details Prioriza rutasvzla y mantiene el orden indicado en la
+ * sentencia. LOCAL limita el ajuste a la transacción.
+ *
+ * @warning Reservar CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
 DECLARE
     v_tabla TEXT;
     v_faltan TEXT;
 BEGIN
+
+    /**
+     * @brief Inspeccionar las 18 relaciones restantes y sus claves
+     * primarias.
+     *
+     * @expected to_regclass resuelve cada relación y pg_constraint
+     * contiene una PK.
+     */
     FOREACH v_tabla IN ARRAY ARRAY[
         'punto_geoespacial','punto_hipervinculo','recurso_3d','proyecta',
         'ente_publico','cuenta_ente_publico','competencia',
@@ -41,7 +126,14 @@ BEGIN
         END IF;
     END LOOP;
 
-    -- Deben existir todas las FK cuyos destinos ya existen en el repositorio.
+    /**
+     * @brief Verificar las referencias integradas.
+     *
+     * @details Se buscan los nombres de FK en rutasvzla, con contype f
+     * y confupdtype c.
+     *
+     * @expected No queda ningún nombre en v_faltan.
+     */
     SELECT string_agg(t.nombre, ', ') INTO v_faltan
     FROM (VALUES
         ('fk_punto_geoespacial_hito'), ('fk_punto_hipervinculo_punto_geoespacial'),
@@ -64,13 +156,31 @@ BEGIN
         RAISE EXCEPTION 'Faltan claves o cascadas: %', v_faltan;
     END IF;
 
-    -- RR-81: tamaño de recurso.
+    /**
+     * @brief RR-81: tamaño de recurso.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         INSERT INTO recurso_3d VALUES (901, 'glb', '1', 0, '/prueba.glb', 'prueba');
         RAISE EXCEPTION 'RR-81 aceptó tamaño no positivo';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
     INSERT INTO recurso_3d VALUES (901, 'glb', '1', 2, '/prueba.glb', 'prueba');
+
+    /**
+     * @brief Comprobar el rechazo del caso negativo.
+     *
+     * @details Si se admite la operación, el ensayo falla con el
+     * diagnóstico: Se aceptó un identificador repetido. El subbloque
+     * revierte sus cambios al capturar la excepción.
+     *
+     * @expected unique_violation.
+     */
     BEGIN
         INSERT INTO recurso_3d VALUES (901, 'glb', '2', 3, '/otro.glb', 'prueba');
         RAISE EXCEPTION 'Se aceptó un identificador repetido';
@@ -81,20 +191,46 @@ BEGIN
         RAISE EXCEPTION 'No se pudo modificar identificador de recurso';
     END IF;
 
-    -- RR-12 y RR-82.
+    /**
+     * @brief RR-12 y RR-82.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         INSERT INTO ente_publico VALUES ('TEST-X', 'Prueba', 'otro', 'Enlace', 'Decreto');
         RAISE EXCEPTION 'RR-82 aceptó nivel territorial inválido';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
     INSERT INTO ente_publico VALUES ('TEST-A', 'Ente prueba', 'municipal', 'Enlace', 'Decreto');
+
+    /**
+     * @brief Comprobar el rechazo del caso negativo.
+     *
+     * @details Si se admite la operación, el ensayo falla con el
+     * diagnóstico: RR-12 aceptó denominación repetida. El subbloque
+     * revierte sus cambios al capturar la excepción.
+     *
+     * @expected unique_violation.
+     */
     BEGIN
         INSERT INTO ente_publico VALUES ('TEST-B', 'Ente prueba', 'nacional', 'Enlace', 'Decreto');
         RAISE EXCEPTION 'RR-12 aceptó denominación repetida';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
 
-    -- RR-83, RR-93.
+    /**
+     * @brief RR-83, RR-93.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         INSERT INTO incidencia (fecha_hora_deteccion, nivel_severidad, narrativa_evento,
             estado_operativo, fecha_estimada_resolucion)
@@ -102,6 +238,16 @@ BEGIN
         RAISE EXCEPTION 'RR-83 aceptó severidad inválida';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
+
+    /**
+     * @brief Comprobar el rechazo del caso negativo.
+     *
+     * @details Si se admite la operación, el ensayo falla con el
+     * diagnóstico: RR-93 aceptó fecha anterior a detección. El
+     * subbloque revierte sus cambios al capturar la excepción.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         INSERT INTO incidencia (fecha_hora_deteccion, nivel_severidad, narrativa_evento,
             estado_operativo, fecha_estimada_resolucion)
@@ -110,21 +256,55 @@ BEGIN
     EXCEPTION WHEN check_violation THEN NULL;
     END;
 
-    -- RR-94.
+    /**
+     * @brief RR-94.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation.
+     */
     BEGIN
         INSERT INTO evaluacion_experiencia VALUES ('TEST-E', 6, 3, 'Prueba', '2026-11-30', true);
         RAISE EXCEPTION 'RR-94 aceptó calificación fuera de rango';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
 END $$;
+
+/**
+ * @brief Revertir los cambios del ensayo.
+ *
+ * @post Los datos y objetos transaccionales se descartan; los valores
+ * consumidos de secuencia y las variables del cliente no se restauran.
+ */
 ROLLBACK;
 \echo 'OK: estructuras restantes de Javier'
 
--- Reglas de participación, independencia y cardinalidad.
--- Se prueban las participaciones estructurales independientemente de los actores.
+/**
+ * @brief Reglas de participación, independencia y cardinalidad. Se
+ * prueban las participaciones estructurales independientemente de los
+ * actores.
+ */
 BEGIN;
--- Preparar el contexto de permisos de prueba: rv_owner.
+
+/**
+ * @brief Adoptar el rol propietario para la preparación.
+ *
+ * @security Las escrituras directas de fixtures no representan los
+ * permisos concedidos a los actores.
+ */
 SET LOCAL ROLE rv_owner;
+
+/**
+ * @brief Configurar la resolución de nombres del ensayo.
+ *
+ * @details Prioriza rutasvzla y mantiene el orden indicado en la
+ * sentencia. LOCAL limita el ajuste a la transacción.
+ *
+ * @warning Reservar CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
 DECLARE
@@ -142,7 +322,10 @@ BEGIN
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
 
-    -- RR-78 y RR-80: probar cada límite por separado, sin llegar a RR-15.
+    /**
+     * @brief RR-78 y RR-80: probar cada límite por separado, sin llegar
+     * a RR-15.
+     */
     DECLARE
         v_datos RECORD;
     BEGIN
@@ -160,6 +343,17 @@ BEGIN
             (10, -66, 1, 0, 0, 0, 20, 0)
         ) AS datos(latitud, longitud, altitud, azimut, inclinacion, rotacion, radio, escala)
         LOOP
+
+            /**
+             * @brief Comprobar el rechazo del caso negativo.
+             *
+             * @details Si se admite la operación, el ensayo falla con
+             * el diagnóstico: RR-78/80 permitió parámetro inválido: %.
+             * El subbloque revierte sus cambios al capturar la
+             * excepción.
+             *
+             * @expected check_violation.
+             */
             BEGIN
                 INSERT INTO punto_geoespacial VALUES ('Test relaciones J', 'A', 'P', 'H',
                     v_datos.latitud, v_datos.longitud, v_datos.altitud, v_datos.azimut,
@@ -180,7 +374,16 @@ BEGIN
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
 
-    -- RR-15: punto y recurso se registran juntos.
+    /**
+     * @brief RR-15: punto y recurso se registran juntos.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation. El mensaje debe coincidir con el
+     * patrón RR-15:%.
+     */
     BEGIN
         INSERT INTO punto_geoespacial VALUES ('Test relaciones J', 'A', 'P', 'H', 10, -66, 1, 0, 0, 0, 20, 1);
         SET CONSTRAINTS ALL IMMEDIATE;
@@ -193,6 +396,17 @@ BEGIN
     INSERT INTO punto_hipervinculo VALUES ('Test relaciones J', 'A', 'P', 'H', 10, -66, 1, 'https://example.org/');
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
+
+    /**
+     * @brief Comprobar el rechazo del caso negativo.
+     *
+     * @details Si se admite la operación, el ensayo falla con el
+     * diagnóstico: RR-15 no rechazó quitar el recurso obligatorio. El
+     * subbloque revierte sus cambios al capturar la excepción.
+     *
+     * @expected check_violation. El mensaje debe coincidir con el
+     * patrón RR-15:%.
+     */
     BEGIN
         DELETE FROM proyecta WHERE id_recurso = 903;
         SET CONSTRAINTS ALL IMMEDIATE;
@@ -204,6 +418,16 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM proyecta WHERE id_recurso = 904) THEN
         RAISE EXCEPTION 'No se propagó cambio de identificador a PROYECTA';
     END IF;
+
+    /**
+     * @brief Comprobar el rechazo del caso negativo.
+     *
+     * @details Si se admite la operación, el ensayo falla con el
+     * diagnóstico: Se eliminó un recurso utilizado. El subbloque
+     * revierte sus cambios al capturar la excepción.
+     *
+     * @expected foreign_key_violation OR restrict_violation.
+     */
     BEGIN
         DELETE FROM recurso_3d WHERE id_recurso = 904;
         RAISE EXCEPTION 'Se eliminó un recurso utilizado';
@@ -218,7 +442,16 @@ BEGIN
     END IF;
     SET CONSTRAINTS ALL DEFERRED;
 
-    -- RR-16, RR-17, RR-82. Los casos negativos no crean cuentas.
+    /**
+     * @brief RR-16, RR-17, RR-82. Los casos negativos no crean cuentas.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation. El mensaje debe coincidir con el
+     * patrón RR-16:%.
+     */
     BEGIN
         INSERT INTO ente_publico VALUES ('TEST-RR16', 'Ente RR16', 'nacional', 'Enlace', 'Decreto');
         SET CONSTRAINTS ALL IMMEDIATE;
@@ -226,6 +459,17 @@ BEGIN
     EXCEPTION WHEN check_violation THEN
         IF SQLERRM NOT LIKE 'RR-16:%' THEN RAISE; END IF;
     END;
+
+    /**
+     * @brief Comprobar el rechazo del caso negativo.
+     *
+     * @details Si se admite la operación, el ensayo falla con el
+     * diagnóstico: RR-82 no rechazó ente municipal con dos municipios.
+     * El subbloque revierte sus cambios al capturar la excepción.
+     *
+     * @expected check_violation. El mensaje debe coincidir con el
+     * patrón RR-82:%.
+     */
     BEGIN
         INSERT INTO ente_publico VALUES ('TEST-RR82', 'Ente RR82', 'municipal', 'Enlace', 'Decreto');
         INSERT INTO competencia VALUES ('TEST-RR82', 'Test relaciones J', 'A'), ('TEST-RR82', 'Test relaciones J', 'B');
@@ -234,6 +478,17 @@ BEGIN
     EXCEPTION WHEN check_violation THEN
         IF SQLERRM NOT LIKE 'RR-82:%' THEN RAISE; END IF;
     END;
+
+    /**
+     * @brief Comprobar el rechazo del caso negativo.
+     *
+     * @details Si se admite la operación, el ensayo falla con el
+     * diagnóstico: RR-17 no rechazó ente sin cuenta. El subbloque
+     * revierte sus cambios al capturar la excepción.
+     *
+     * @expected check_violation. El mensaje debe coincidir con el
+     * patrón RR-17:%.
+     */
     BEGIN
         INSERT INTO ente_publico VALUES ('TEST-RR17', 'Ente RR17', 'municipal', 'Enlace', 'Decreto');
         INSERT INTO competencia VALUES ('TEST-RR17', 'Test relaciones J', 'A');
@@ -243,7 +498,17 @@ BEGIN
         IF SQLERRM NOT LIKE 'RR-17:%' THEN RAISE; END IF;
     END;
 
-    -- RR-84: falta objetivo. RR-18: objetivo válido sin generador.
+    /**
+     * @brief RR-84: falta objetivo. RR-18: objetivo válido sin
+     * generador.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation. El mensaje debe coincidir con el
+     * patrón RR-84:%.
+     */
     BEGIN
         INSERT INTO incidencia (fecha_hora_deteccion, nivel_severidad, narrativa_evento, estado_operativo, fecha_estimada_resolucion)
         VALUES ('2026-11-30 08:00', 'medio', 'Prueba', 'preliminar', '2026-12-01')
@@ -253,6 +518,17 @@ BEGIN
     EXCEPTION WHEN check_violation THEN
         IF SQLERRM NOT LIKE 'RR-84:%' THEN RAISE; END IF;
     END;
+
+    /**
+     * @brief Comprobar el rechazo del caso negativo.
+     *
+     * @details Si se admite la operación, el ensayo falla con el
+     * diagnóstico: RR-18 no rechazó incidencia sin generador. El
+     * subbloque revierte sus cambios al capturar la excepción.
+     *
+     * @expected check_violation. El mensaje debe coincidir con el
+     * patrón RR-18:%.
+     */
     BEGIN
         INSERT INTO incidencia (fecha_hora_deteccion, nivel_severidad, narrativa_evento, estado_operativo, fecha_estimada_resolucion)
         VALUES ('2026-11-30 08:00', 'medio', 'Prueba', 'preliminar', '2026-12-01')
@@ -264,7 +540,17 @@ BEGIN
         IF SQLERRM NOT LIKE 'RR-18:%' THEN RAISE; END IF;
     END;
 
-    -- RR-95: falta objetivo. RR-19: evaluación con objetivo sin recorrido.
+    /**
+     * @brief RR-95: falta objetivo. RR-19: evaluación con objetivo sin
+     * recorrido.
+     *
+     * @details Si la operación no es rechazada, RAISE EXCEPTION señala
+     * el fallo del caso; el manejador revierte los cambios del
+     * subbloque.
+     *
+     * @expected check_violation. El mensaje debe coincidir con el
+     * patrón RR-95:%.
+     */
     BEGIN
         INSERT INTO evaluacion_experiencia VALUES ('TEST-RR95', 4, 4, 'Prueba', '2026-11-30', true);
         SET CONSTRAINTS ALL IMMEDIATE;
@@ -272,6 +558,17 @@ BEGIN
     EXCEPTION WHEN check_violation THEN
         IF SQLERRM NOT LIKE 'RR-95:%' THEN RAISE; END IF;
     END;
+
+    /**
+     * @brief Comprobar el rechazo del caso negativo.
+     *
+     * @details Si se admite la operación, el ensayo falla con el
+     * diagnóstico: RR-19 no rechazó evaluación sin respaldo. El
+     * subbloque revierte sus cambios al capturar la excepción.
+     *
+     * @expected check_violation. El mensaje debe coincidir con el
+     * patrón RR-19:%.
+     */
     BEGIN
         INSERT INTO evaluacion_experiencia VALUES ('TEST-RR19', 4, 4, 'Prueba', '2026-11-30', true);
         INSERT INTO evalua_hito VALUES ('TEST-RR19', 'Test relaciones J', 'A', 'P', 'H');
@@ -281,5 +578,12 @@ BEGIN
         IF SQLERRM NOT LIKE 'RR-19:%' THEN RAISE; END IF;
     END;
 END $$;
+
+/**
+ * @brief Revertir los cambios del ensayo.
+ *
+ * @post Los datos y objetos transaccionales se descartan; los valores
+ * consumidos de secuencia y las variables del cliente no se restauran.
+ */
 ROLLBACK;
 \echo 'OK: participación mínima y objetivos de patrimonio, instituciones, incidencias y evaluaciones'

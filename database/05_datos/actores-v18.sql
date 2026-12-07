@@ -1,34 +1,115 @@
 -- ============================================================
 /**
  * @file database/05_datos/actores-v18.sql
+ *
  * @author Valeria Loreto
- * @brief Actores ficticios para búsqueda, ordenamiento y paginación de V18.
+ *
+ * @brief Puebla el catálogo administrativo de actores para V18.
+ *
  * @spec SDD-AC-01, SDD-AC-02
- * @dataset Visitantes, funcionarios y comercios ficticios con sus cuentas y relaciones.
- * @dependencies instituciones-entes, catálogos de horarios y ubicaciones.
- * @tables visitante, cuenta, cuenta_visitante, funcionario, cuenta_funcionario, pertenece_a,
- * horario, comercio, cuenta_comercio, ubicacion_geografica, ubicado, disponible
- * @source Datos de demostración elaborados para el proyecto; no representan registros
- * operativos.
- * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
- * build.sql.
- * @note La carga participa en la transacción de construcción; las restricciones diferidas se
- * verifican al confirmar.
- * @security Los hashes se generan con valores aleatorios; las claves DEMO se habilitan
- * mediante demo-acceso.sql.
+ *
+ * @dataset 8 visitantes, 10 funcionarios y 8 comercios, con cuentas
+ * individuales y relaciones obligatorias.
+ *
+ * @source Identificadores, nombres, datos personales y comerciales
+ * simulados; coordenadas de referencia para la demostración, no un
+ * padrón real.
+ *
+ * @dependencies instituciones-entes.sql (DEMO-J-001 a DEMO-J-005);
+ * tablas de identidad, comercio, horario y ubicación.
+ *
+ * @tables visitante, cuenta, cuenta_visitante, funcionario,
+ * cuenta_funcionario, pertenece_a, horario, comercio, cuenta_comercio,
+ * ubicacion_geografica, ubicado, disponible
+ *
+ * @pre Ejecutar mediante build.sql, después de las fases 01 a 04 y en
+ * el orden de carga definido allí, con los privilegios de construcción.
+ *
+ * @details Diversifica nombres, procedencias, grupos sanguíneos,
+ * necesidades de accesibilidad, instituciones, categorías y aforos para
+ * probar búsqueda, ordenamiento y paginación.
+ *
+ * @security Los hashes bcrypt se generan a partir de UUID aleatorios
+ * con salt y costo 10. demo-acceso.sql habilita las cuentas de
+ * demostración que selecciona; no se incluyen claves en texto plano.
+ *
+ * @transaction La carga participa en la transacción de build.sql. Las
+ * restricciones inmediatas se aplican durante las escrituras; las
+ * diferidas inicialmente se comprueban al confirmar, salvo SET
+ * CONSTRAINTS.
+ *
+ * @note ON CONFLICT DO NOTHING y FOUND evitan generar cuentas nuevas
+ * para actores existentes; no reparan asociaciones incompletas ni
+ * actualizan sus datos.
+ *
+ * @see specs/actors-commerce/actores-identidades/spec.md
+ *
+ * @see specs/actors-commerce/actores-comercios/spec.md
+ *
+ * @see database/build.sql
+ *
+ * @see database/demo-acceso.sql
  */
 -- ============================================================
 
--- Valeria Loreto · Actores ficticios para buscar, ordenar y paginar en V18.
--- Las claves con prefijo de demostración funcionan con database/demo-acceso.sql.
+/**
+ * @brief Configura la ruta de búsqueda para la carga de datos.
+ *
+ * @details Prioriza rutasvzla para resolver los objetos no calificados.
+ * Los demás esquemas conservan el orden indicado: rutasvzla,
+ * pg_catalog. SET LOCAL limita la configuración a la transacción de
+ * construcción.
+ *
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de
+ * confianza. Esta sentencia no modifica el search_path fijado dentro de
+ * las rutinas.
+ */
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 
+/**
+ * @brief Carga coordinada de actores y cuentas.
+ *
+ * @details Los registros de VALUES se recorren con FOR; RETURNING
+ * obtiene el id_cuenta generado por el gestor para cada asociación.
+ *
+ * El bloque anónimo se ejecuta una sola vez por invocación del archivo.
+ * La asociación entre actor y cuenta utiliza la clave generada y no
+ * presupone una numeración fija.
+ *
+ * @see cuenta
+ *
+ * @see cuenta_visitante
+ *
+ * @see cuenta_funcionario
+ *
+ * @see cuenta_comercio
+ */
 DO $$
 DECLARE
     persona record;
     local_comercial record;
     cuenta_nueva integer;
 BEGIN
+
+    /**
+     * @brief Visitantes de demostración.
+     *
+     * @details Los ocho perfiles incluyen distintas nacionalidades,
+     * idiomas, grupos sanguíneos y necesidades de accesibilidad. El
+     * teléfono se construye con un prefijo ficticio y los dos últimos
+     * caracteres del documento.
+     *
+     * ON CONFLICT sobre cedula_pasaporte evita insertar un perfil
+     * duplicado. FOUND se evalúa inmediatamente después del INSERT:
+     * solo un perfil nuevo obtiene una cuenta con hash y la asociación
+     * correspondiente.
+     *
+     * @see visitante
+     *
+     * @see cuenta
+     *
+     * @see cuenta_visitante
+     */
     FOR persona IN SELECT * FROM (VALUES
         ('DEMO-V-V01','Mariana','Palacios','Venezuela','español','A+','Acceso sin escalones'),
         ('DEMO-V-V02','Elena','Lugo','Venezuela','español','O+','Ninguna'),
@@ -49,6 +130,23 @@ BEGIN
         END IF;
     END LOOP;
 
+    /**
+     * @brief Funcionarios de demostración.
+     *
+     * @details Los diez funcionarios se reparten entre los cinco entes
+     * DEMO-J. Si se inserta el perfil, se crea su cuenta y se registra
+     * pertenece_a con la institución indicada.
+     *
+     * Cada ente recibe dos funcionarios del conjunto. La asociación
+     * pertenece_a se registra únicamente si el funcionario es nuevo; no
+     * se reasigna una adscripción ya existente.
+     *
+     * @see funcionario
+     *
+     * @see cuenta_funcionario
+     *
+     * @see pertenece_a
+     */
     FOR persona IN SELECT * FROM (VALUES
         ('DEMO-V-F01','Sara Valera','Inspectora de patrimonio','DEMO-J-001'),
         ('DEMO-V-F02','José Duarte','Coordinador cultural','DEMO-J-002'),
@@ -71,7 +169,43 @@ BEGIN
         END IF;
     END LOOP;
 
+    /**
+     * @brief Catálogo compartido de horarios.
+     *
+     * @details Se registran dos franjas de ocho horas; se reutilizan si
+     * la clave ya existe.
+     *
+     * El catálogo se puebla antes de disponible. Las dos claves de
+     * horario se comparten entre los comercios y no se sobrescriben
+     * ante conflictos.
+     *
+     * @see horario
+     */
     INSERT INTO horario VALUES ('martes','08:00','16:00'), ('viernes','09:00','17:00') ON CONFLICT DO NOTHING;
+
+    /**
+     * @brief Comercios de demostración.
+     *
+     * @details Los ocho comercios cubren gastronomía, servicios
+     * sanitarios y alquiler de equipos. Se generan identificadores de
+     * permiso y banco ficticios, se crea la cuenta, se reutiliza la
+     * ubicación si existe y se asocia el horario mediante make_time.
+     *
+     * La condición FOUND también protege la creación de cuenta y de
+     * asociaciones del comercio. La ubicación se identifica por
+     * latitud, longitud y elevación. make_time construye apertura y
+     * cierre a partir de la hora inicial y una duración de ocho horas.
+     *
+     * @see comercio
+     *
+     * @see cuenta_comercio
+     *
+     * @see ubicacion_geografica
+     *
+     * @see ubicado
+     *
+     * @see disponible
+     */
     FOR local_comercial IN SELECT * FROM (VALUES
         ('J-DEMO-V-01','Arepera de La Pastora','gastronómico',30,10.5142,-66.9271,990,'martes',8),
         ('J-DEMO-V-02','Café de San Bernardino','gastronómico',24,10.5120,-66.8965,950,'viernes',9),

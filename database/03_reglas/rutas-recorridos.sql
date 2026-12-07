@@ -2,47 +2,90 @@
 /**
  * @file database/03_reglas/rutas-recorridos.sql
  * @author Sebastián Armas
- * @brief Reglas y operaciones de rutas recorridos.
- * @note Las restricciones conservan la autoridad del gestor.
+ * @brief Gestiona el inicio, seguimiento, finalización y consulta de
+ * recorridos turísticos.
  * @spec SDD-MR-05
+ *
+ * @views
+ * 1. v_recorrido_pasos
+ *
+ * @functions
+ * 1. tf_recorrido_con_visitante
+ * 2. tf_recorrido_con_ruta
+ * 3. tf_sobre_ruta_permitida
+ * 4. tf_transita_paso_valido
+ * 5. tf_recorrido_pasos_en_rango
+ * 6. fn_verificar_recorrido_completo
+ * 7. tf_recorrido_completo
+ * 8. fn_consultar_mis_recorridos
+ * 9. fn_consultar_mi_recorrido
+ *
+ * @procedures
+ * 1. sp_iniciar_recorrido
+ * 2. sp_registrar_paso
+ * 3. sp_terminar_recorrido
+ *
+ * @triggers
+ * 1. tg_recorrido_con_visitante
+ * 2. tg_realiza_con_visitante
+ * 3. tg_recorrido_con_ruta
+ * 4. tg_sobre_con_ruta
+ * 5. tg_sobre_ruta_permitida
+ * 6. tg_realiza_ruta_permitida
+ * 7. tg_transita_paso_valido
+ * 8. tg_recorrido_pasos_en_rango
+ * 9. tg_recorrido_completo
+ *
+ * @pre Las relaciones y restricciones de las fases 01 y 02 deben existir. Las
+ * rutinas auxiliares de otras capacidades deben estar disponibles cuando se
+ * invoquen.
+ *
+ * @note Implementa HU-21. RR-44, RR-45, RR-112 y RR-115 se verifican de
+ * manera diferida; RR-114 se comprueba al registrar o cambiar la hora de un
+ * paso y al cambiar el intervalo del recorrido. Los cambios posteriores en la
+ * ruta no revalidan el historial: los triggers no se instalan sobre las
+ * tablas de gestión de rutas. Los cambios de claves por cascada no equivalen
+ * a nuevos pasos.
+ *
+ * @security Las rutinas funcionales resuelven al visitante actual y
+ * comprueban la pertenencia del recorrido. Las funciones de trigger aplican
+ * integridad, no autenticación.
  */
 -- ============================================================
 
--- 03_reglas/rutas-recorridos.sql · Responsable: Sebastián Armas
--- Spec: specs/mobility-routes/rutas-recorridos/spec.md
--- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
--- Cada objeto que implementa una RR lleva su comentario -- RR-n.
-
+/**
+ * @brief Configura la ruta de búsqueda para la sesión de construcción.
+ *
+ * @details Prioriza los objetos del esquema rutasvzla y los esquemas
+ * indicados en la sentencia. Las rutinas que fijan su propio search_path
+ * utilizan esa configuración durante su ejecución.
+ *
+ * @note PostgreSQL conserva sus reglas implícitas para pg_catalog y pg_temp.
+ *
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
 SET search_path TO rutasvzla, public, extensions;
 
--- Sección 8 de la spec: RR-112, RR-114 y RR-115 se verifican cuando se escribe el
--- recorrido (al iniciarlo, registrar un paso o terminarlo), no cuando la ruta
--- cambia después. Por eso ningún trigger de esta capacidad está en las tablas de
--- rutas-gestion: cambiar la secuencia o la visibilidad de una ruta no invalida el
--- historial. Por lo mismo, los UPDATE de realiza, sobre y transita no se revisan:
--- llegan por ON UPDATE CASCADE al renombrar una ruta o un hito, y ninguna rutina
--- cambia el visitante o la ruta de un recorrido ni le quita pasos.
---
--- Iniciar un recorrido escribe recorrido, realiza y sobre juntos, en cualquier
--- orden: RR-44, RR-45 y RR-112 se verifican al confirmar. Terminar puede registrar
--- el último paso y el fin en la misma transacción: RR-115 también se verifica al
--- confirmar. RR-114 se verifica al escribir cada paso o cambiar el inicio o el fin.
-
--- RR-44
--- ------------------------------------------------------------
 /**
- * @brief Recorrido con visitante.
- * @spec SDD-MR-05
- * @restriction RR-44
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Orígenes consultados: recorrido, realiza.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @exception check_violation RR-44: el recorrido % debe tener el visitante que lo hace..
+ * @brief Comprueba la participación obligatoria del visitante en el
+ * recorrido.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-44
+ * @restriction RR-44
+ *
+ * @return TRIGGER. Retorna NULL en un disparador AFTER.
+ *
+ * @details Obtiene id_recorrido desde NEW cuando el disparo procede de
+ * recorrido y desde OLD cuando procede de realiza. Si el recorrido todavía
+ * existe pero no tiene asociación en realiza, rechaza el estado final
+ * (RR-44).
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @exception check_violation RR-44: el recorrido % debe tener el visitante
+ * que lo hace.
  */
 CREATE FUNCTION tf_recorrido_con_visitante() RETURNS trigger
 LANGUAGE plpgsql
@@ -67,13 +110,20 @@ END;
 $$;
 
 /**
- * @brief Ejecuta tf_recorrido_con_visitante ante cambios en recorrido.
- * @spec SDD-MR-05
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en recorrido.
+ *
  * @event INSERT
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_recorrido_con_visitante al producirse INSERT en
+ * recorrido. Al ser un trigger de restricción inicialmente diferido,
+ * comprueba el estado al confirmar la transacción, salvo que SET CONSTRAINTS
+ * adelante la comprobación. Esto permite cambios intermedios coordinados.
+ *
  * @see tf_recorrido_con_visitante
  */
 CREATE CONSTRAINT TRIGGER tg_recorrido_con_visitante
@@ -82,13 +132,21 @@ CREATE CONSTRAINT TRIGGER tg_recorrido_con_visitante
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_con_visitante();
 
 /**
- * @brief Ejecuta tf_recorrido_con_visitante ante cambios en realiza.
- * @spec SDD-MR-05
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en realiza.
+ *
  * @event DELETE OR UPDATE OF id_recorrido
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_recorrido_con_visitante al producirse DELETE OR UPDATE
+ * OF id_recorrido en realiza. Al ser un trigger de restricción inicialmente
+ * diferido, comprueba el estado al confirmar la transacción, salvo que SET
+ * CONSTRAINTS adelante la comprobación. Esto permite cambios intermedios
+ * coordinados.
+ *
  * @see tf_recorrido_con_visitante
  */
 CREATE CONSTRAINT TRIGGER tg_realiza_con_visitante
@@ -96,21 +154,22 @@ CREATE CONSTRAINT TRIGGER tg_realiza_con_visitante
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_con_visitante();
 
--- RR-45
--- ------------------------------------------------------------
 /**
- * @brief Recorrido con ruta.
- * @spec SDD-MR-05
- * @restriction RR-45
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Orígenes consultados: recorrido, sobre.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @exception check_violation RR-45: el recorrido % debe ser sobre una ruta..
+ * @brief Comprueba la asociación obligatoria entre recorrido y ruta.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-45
+ * @restriction RR-45
+ *
+ * @return TRIGGER. Retorna NULL en un disparador AFTER.
+ *
+ * @details Obtiene la identidad del recorrido desde NEW u OLD según la tabla
+ * que origina el disparo. Exige una fila en sobre únicamente si el recorrido
+ * todavía existe; permite la eliminación coordinada del recorrido (RR-45).
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @exception check_violation RR-45: el recorrido % debe ser sobre una ruta.
  */
 CREATE FUNCTION tf_recorrido_con_ruta() RETURNS trigger
 LANGUAGE plpgsql
@@ -135,13 +194,20 @@ END;
 $$;
 
 /**
- * @brief Ejecuta tf_recorrido_con_ruta ante cambios en recorrido.
- * @spec SDD-MR-05
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en recorrido.
+ *
  * @event INSERT
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_recorrido_con_ruta al producirse INSERT en recorrido. Al
+ * ser un trigger de restricción inicialmente diferido, comprueba el estado al
+ * confirmar la transacción, salvo que SET CONSTRAINTS adelante la
+ * comprobación. Esto permite cambios intermedios coordinados.
+ *
  * @see tf_recorrido_con_ruta
  */
 CREATE CONSTRAINT TRIGGER tg_recorrido_con_ruta
@@ -150,13 +216,21 @@ CREATE CONSTRAINT TRIGGER tg_recorrido_con_ruta
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_con_ruta();
 
 /**
- * @brief Ejecuta tf_recorrido_con_ruta ante cambios en sobre.
- * @spec SDD-MR-05
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en sobre.
+ *
  * @event DELETE OR UPDATE OF id_recorrido
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_recorrido_con_ruta al producirse DELETE OR UPDATE OF
+ * id_recorrido en sobre. Al ser un trigger de restricción inicialmente
+ * diferido, comprueba el estado al confirmar la transacción, salvo que SET
+ * CONSTRAINTS adelante la comprobación. Esto permite cambios intermedios
+ * coordinados.
+ *
  * @see tf_recorrido_con_ruta
  */
 CREATE CONSTRAINT TRIGGER tg_sobre_con_ruta
@@ -164,24 +238,26 @@ CREATE CONSTRAINT TRIGGER tg_sobre_con_ruta
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_con_ruta();
 
--- RR-112 (HU-21, criterio 2): la ruta es fija, dinámica pública o dinámica creada
--- por el mismo visitante. Se revisa al iniciar el recorrido, cuando se insertan sobre
--- y realiza. Si todavía falta uno de los dos, lo reclaman RR-44 o RR-45.
--- ------------------------------------------------------------
 /**
- * @brief Comprueba la visibilidad de la ruta para el visitante.
- * @spec SDD-MR-05
- * @restriction RR-112
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Orígenes consultados: sobre, realiza, ruta_fija, ruta_dinamica, crea.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @exception check_violation RR-112: el recorrido % no puede ser sobre la ruta % (%, %): solo
- * rutas fijas, dinámicas públicas o las del propio visitante..
+ * @brief Comprueba que la ruta sea permitida al iniciar un recorrido.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-112
+ * @restriction RR-112
+ *
+ * @return TRIGGER. Retorna NULL.
+ *
+ * @details Recupera sobre y realiza mediante NEW.id_recorrido. Si todavía
+ * falta una asociación, deja la comprobación de existencia a RR-44 o RR-45.
+ * Cuando ambas existen exige una ruta fija, dinámica pública o creada por el
+ * mismo visitante, mediante tres predicados EXISTS. Implementa RR-112 al
+ * iniciar el recorrido, no al cambiar después la visibilidad.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @exception check_violation RR-112: el recorrido % no puede ser sobre la
+ * ruta % (%, %): solo rutas fijas, dinámicas públicas o las del propio
+ * visitante.
  */
 CREATE FUNCTION tf_sobre_ruta_permitida() RETURNS trigger
 LANGUAGE plpgsql
@@ -215,13 +291,20 @@ END;
 $$;
 
 /**
- * @brief Ejecuta tf_sobre_ruta_permitida ante cambios en sobre.
- * @spec SDD-MR-05
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en sobre.
+ *
  * @event INSERT
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_sobre_ruta_permitida al producirse INSERT en sobre. Al
+ * ser un trigger de restricción inicialmente diferido, comprueba el estado al
+ * confirmar la transacción, salvo que SET CONSTRAINTS adelante la
+ * comprobación. Esto permite cambios intermedios coordinados.
+ *
  * @see tf_sobre_ruta_permitida
  */
 CREATE CONSTRAINT TRIGGER tg_sobre_ruta_permitida
@@ -230,13 +313,20 @@ CREATE CONSTRAINT TRIGGER tg_sobre_ruta_permitida
     FOR EACH ROW EXECUTE FUNCTION tf_sobre_ruta_permitida();
 
 /**
- * @brief Ejecuta tf_sobre_ruta_permitida ante cambios en realiza.
- * @spec SDD-MR-05
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en realiza.
+ *
  * @event INSERT
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_sobre_ruta_permitida al producirse INSERT en realiza. Al
+ * ser un trigger de restricción inicialmente diferido, comprueba el estado al
+ * confirmar la transacción, salvo que SET CONSTRAINTS adelante la
+ * comprobación. Esto permite cambios intermedios coordinados.
+ *
  * @see tf_sobre_ruta_permitida
  */
 CREATE CONSTRAINT TRIGGER tg_realiza_ruta_permitida
@@ -244,27 +334,27 @@ CREATE CONSTRAINT TRIGGER tg_realiza_ruta_permitida
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_sobre_ruta_permitida();
 
--- RR-114, al registrar un paso: el hito está en la secuencia de la ruta del
--- recorrido y el paso ocurre entre el inicio y el fin. Solo se revisa el paso
--- escrito, no los anteriores, que pudieron ser válidos con la secuencia de entonces.
--- Tampoco se revisa cuando cambia el hito de un paso: eso solo pasa al renombrar el
--- hito (ON UPDATE CASCADE hacia transita y conforma, en pasos distintos), y no es
--- un paso nuevo.
--- ------------------------------------------------------------
 /**
- * @brief Comprueba la validez del paso registrado por un hito.
- * @spec SDD-MR-05
- * @restriction RR-114
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Orígenes consultados: sobre, conforma, recorrido.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @exception check_violation RR-114: el hito % no es parte de la ruta del recorrido %.;
- * RR-114: el paso por % debe ocurrir entre el inicio y el fin del recorrido %..
+ * @brief Verifica la pertenencia del hito a la ruta y la validez temporal del
+ * paso.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-114
+ * @restriction RR-114
+ *
+ * @return TRIGGER. Retorna NULL.
+ *
+ * @details Une sobre con conforma y comprueba la clave completa del hito de
+ * NEW. Recupera después el recorrido y rechaza fechas anteriores al inicio o
+ * posteriores al fin. Si aún no existe fin, la comparación con NULL no impone
+ * un límite superior. RR-114 se evalúa al insertar un paso o modificar su
+ * hora, no al renombrar el hito por cascada.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @exception check_violation RR-114: el hito % no es parte de la ruta del
+ * recorrido %.; RR-114: el paso por % debe ocurrir entre el inicio y el fin
+ * del recorrido %.
  */
 CREATE FUNCTION tf_transita_paso_valido() RETURNS trigger
 LANGUAGE plpgsql
@@ -298,33 +388,44 @@ END;
 $$;
 
 /**
- * @brief Ejecuta tf_transita_paso_valido ante cambios en transita.
- * @spec SDD-MR-05
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en transita.
+ *
  * @event INSERT OR UPDATE OF fecha_hora_paso
+ *
  * @timing AFTER
+ *
  * @granularity FOR EACH ROW
- * @details Se activa en el momento indicado para el evento declarado.
+ *
+ * @details Invoca tf_transita_paso_valido al producirse INSERT OR UPDATE OF
+ * fecha_hora_paso en transita. Se ejecuta después de la operación indicada,
+ * por cada fila afectada; no espera hasta el cierre de la transacción.
+ *
  * @see tf_transita_paso_valido
  */
 CREATE TRIGGER tg_transita_paso_valido
     AFTER INSERT OR UPDATE OF fecha_hora_paso ON transita
     FOR EACH ROW EXECUTE FUNCTION tf_transita_paso_valido();
 
--- RR-114, al cambiar el inicio o el fin: los pasos ya registrados quedan dentro.
--- ------------------------------------------------------------
 /**
- * @brief Recorrido pasos en rango.
- * @spec SDD-MR-05
- * @restriction RR-114
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Orígenes consultados: transita.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @exception check_violation RR-114: el recorrido % tiene pasos fuera de su inicio y su fin..
+ * @brief Comprueba que los pasos existentes permanezcan dentro del intervalo
+ * del recorrido.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-114
+ * @restriction RR-114
+ *
+ * @return TRIGGER. Retorna NULL.
+ *
+ * @details Consulta transita para detectar pasos del recorrido de NEW
+ * anteriores al inicio o posteriores al fin. Se ejecuta al modificar las
+ * fechas del recorrido, complementando la validación individual de pasos de
+ * RR-114.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @exception check_violation RR-114: el recorrido % tiene pasos fuera de su
+ * inicio y su fin.
  */
 CREATE FUNCTION tf_recorrido_pasos_en_rango() RETURNS trigger
 LANGUAGE plpgsql
@@ -343,38 +444,46 @@ END;
 $$;
 
 /**
- * @brief Ejecuta tf_recorrido_pasos_en_rango ante cambios en recorrido.
- * @spec SDD-MR-05
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en recorrido.
+ *
  * @event UPDATE OF fecha_hora_inicio, fecha_hora_fin
+ *
  * @timing AFTER
+ *
  * @granularity FOR EACH ROW
- * @details Se activa en el momento indicado para el evento declarado.
+ *
+ * @details Invoca tf_recorrido_pasos_en_rango al producirse UPDATE OF
+ * fecha_hora_inicio, fecha_hora_fin en recorrido. Se ejecuta después de la
+ * operación indicada, por cada fila afectada; no espera hasta el cierre de la
+ * transacción.
+ *
  * @see tf_recorrido_pasos_en_rango
  */
 CREATE TRIGGER tg_recorrido_pasos_en_rango
     AFTER UPDATE OF fecha_hora_inicio, fecha_hora_fin ON recorrido
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_pasos_en_rango();
 
--- RR-115: un recorrido completado pasó por todos los hitos de su ruta. Se revisa al
--- terminarlo como completado, contra la secuencia que la ruta tiene en ese momento.
--- La comprobación es una función para que sp_terminar_recorrido avise en la misma
--- llamada; el trigger diferido la repite al confirmar.
--- ------------------------------------------------------------
 /**
- * @brief Comprueba la cobertura de hitos requerida para un recorrido completado.
- * @spec SDD-MR-05
- * @restriction RR-115
- * @param p_id_recorrido id recorrido (recorrido.id_recorrido%TYPE).
- * @return void. Sin valor de negocio; las comprobaciones pueden producir errores.
- * @details Orígenes consultados: recorrido, sobre, conforma, transita.
- * @exception check_violation RR-115: el recorrido % está completado y le falta pasar por
- * algún hito de su ruta..
+ * @brief Comprueba la cobertura de los hitos de un recorrido completado.
  *
- * @note Documentación previa conservada:
- * param[in] p_id_recorrido Recorrido que se revisa.
- * return Sin valor de retorno.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-115
+ * @restriction RR-115
+ *
+ * @param p_id_recorrido Identificador del recorrido
+ * (recorrido.id_recorrido%TYPE).
+ *
+ * @return VOID. Finaliza sin valor o señala incumplimiento de RR-115.
+ *
+ * @details Comprueba la condición de recorrido completado y busca hitos de la
+ * secuencia de la ruta que no tengan paso correspondiente en transita. RR-115
+ * exige cobertura completa; no se exige esa cobertura al abandonar un
+ * recorrido.
+ *
+ * @security Auxiliar de uso interno que utiliza los privilegios del
+ * invocador; no autentica por sí mismo a los actores.
+ *
+ * @exception check_violation RR-115: el recorrido % está completado y le
+ * falta pasar por algún hito de su ruta.
  */
 CREATE FUNCTION fn_verificar_recorrido_completo(p_id_recorrido recorrido.id_recorrido%TYPE) RETURNS void
 LANGUAGE plpgsql
@@ -401,19 +510,20 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------------------------
 /**
- * @brief Comprueba las condiciones de un recorrido completo.
- * @spec SDD-MR-05
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Delega comprobaciones o cálculos en fn_verificar_recorrido_completo.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @see fn_verificar_recorrido_completo
+ * @brief Delega la verificación de cobertura de un recorrido completado.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-115
+ * @return TRIGGER. Retorna NULL.
+ *
+ * @details Utiliza la identidad de NEW para invocar
+ * fn_verificar_recorrido_completo. La comprobación diferida permite registrar
+ * el último paso y finalizar dentro de una misma transacción.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @see fn_verificar_recorrido_completo
  */
 CREATE FUNCTION tf_recorrido_completo() RETURNS trigger
 LANGUAGE plpgsql
@@ -428,13 +538,21 @@ END;
 $$;
 
 /**
- * @brief Ejecuta tf_recorrido_completo ante cambios en recorrido.
- * @spec SDD-MR-05
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en recorrido.
+ *
  * @event INSERT OR UPDATE OF estado_recorrido
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_recorrido_completo al producirse INSERT OR UPDATE OF
+ * estado_recorrido en recorrido. Al ser un trigger de restricción
+ * inicialmente diferido, comprueba el estado al confirmar la transacción,
+ * salvo que SET CONSTRAINTS adelante la comprobación. Esto permite cambios
+ * intermedios coordinados.
+ *
  * @see tf_recorrido_completo
  */
 CREATE CONSTRAINT TRIGGER tg_recorrido_completo
@@ -442,45 +560,40 @@ CREATE CONSTRAINT TRIGGER tg_recorrido_completo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_completo();
 
--- ============================================================
--- Rutinas que llama la aplicación (HU-21). Solo el visitante las ejecuta; cada una
--- obtiene su cédula con fn_visitante_actual() (contrato de seguridad, sección 4).
--- Las horas las pone el gestor con clock_timestamp(), no el navegador (sección 8 de
--- la spec): así dos pasos de la misma transacción tienen horas distintas.
--- No hay rutinas para modificar ni eliminar un recorrido terminado (criterios 5 y 6).
--- ============================================================
-
--- ------------------------------------------
--- HU-21, criterios 1 y 2: el recorrido nuevo, con el visitante de la sesión, la ruta y
--- la hora de inicio. La ruta es fija, dinámica pública o dinámica del mismo visitante
--- (RR-112, que el trigger diferido repite al confirmar). Una ruta privada ajena
--- responde igual que una que no existe.
--- ------------------------------------------------------------
 /**
- * @brief Inicia un recorrido del visitante de la sesión sobre una ruta.
- * @spec SDD-MR-05
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @param[out] p_id_recorrido id recorrido (INTEGER).
- * @details Orígenes consultados: ruta_turistica, ruta_fija, ruta_dinamica, crea. Escrituras
- * declaradas: INSERT INTO recorrido; INSERT INTO realiza; INSERT INTO sobre. Delega
- * comprobaciones o cálculos en fn_visitante_actual.
- * @note Bloqueos de filas: FOR SHARE. Se conservan según la transacción del llamador.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found No hay una ruta llamada % en %, % que puedas recorrer..
- * @see fn_visitante_actual
+ * @brief Crea un recorrido del visitante actual sobre una ruta permitida.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_ruta Nombre de la ruta.
- * param[out] p_id_recorrido Identificador que genera el gestor.
- * throws P0002: la ruta no existe o el visitante no puede recorrerla.
- * security Resuelve la identidad mediante fn_visitante_actual.
- * transaction Participa en la transacción del invocador.
- * rr RR-27, RR-28, RR-44, RR-45, RR-112
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ *
+ * @param[out] p_id_recorrido Identificador del recorrido generado por la
+ * inserción (INTEGER).
+ *
+ * @details Resuelve al visitante y verifica la visibilidad de la ruta,
+ * permitiendo las fijas, dinámicas públicas y dinámicas propias. Bloquea la
+ * fila general mediante FOR SHARE OF r para impedir su eliminación
+ * concurrente durante el inicio.
+ *
+ * Inserta recorrido con la hora del gestor mediante clock_timestamp(),
+ * recupera el identificador generado en el parámetro OUT y crea las
+ * asociaciones realiza y sobre. Las restricciones diferidas comprueban RR-44,
+ * RR-45 y RR-112. Implementa HU-21.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @transaction Participa en la transacción del invocador; no realiza COMMIT
+ * ni ROLLBACK propios.
+ *
+ * @exception no_data_found No hay una ruta llamada % en %, % que puedas
+ * recorrer.
+ *
+ * @see fn_visitante_actual
  */
 CREATE PROCEDURE sp_iniciar_recorrido(
     p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR, OUT p_id_recorrido INTEGER)
@@ -517,43 +630,43 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-21, criterio 3: el paso por un hito, con la hora del gestor. Solo el visitante
--- del recorrido lo registra, y solo mientras está en curso: después del fin, RR-114
--- no admite pasos. Que el hito esté en la ruta lo exige RR-114 al insertar.
--- ------------------------------------------------------------
 /**
- * @brief Registra el paso del visitante por un hito de la ruta del recorrido.
- * @spec SDD-MR-05
- * @restriction RR-114
- * @param p_id_recorrido id recorrido (INTEGER).
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_parroquia Nombre de la parroquia (VARCHAR).
- * @param p_hito Nombre del hito (VARCHAR).
- * @details Orígenes consultados: recorrido, realiza. Escrituras declaradas: INSERT INTO
- * transita. Delega comprobaciones o cálculos en fn_visitante_actual.
- * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found No tienes un recorrido con el número %..
- * @exception object_not_in_prerequisite_state El recorrido % ya terminó: no admite pasos
- * (RR-114)..
- * @see fn_visitante_actual
+ * @brief Registra la hora de paso por un hito de un recorrido propio en
+ * curso.
  *
- * @note Documentación previa conservada:
- * param[in] p_id_recorrido Recorrido en curso del visitante.
- * param[in] p_estado Estado del hito.
- * param[in] p_municipio Municipio del hito.
- * param[in] p_parroquia Parroquia del hito.
- * param[in] p_hito Nombre del hito.
- * throws P0002: el visitante no tiene ese recorrido.
- * throws 55000: el recorrido ya terminó.
- * throws 23505: ya pasó por ese hito en este recorrido.
- * throws 23514: el hito no es parte de la ruta (RR-114).
- * security Resuelve la identidad mediante fn_visitante_actual.
- * transaction Participa en la transacción del invocador.
- * rr RR-114
+ * @restriction RR-114
+ *
+ * @param p_id_recorrido Identificador del recorrido (INTEGER).
+ *
+ * @param p_estado Estado del hito que se registra (VARCHAR).
+ *
+ * @param p_municipio Municipio del hito que se registra (VARCHAR).
+ *
+ * @param p_parroquia Parroquia del hito (VARCHAR).
+ *
+ * @param p_hito Nombre del hito patrimonial (VARCHAR).
+ *
+ * @details Resuelve al visitante y busca su recorrido mediante realiza,
+ * bloqueando la fila de recorrido con FOR UPDATE OF x. Rechaza recorridos
+ * ajenos, inexistentes o finalizados. Inserta el paso con clock_timestamp()
+ * del gestor; el trigger verifica pertenencia y rango temporal (RR-114).
+ * Captura unique_violation para explicar un paso repetido, manteniendo
+ * SQLSTATE y CONSTRAINT. Implementa HU-21.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @exception no_data_found No tienes un recorrido con el número %.
+ *
+ * @exception object_not_in_prerequisite_state El recorrido % ya terminó: no
+ * admite pasos (RR-114).
+ *
+ * @transaction El bloqueo serializa el registro de pasos con la finalización
+ * del mismo recorrido.
+ *
+ * @see fn_visitante_actual
  */
 CREATE PROCEDURE sp_registrar_paso(
     p_id_recorrido INTEGER, p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR)
@@ -592,36 +705,38 @@ EXCEPTION WHEN unique_violation THEN
 END;
 $$;
 
--- ------------------------------------------
--- HU-21, criterio 4: la hora de fin, posterior a la de inicio, y el estado: completado
--- o abandonado (RR-113). Completado exige haber pasado por todos sus hitos (RR-115).
--- Un recorrido terminado no se vuelve a terminar (criterio 5: no se modifica).
--- ------------------------------------------------------------
 /**
- * @brief Termina un recorrido en curso del visitante de la sesión.
- * @spec SDD-MR-05
+ * @brief Finaliza un recorrido propio registrando su estado y hora de cierre.
+ *
  * @restriction RR-113
- * @param p_id_recorrido id recorrido (INTEGER).
- * @param p_estado_recorrido estado recorrido (VARCHAR).
- * @details Orígenes consultados: recorrido, realiza. Escrituras declaradas: UPDATE recorrido.
- * Delega comprobaciones o cálculos en fn_visitante_actual, fn_verificar_recorrido_completo.
- * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found No tienes un recorrido con el número %..
- * @exception object_not_in_prerequisite_state El recorrido % ya terminó y no se modifica..
+ *
+ * @param p_id_recorrido Identificador del recorrido (INTEGER).
+ *
+ * @param p_estado_recorrido Estado final solicitado: completado o abandonado
+ * (VARCHAR).
+ *
+ * @details Resuelve al visitante, comprueba pertenencia y bloquea la fila de
+ * recorrido mediante FOR UPDATE. Rechaza un recorrido inexistente, ajeno o ya
+ * terminado. Actualiza fecha_hora_fin con clock_timestamp() y
+ * estado_recorrido; reformula las violaciones de los CHECK de estado y
+ * terminación (RR-113), relanzando las demás. Comprueba la cobertura de hitos
+ * mediante fn_verificar_recorrido_completo. Implementa HU-21.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @exception no_data_found No tienes un recorrido con el número %.
+ *
+ * @exception object_not_in_prerequisite_state El recorrido % ya terminó y no
+ * se modifica.
+ *
+ * @transaction El bloqueo se mantiene durante la transacción y coordina la
+ * finalización con el registro concurrente de pasos.
+ *
  * @see fn_visitante_actual
  * @see fn_verificar_recorrido_completo
- *
- * @note Documentación previa conservada:
- * param[in] p_id_recorrido Recorrido en curso del visitante.
- * param[in] p_estado_recorrido completado o abandonado.
- * throws P0002: el visitante no tiene ese recorrido.
- * throws 55000: el recorrido ya terminó.
- * throws 23514: estado inválido (RR-113) o faltan hitos para completarlo (RR-115).
- * security Resuelve la identidad mediante fn_visitante_actual.
- * transaction Participa en la transacción del invocador.
- * rr RR-113, RR-115
  */
 CREATE PROCEDURE sp_terminar_recorrido(p_id_recorrido INTEGER, p_estado_recorrido VARCHAR)
 LANGUAGE plpgsql
@@ -664,48 +779,53 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- Cuántos pasos (transita) tiene cada recorrido, para unirlo con LEFT JOIN en vez de
--- una subconsulta en el SELECT. Sin GRANT: solo la leen las funciones SECURITY DEFINER.
--- ------------------------------------------------------------
 /**
- * @brief Expone la relación auxiliar de recorrido pasos.
- * @spec SDD-MR-05
- * @details Vista convencional. Orígenes expresos: transita. Agrupa filas por clave.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Cuenta los pasos registrados por recorrido.
+ *
+ * @details Agrupa transita por id_recorrido y convierte count(*) a INTEGER.
+ * Los recorridos sin pasos no aparecen en esta vista; la consulta consumidora
+ * incorpora cero mediante LEFT JOIN y COALESCE.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_recorrido_pasos AS
 SELECT t.id_recorrido, count(*)::INTEGER AS pasos
 FROM transita t
 GROUP BY t.id_recorrido;
 
--- ------------------------------------------
--- HU-21, criterio 7: los recorridos del visitante de la sesión, con su ruta, fechas,
--- estado y cuántos hitos pasó; los más recientes primero.
--- ------------------------------------------------------------
 /**
- * @brief Lista los recorridos del visitante de la sesión.
- * @spec SDD-MR-05
- * @return TABLE (id_recorrido INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR,
- * nombre_ruta VARCHAR, fecha_hora_inicio TIMESTAMP, fecha_hora_fin TIMESTAMP,
- * estado_recorrido VARCHAR, pasos INTEGER, tipo_ruta TEXT, total_hitos INTEGER,
- * segundos_transcurridos INTEGER). Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: clock_timestamp, realiza, recorrido, sobre,
- * v_recorrido_pasos, ruta_fija, v_ruta_conteo_hitos. Delega comprobaciones o cálculos en
- * fn_visitante_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_visitante_actual
+ * @brief Consulta el historial y el progreso de los recorridos del visitante
+ * actual.
  *
- * @note Documentación previa conservada:
- * return Resultado de tipo TABLE (id_recorrido INTEGER, nombre_estado VARCHAR,
- * nombre_municipio VARCHAR, nombre_ruta VARCHAR, fecha_hora_inicio TIMESTAMP, fecha_hora_fin
- * TIMESTAMP, estado_recorrido VARCHAR, pasos INTEGER, tipo_ruta TEXT, total_hitos INTEGER,
- * segundos_transcurridos INTEGER).
- * note tipo_ruta, total_hitos y segundos_transcurridos (solo en curso, con el reloj del
- * gestor que fijó la hora de inicio) son datos de la vista V06.
- * security Resuelve la identidad mediante fn_visitante_actual.
+ * @return TABLE con los siguientes atributos:
+ *
+ * - id_recorrido: Identificador del recorrido (INTEGER).
+ * - nombre_estado: Estado de la ruta o entidad consultada (VARCHAR).
+ * - nombre_municipio: Municipio de la ruta o entidad consultada (VARCHAR).
+ * - nombre_ruta: Nombre de la ruta (VARCHAR).
+ * - fecha_hora_inicio: Fecha y hora de inicio (TIMESTAMP).
+ * - fecha_hora_fin: Fecha y hora de finalización, o NULL si continúa (TIMESTAMP).
+ * - estado_recorrido: Estado final, o NULL en curso (VARCHAR).
+ * - pasos: Cantidad de pasos registrados (INTEGER).
+ * - tipo_ruta: Tipo de ruta: fija o dinámica (TEXT).
+ * - total_hitos: Cantidad de hitos de la secuencia actual (INTEGER).
+ * - segundos_transcurridos: Segundos transcurridos en recorridos en curso; NULL en los terminados (INTEGER).
+ *
+ * @details Resuelve al visitante y une realiza, recorrido y sobre. Incorpora
+ * los conteos de pasos y de hitos de la ruta actual, identifica el tipo de
+ * ruta y calcula segundos transcurridos solo para recorridos en curso
+ * mediante clock_timestamp() y extract(EPOCH). greatest evita devolver un
+ * tiempo negativo. Ordena por fecha de inicio descendente y por identificador
+ * descendente. Implementa HU-21.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @see fn_visitante_actual
  */
 CREATE FUNCTION fn_consultar_mis_recorridos()
 RETURNS TABLE (id_recorrido INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR,
@@ -741,30 +861,34 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-21, criterio 3: los hitos de la ruta del recorrido, en orden, con la hora en que
--- el visitante pasó por cada uno (NULL si todavía no pasó). Solo el recorrido propio.
--- ------------------------------------------------------------
 /**
- * @brief Muestra los hitos de un recorrido propio y cuándo pasó por cada uno.
- * @spec SDD-MR-05
- * @param p_id_recorrido id recorrido (INTEGER).
- * @return TABLE (orden INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR,
- * nombre_parroquia VARCHAR, nombre_hito VARCHAR, fecha_hora_paso TIMESTAMP). Resultado según
- * los parámetros de la rutina.
- * @details Orígenes consultados: realiza, sobre, conforma, transita. Delega comprobaciones o
- * cálculos en fn_visitante_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found No tienes un recorrido con el número %..
- * @see fn_visitante_actual
+ * @brief Recupera los hitos de un recorrido propio y sus horas de paso.
  *
- * @note Documentación previa conservada:
- * param[in] p_id_recorrido Recorrido del visitante.
- * return Resultado de tipo TABLE (orden INTEGER, nombre_estado VARCHAR, nombre_municipio
- * VARCHAR, nombre_parroquia VARCHAR, nombre_hito VARCHAR, fecha_hora_paso TIMESTAMP).
- * throws P0002: el visitante no tiene ese recorrido.
- * security Resuelve la identidad mediante fn_visitante_actual.
+ * @param p_id_recorrido Identificador del recorrido (INTEGER).
+ *
+ * @return TABLE con los siguientes atributos:
+ *
+ * - orden: Posición dentro de la secuencia (INTEGER).
+ * - nombre_estado: Estado de la ruta o entidad consultada (VARCHAR).
+ * - nombre_municipio: Municipio de la ruta o entidad consultada (VARCHAR).
+ * - nombre_parroquia: Parroquia del hito (VARCHAR).
+ * - nombre_hito: Nombre del hito (VARCHAR).
+ * - fecha_hora_paso: Hora del paso registrado, o NULL si no existe (TIMESTAMP).
+ *
+ * @details Resuelve al visitante y verifica la asociación en realiza antes de
+ * consultar. Une sobre con la secuencia actual de conforma y recupera los
+ * pasos mediante LEFT JOIN por recorrido y clave de hito; los hitos sin paso
+ * devuelven NULL. Ordena por posición. No constituye una copia histórica de
+ * la secuencia original de la ruta.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @exception no_data_found No tienes un recorrido con el número %.
+ *
+ * @see fn_visitante_actual
  */
 CREATE FUNCTION fn_consultar_mi_recorrido(p_id_recorrido INTEGER)
 RETURNS TABLE (orden INTEGER, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR,

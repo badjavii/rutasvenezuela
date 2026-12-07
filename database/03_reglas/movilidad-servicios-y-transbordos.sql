@@ -2,43 +2,147 @@
 /**
  * @file database/03_reglas/movilidad-servicios-y-transbordos.sql
  * @author Sebastián Armas
- * @brief Consultas de servicios en una ruta y de paradas de transbordo.
- * @note Capacidad sin tablas propias: solo lee tablas de otras capacidades.
+ * @brief Implementa las consultas de servicios comerciales cercanos
+ * a las rutas turísticas y de paradas de transporte disponibles
+ * para transbordo.
  * @spec SDD-MR-06
+ *
+ * @views
+ * 1. v_punto_ruta
+ * 2. v_punto_ruta_paso
+ * 3. v_punto_ruta_acumulado
+ * 4. v_comercio_punto_ruta
+ * 5. v_comercio_cercano_ruta
+ * 6. v_comercio_horario
+ * 7. v_parada_ruta
+ * 8. v_parada_tramo
+ * 9. v_parada_tramos_conteo
+ * 10. v_parada_incidencia
+ * 11. v_parada_incidencias
+ * 12. v_parada_incidencias_conteo
+ *
+ * @functions
+ * 1. fn_distancia_m
+ * 2. fn_puntos_ruta
+ * 3. fn_distancia_servicio
+ * 4. fn_servicios_en_ruta
+ * 5. fn_paradas_transbordo
+ *
+ * @pre Las relaciones correspondientes a rutas, movilidad,
+ * patrimonio, comercios e incidencias deben existir.
+ *
+ * Las funciones de resolución de identidad y visibilidad de
+ * rutas deben estar disponibles al ejecutar las consultas.
+ *
+ * @note Implementa HU-04, correspondiente a la consulta de
+ * servicios durante un recorrido, y HU-05, correspondiente
+ * a las paradas de transbordo.
+ *
+ * Esta capacidad no posee tablas propias ni realiza operaciones
+ * de escritura. Construye sus resultados a partir de relaciones
+ * pertenecientes a otras capacidades del sistema.
+ *
+ * Las vistas auxiliares permiten descomponer las consultas
+ * en operaciones relacionales independientes, evitando
+ * expresiones WITH y subconsultas en SELECT y FROM.
+ *
+ * @security Las consultas funcionales comprueban la identidad
+ * del visitante y la visibilidad de la ruta solicitada.
+ *
+ * Las funciones y vistas auxiliares son de uso interno.
+ * Los privilegios de ejecución se establecen en la fase 04.
  */
 -- ============================================================
 
--- 03_reglas/movilidad-servicios-y-transbordos.sql · Responsable: Sebastián Armas
--- Spec: specs/mobility-routes/movilidad-servicios-y-transbordos/spec.md
--- HU-04 (servicios en un recorrido) y HU-05 (paradas de transbordo operativas), para
--- el visitante. Las tablas que lee cada consulta están en la sección 8 de la spec.
-
+/**
+ * @brief Configura la ruta de búsqueda para la sesión de construcción.
+ *
+ * @details Prioriza rutasvzla, seguido de public y extensions para
+ * los objetos compartidos y de extensiones.
+ *
+ * @note PostgreSQL conserva sus reglas implícitas para pg_catalog
+ * y pg_temp.
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles
+ * de confianza.
+ */
 SET search_path TO rutasvzla, public, extensions;
 
--- ------------------------------------------------------------
 /**
- * @brief Calcula la distancia geográfica en metros.
- * @spec SDD-MR-06
- * @param p_latitud_1 latitud 1 (NUMERIC).
- * @param p_longitud_1 longitud 1 (NUMERIC).
- * @param p_elevacion_1 elevacion 1 (NUMERIC).
- * @param p_latitud_2 latitud 2 (NUMERIC).
- * @param p_longitud_2 longitud 2 (NUMERIC).
- * @param p_elevacion_2 elevacion 2 (NUMERIC).
- * @return NUMERIC. Resultado según los parámetros de la rutina.
+ * @brief Calcula una aproximación de la distancia geográfica
+ * entre dos puntos, considerando su diferencia de elevación.
  *
- * @note Documentación previa conservada:
- * param[in] p_latitud_1 Latitud del primer punto, en grados decimales.
- * param[in] p_longitud_1 Longitud del primer punto.
- * param[in] p_elevacion_1 Elevación del primer punto, en metros.
- * param[in] p_latitud_2 Latitud del segundo punto.
- * param[in] p_longitud_2 Longitud del segundo punto.
- * param[in] p_elevacion_2 Elevación del segundo punto.
- * return Distancia en metros, o NULL si falta un punto.
- * note HU-04, criterio 6 y sección 8: haversine con radio de 6 371 km para la parte
- * horizontal h, combinada con la diferencia de elevación: d = √(h² + Δe²). Solo
- * radians, sin, cos, asin y sqrt, sin tipos espaciales.
- * security Interna: sin EXECUTE para los roles.
+ * @param p_latitud_1 Latitud del primer punto en grados
+ * decimales (NUMERIC).
+ *
+ * @param p_longitud_1 Longitud del primer punto en grados
+ * decimales (NUMERIC).
+ *
+ * @param p_elevacion_1 Elevación del primer punto en metros
+ * (NUMERIC).
+ *
+ * @param p_latitud_2 Latitud del segundo punto en grados
+ * decimales (NUMERIC).
+ *
+ * @param p_longitud_2 Longitud del segundo punto en grados
+ * decimales (NUMERIC).
+ *
+ * @param p_elevacion_2 Elevación del segundo punto en metros
+ * (NUMERIC).
+ *
+ * @return NUMERIC. Distancia aproximada entre los puntos,
+ * expresada en metros.
+ *
+ * @pre Las coordenadas deben representar puntos geográficos
+ * válidos y las elevaciones deben utilizar la misma unidad.
+ *
+ * @details Utiliza la fórmula de Haversine para calcular
+ * la distancia horizontal sobre una superficie terrestre
+ * aproximada mediante una esfera.
+ *
+ * Sea R el radio terrestre, fijado en 6 371 000 metros.
+ * Sean phi_1 y phi_2 las latitudes en radianes, delta_phi
+ * la diferencia de latitudes y delta_lambda la diferencia
+ * de longitudes.
+ *
+ * El término de Haversine se obtiene mediante:
+ *
+ * a = sin²(delta_phi / 2)
+ *     + cos(phi_1) * cos(phi_2) * sin²(delta_lambda / 2)
+ *
+ * La distancia horizontal se calcula mediante:
+ *
+ * h = 2 * R * asin(sqrt(a))
+ *
+ * Utiliza least() para limitar a 1 el argumento de asin(),
+ * evitando valores superiores al dominio de la función
+ * producidos por errores numéricos de redondeo.
+ *
+ * Finalmente combina la distancia horizontal con la diferencia
+ * de elevación mediante una aproximación pitagórica:
+ *
+ * d = sqrt(h² + (elevacion_2 - elevacion_1)²)
+ *
+ * @note Implementa el cálculo establecido en HU-04, criterio 6.
+ * Se declara IMMUTABLE porque, para los mismos argumentos,
+ * produce el mismo resultado.
+ *
+ * No requiere PostGIS ni tipos de datos espaciales. Utiliza
+ * exclusivamente las funciones matemáticas del gestor.
+ *
+ * La distancia obtenida es una aproximación geométrica,
+ * no una distancia calculada sobre la red vial ni sobre
+ * un trayecto real de desplazamiento.
+ *
+ * La ausencia de una elevación produce un resultado NULL.
+ * La función no se declara STRICT, por lo que el tratamiento
+ * de otros argumentos nulos depende de la expresión SQL.
+ *
+ * @security Función auxiliar de uso interno, sin concesiones
+ * directas de EXECUTE a los actores de la aplicación.
+ *
+ * @see fn_distancia_servicio
+ * @see v_punto_ruta_paso
+ * @see v_comercio_punto_ruta
  */
 CREATE FUNCTION fn_distancia_m(
     p_latitud_1 NUMERIC, p_longitud_1 NUMERIC, p_elevacion_1 NUMERIC,
@@ -55,21 +159,42 @@ AS $$
            )::NUMERIC
 $$;
 
--- ------------------------------------------------------------
--- Vistas de los puntos de cada ruta. Sin GRANT: solo las leen las funciones de esta
--- capacidad. Van por pasos, como los V1, V2 de la clase, en vez de un WITH:
---   v_punto_ruta: cada hito (ubicación en registra) y cada parada (ubicación en
---     se_localiza) de la secuencia de cada ruta, unidos con UNION ALL.
---   v_punto_ruta_paso: la distancia de cada punto al anterior de su ruta (lag).
---   v_punto_ruta_acumulado: la suma de esos pasos hasta cada punto (HU-04, criterio 4).
--- ------------------------------------------------------------
 /**
- * @brief Expone la relación auxiliar de punto ruta.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: conforma, registra, usa, parada_transporte,
+ * @brief Unifica los hitos patrimoniales y las paradas de
+ * transporte que integran la secuencia de cada ruta turística.
+ *
+ * @details Recupera los hitos asociados mediante conforma
+ * y sus coordenadas geográficas mediante registra.
+ *
+ * Recupera las paradas asociadas mediante usa, su denominación
+ * mediante parada_transporte y sus coordenadas mediante
  * se_localiza.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ *
+ * Utiliza UNION ALL para integrar ambos tipos de puntos
+ * en una relación común con los siguientes atributos:
+ *
+ * - estado_ruta: Estado de origen de la ruta.
+ * - municipio_ruta: Municipio de origen de la ruta.
+ * - nombre_ruta: Identificador nominal de la ruta.
+ * - orden: Posición del punto dentro de la secuencia.
+ * - tipo: Identifica si el punto es un hito o una parada.
+ * - nombre: Denominación del punto.
+ * - latitud: Latitud geográfica.
+ * - longitud: Longitud geográfica.
+ * - elevacion: Elevación geográfica.
+ *
+ * @note Constituye la primera etapa del cálculo de distancias
+ * acumuladas de las rutas.
+ *
+ * UNION ALL conserva las ocurrencias de los puntos en sus
+ * respectivas posiciones, sin aplicar una eliminación global
+ * de registros duplicados.
+ *
+ * @security Vista convencional de uso interno. La visibilidad
+ * de las rutas se comprueba en las funciones de consulta.
+ *
+ * @see v_punto_ruta_paso
+ * @see v_punto_ruta_acumulado
  */
 CREATE VIEW v_punto_ruta AS
 SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta, c.orden, 'hito'::TEXT AS tipo,
@@ -85,11 +210,34 @@ JOIN parada_transporte p ON p.codigo_terminal = u.codigo_terminal
 JOIN se_localiza s ON s.codigo_terminal = u.codigo_terminal;
 
 /**
- * @brief Expone la relación auxiliar de punto ruta paso.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: v_punto_ruta.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Calcula la distancia entre cada punto de una ruta
+ * turística y su punto inmediatamente anterior.
+ *
+ * @details Utiliza la función de ventana lag() para recuperar
+ * la latitud, longitud y elevación del punto precedente.
+ *
+ * La ventana se particiona mediante la clave natural de
+ * la ruta y se ordena mediante el atributo orden.
+ *
+ * De esta forma, cada punto se compara exclusivamente con
+ * su predecesor dentro de la misma ruta.
+ *
+ * Delega el cálculo de la distancia en fn_distancia_m()
+ * y almacena el resultado de cada desplazamiento en paso.
+ *
+ * El primer punto de cada ruta no posee predecesor y,
+ * por tanto, su distancia de paso es NULL.
+ *
+ * @note Constituye la segunda etapa del cálculo de distancias
+ * acumuladas. Las funciones de ventana permiten recuperar
+ * el punto anterior sin realizar una autoasociación explícita
+ * ni una subconsulta por cada punto.
+ *
+ * @security Vista convencional de uso interno.
+ *
+ * @see fn_distancia_m
+ * @see v_punto_ruta
+ * @see v_punto_ruta_acumulado
  */
 CREATE VIEW v_punto_ruta_paso AS
 SELECT pt.estado_ruta, pt.municipio_ruta, pt.nombre_ruta, pt.orden, pt.tipo, pt.nombre,
@@ -100,11 +248,34 @@ FROM v_punto_ruta pt
 WINDOW w AS (PARTITION BY pt.estado_ruta, pt.municipio_ruta, pt.nombre_ruta ORDER BY pt.orden);
 
 /**
- * @brief Expone la relación auxiliar de punto ruta acumulado.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: v_punto_ruta_paso.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Calcula la distancia acumulada desde el inicio de
+ * cada ruta turística hasta sus respectivos puntos.
+ *
+ * @details Utiliza sum() como función de ventana para acumular
+ * las distancias de los desplazamientos consecutivos
+ * calculados en v_punto_ruta_paso.
+ *
+ * La ventana se particiona mediante la clave natural de
+ * la ruta y se ordena mediante el atributo orden.
+ *
+ * El atributo acumulado_m representa la suma de las
+ * distancias de los pasos hasta la posición correspondiente.
+ *
+ * Utiliza COALESCE para asignar una distancia inicial de
+ * cero cuando todavía no existe una distancia acumulada.
+ *
+ * @note Constituye la tercera etapa del cálculo establecido
+ * en HU-04, criterio 4.
+ *
+ * La distancia acumulada representa la suma de aproximaciones
+ * geométricas entre puntos consecutivos, no la longitud
+ * exacta de la infraestructura vial recorrida.
+ *
+ * @security Vista convencional de uso interno.
+ *
+ * @see v_punto_ruta_paso
+ * @see fn_puntos_ruta
+ * @see v_comercio_punto_ruta
  */
 CREATE VIEW v_punto_ruta_acumulado AS
 SELECT ps.estado_ruta, ps.municipio_ruta, ps.nombre_ruta, ps.orden, ps.tipo, ps.nombre,
@@ -113,25 +284,46 @@ SELECT ps.estado_ruta, ps.municipio_ruta, ps.nombre_ruta, ps.orden, ps.tipo, ps.
                                    ORDER BY ps.orden), 0) AS acumulado_m
 FROM v_punto_ruta_paso ps;
 
--- ------------------------------------------------------------
 /**
- * @brief Puntos de la secuencia de una ruta, con la distancia acumulada desde el inicio.
- * @spec SDD-MR-06
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @return TABLE (orden INTEGER, tipo TEXT, nombre VARCHAR, latitud NUMERIC, longitud NUMERIC,
- * elevacion NUMERIC, acumulado_m NUMERIC). Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: v_punto_ruta_acumulado.
+ * @brief Consulta los puntos ordenados de una ruta turística
+ * junto con sus coordenadas y distancias acumuladas.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_ruta Nombre de la ruta.
- * return Cada hito (su ubicación en registra) o parada (su ubicación en se_localiza)
- * en orden, con la suma de las distancias entre puntos consecutivos hasta él
- * (HU-04, criterio 4).
- * security Interna: sin EXECUTE para los roles.
+ * @param p_estado Estado de origen de la ruta (VARCHAR).
+ * @param p_municipio Municipio de origen de la ruta (VARCHAR).
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ *
+ * @return TABLE con los siguientes atributos:
+ *
+ * - orden: Posición del punto dentro de la ruta.
+ * - tipo: Indica si corresponde a un hito o una parada.
+ * - nombre: Denominación del punto.
+ * - latitud: Latitud geográfica.
+ * - longitud: Longitud geográfica.
+ * - elevacion: Elevación geográfica.
+ * - acumulado_m: Distancia acumulada desde el inicio,
+ *   expresada en metros.
+ *
+ * @details Restringe v_punto_ruta_acumulado mediante los
+ * tres componentes de la clave natural de la ruta.
+ *
+ * Ordena los registros mediante el atributo orden para
+ * conservar la secuencia de desplazamiento.
+ *
+ * Si no existen puntos asociados a la ruta indicada,
+ * devuelve un conjunto vacío.
+ *
+ * @note Se declara STABLE porque realiza una consulta
+ * sobre relaciones existentes sin modificar sus datos.
+ *
+ * Implementa el contrato auxiliar de HU-04, criterio 4.
+ *
+ * @security Utiliza los privilegios del invocador y fija
+ * search_path a rutasvzla, pg_temp.
+ *
+ * Es una función de uso interno. No comprueba directamente
+ * la identidad del visitante ni la visibilidad de la ruta.
+ *
+ * @see v_punto_ruta_acumulado
  */
 CREATE FUNCTION fn_puntos_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR)
 RETURNS TABLE (orden INTEGER, tipo TEXT, nombre VARCHAR, latitud NUMERIC, longitud NUMERIC,
@@ -145,34 +337,70 @@ AS $$
     ORDER BY a.orden
 $$;
 
--- ------------------------------------------------------------
 /**
- * @brief Distancia de llegada a un comercio, desde el inicio de la ruta o desde la posición
- * actual.
- * @spec SDD-MR-06
- * @param p_acumulado_m acumulado m (NUMERIC).
- * @param p_al_punto al punto (NUMERIC).
- * @param p_latitud Latitud geográfica (NUMERIC).
- * @param p_longitud Longitud geográfica (NUMERIC).
- * @param p_latitud_comercio latitud comercio (NUMERIC).
- * @param p_longitud_comercio longitud comercio (NUMERIC).
- * @param p_elevacion_comercio elevacion comercio (NUMERIC).
- * @return NUMERIC. Resultado según los parámetros de la rutina.
- * @details Delega comprobaciones o cálculos en fn_distancia_m.
- * @see fn_distancia_m
+ * @brief Estima la distancia de llegada a un establecimiento
+ * comercial desde el inicio de una ruta o desde la posición
+ * actual del visitante.
  *
- * @note Documentación previa conservada:
- * param[in] p_acumulado_m Distancia acumulada desde el inicio hasta el punto más cercano al
- * comercio.
- * param[in] p_al_punto Distancia de ese punto al comercio.
- * param[in] p_latitud Latitud actual del visitante, o NULL para medir desde el inicio.
- * param[in] p_longitud Longitud actual del visitante.
- * param[in] p_latitud_comercio Latitud del comercio.
- * param[in] p_longitud_comercio Longitud del comercio.
- * param[in] p_elevacion_comercio Elevación del comercio.
- * return Metros. Desde la posición actual es la línea recta horizontal, porque la
- * posición llega sin elevación (HU-04, sección 8).
- * security Interna: sin EXECUTE para los roles.
+ * @param p_acumulado_m Distancia acumulada desde el inicio
+ * de la ruta hasta el punto más cercano al comercio (NUMERIC).
+ *
+ * @param p_al_punto Distancia entre dicho punto de la ruta
+ * y el comercio, expresada en metros (NUMERIC).
+ *
+ * @param p_latitud Latitud actual del visitante (NUMERIC).
+ * NULL indica que la distancia debe calcularse desde el
+ * inicio de la ruta.
+ *
+ * @param p_longitud Longitud actual del visitante (NUMERIC).
+ *
+ * @param p_latitud_comercio Latitud geográfica del comercio
+ * (NUMERIC).
+ *
+ * @param p_longitud_comercio Longitud geográfica del comercio
+ * (NUMERIC).
+ *
+ * @param p_elevacion_comercio Elevación geográfica del comercio
+ * en metros (NUMERIC).
+ *
+ * @return NUMERIC. Distancia estimada de llegada al comercio,
+ * expresada en metros.
+ *
+ * @details Aplica dos criterios de cálculo:
+ *
+ * 1. Desde el inicio de la ruta:
+ *
+ *    d = acumulado_m + al_punto
+ *
+ *    Suma la distancia acumulada hasta el punto de la ruta
+ *    más cercano al comercio y la distancia desde dicho
+ *    punto hasta el establecimiento.
+ *
+ * 2. Desde la posición actual del visitante:
+ *
+ *    Calcula la distancia horizontal entre las coordenadas
+ *    proporcionadas y las coordenadas del comercio mediante
+ *    fn_distancia_m().
+ *
+ *    Como la posición actual no incluye una elevación,
+ *    utiliza la elevación del comercio en ambos puntos.
+ *    De esta forma, la diferencia de elevación es cero.
+ *
+ * @note Se declara IMMUTABLE porque no consulta relaciones
+ * ni depende del reloj del servidor.
+ *
+ * La elección del criterio depende de p_latitud. La función
+ * que la invoca debe comprobar que las coordenadas actuales
+ * se proporcionen conjuntamente.
+ *
+ * El resultado constituye una estimación geométrica y
+ * no representa necesariamente un trayecto transitable.
+ *
+ * @security Función auxiliar de uso interno, sin concesiones
+ * directas de EXECUTE a los actores de la aplicación.
+ *
+ * @see fn_distancia_m
+ * @see fn_servicios_en_ruta
  */
 CREATE FUNCTION fn_distancia_servicio(
     p_acumulado_m NUMERIC, p_al_punto NUMERIC, p_latitud NUMERIC, p_longitud NUMERIC,
@@ -186,19 +414,44 @@ AS $$
            END
 $$;
 
--- ------------------------------------------------------------
--- Vistas de HU-04, por pasos en vez de un WITH:
---   v_comercio_punto_ruta: cada comercio frente a cada punto de cada ruta, con la
---     distancia y el puesto del punto (1 = el más cercano al comercio en esa ruta).
---   v_comercio_cercano_ruta: el punto más cercano, si está a 500 m o menos (criterio 2).
---   v_comercio_horario: los días y horas de disponible de cada comercio.
--- ------------------------------------------------------------
 /**
- * @brief Expone la relación auxiliar de comercio punto ruta.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: comercio, ubicado, v_punto_ruta_acumulado.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Determina la distancia entre los comercios registrados
+ * y cada punto de las rutas turísticas.
+ *
+ * @details Recupera los establecimientos comerciales y sus
+ * ubicaciones geográficas mediante comercio y ubicado.
+ *
+ * Utiliza CROSS JOIN con v_punto_ruta_acumulado para generar
+ * las combinaciones entre cada comercio ubicado y los puntos
+ * de las rutas turísticas.
+ *
+ * Calcula la distancia de cada combinación mediante
+ * fn_distancia_m() y la representa en el atributo al_punto.
+ *
+ * Utiliza row_number() para asignar una posición a cada
+ * punto dentro de su combinación de ruta y comercio.
+ *
+ * La numeración se ordena por distancia ascendente y,
+ * cuando existen distancias iguales, por la posición del
+ * punto dentro de la ruta.
+ *
+ * El atributo puesto identifica el orden de proximidad.
+ * El valor 1 corresponde al punto más cercano al comercio
+ * dentro de la ruta correspondiente.
+ *
+ * @note Constituye la primera etapa de la selección de
+ * comercios cercanos establecida en HU-04.
+ *
+ * CROSS JOIN genera combinaciones entre todos los comercios
+ * ubicados y todos los puntos disponibles. Su costo depende
+ * de la cardinalidad de ambas relaciones.
+ *
+ * @security Vista convencional de uso interno. No comprueba
+ * directamente la visibilidad de las rutas.
+ *
+ * @see fn_distancia_m
+ * @see v_punto_ruta_acumulado
+ * @see v_comercio_cercano_ruta
  */
 CREATE VIEW v_comercio_punto_ruta AS
 SELECT p.estado_ruta, p.municipio_ruta, p.nombre_ruta, c.rif_juridico, c.razon_social, c.categoria_comercial,
@@ -212,11 +465,28 @@ JOIN ubicado u ON u.rif_juridico = c.rif_juridico
 CROSS JOIN v_punto_ruta_acumulado p;
 
 /**
- * @brief Expone la relación auxiliar de comercio cercano ruta.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: v_comercio_punto_ruta.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Identifica los comercios situados a una distancia
+ * máxima de 500 metros de algún punto de una ruta turística.
+ *
+ * @details Consulta v_comercio_punto_ruta y selecciona
+ * exclusivamente los registros cuyo atributo puesto es 1.
+ *
+ * De esta forma, conserva el punto más cercano a cada
+ * comercio dentro de su respectiva ruta.
+ *
+ * Aplica posteriormente el límite de distancia al_punto <= 500,
+ * incluyendo los comercios situados exactamente a 500 metros.
+ *
+ * @note Implementa HU-04, criterio 2.
+ *
+ * La proximidad se calcula respecto de los hitos y paradas
+ * que forman parte de la secuencia de la ruta, no respecto
+ * de todos los puntos intermedios de la infraestructura vial.
+ *
+ * @security Vista convencional de uso interno.
+ *
+ * @see v_comercio_punto_ruta
+ * @see fn_servicios_en_ruta
  */
 CREATE VIEW v_comercio_cercano_ruta AS
 SELECT k.estado_ruta, k.municipio_ruta, k.nombre_ruta, k.rif_juridico, k.razon_social, k.categoria_comercial,
@@ -225,12 +495,31 @@ FROM v_comercio_punto_ruta k
 WHERE k.puesto = 1 AND k.al_punto <= 500;
 
 /**
- * @brief Expone la relación auxiliar de comercio horario.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: disponible. Agrupa filas por clave.
- * Construye agregados JSONB.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Agrupa los horarios de disponibilidad de cada
+ * establecimiento comercial.
+ *
+ * @details Agrupa disponible mediante rif_juridico y
+ * construye un arreglo JSONB de objetos con las siguientes
+ * propiedades:
+ *
+ * - dia: Día de la semana.
+ * - apertura: Hora de apertura.
+ * - cierre: Hora de cierre.
+ *
+ * Los elementos se ordenan mediante dia_semana y hora_apertura,
+ * conforme al orden SQL de dichas columnas.
+ *
+ * @note Permite incorporar los horarios de cada comercio
+ * mediante LEFT JOIN sin multiplicar los registros de
+ * establecimientos cercanos a la ruta.
+ *
+ * La vista proporciona los horarios registrados, pero
+ * no determina si el comercio se encuentra abierto
+ * en el instante actual.
+ *
+ * @security Vista convencional de uso interno.
+ *
+ * @see fn_servicios_en_ruta
  */
 CREATE VIEW v_comercio_horario AS
 SELECT d.rif_juridico,
@@ -239,54 +528,122 @@ SELECT d.rif_juridico,
 FROM disponible d
 GROUP BY d.rif_juridico;
 
--- ------------------------------------------
--- HU-04: los comercios de una tipología (criterio 1) a 500 m o menos de algún hito o
--- parada de la ruta (criterio 2), con la distancia y el tiempo de llegada
--- (criterios 3 a 5). Desde el inicio: la distancia acumulada hasta el punto más
--- cercano al comercio, más la de ese punto al comercio. Desde la posición actual
--- (p_latitud y p_longitud): la línea recta horizontal, porque la posición llega sin
--- elevación (sección 8). El modo es la preferencia de la ruta dinámica, o el que
--- elige el visitante en una ruta fija. Sin comercios, la lista viene vacía (criterio 7).
--- ------------------------------------------------------------
 /**
- * @brief Lista los servicios de una tipología a lo largo de una ruta, con su tiempo de
- * llegada.
- * @spec SDD-MR-06
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @param p_categoria categoria (VARCHAR).
- * @param p_modo modo (VARCHAR DEFAULT NULL).
- * @param p_latitud Latitud geográfica (NUMERIC DEFAULT NULL).
- * @param p_longitud Longitud geográfica (NUMERIC DEFAULT NULL).
- * @return TABLE (rif_juridico VARCHAR, razon_social VARCHAR, punto_cercano VARCHAR,
- * tipo_punto TEXT, distancia_m NUMERIC, tiempo_min NUMERIC, horario JSONB). Resultado según
- * los parámetros de la rutina.
- * @details Orígenes consultados: v_comercio_cercano_ruta, v_comercio_horario. Delega
- * comprobaciones o cálculos en fn_visitante_actual, fn_ruta_visible, fn_distancia_servicio.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception invalid_parameter_value Elija el modo de transporte: a pie, bicicleta,
- * transporte público o vehículo adaptado.; La posición actual necesita latitud y longitud..
+ * @brief Consulta los servicios comerciales de una categoría
+ * determinada que se encuentran próximos a una ruta turística,
+ * incluyendo sus distancias y tiempos estimados de llegada.
+ *
+ * @param p_estado Estado de origen de la ruta (VARCHAR).
+ * @param p_municipio Municipio de origen de la ruta (VARCHAR).
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_categoria Categoría comercial solicitada (VARCHAR).
+ * Las tipologías previstas son gastronómico, sanitario
+ * y alquiler de equipos.
+ *
+ * @param p_modo Modalidad de desplazamiento (VARCHAR).
+ * NULL permite utilizar la preferencia recuperada de la
+ * ruta dinámica, cuando corresponda.
+ *
+ * @param p_latitud Latitud actual del visitante (NUMERIC).
+ * NULL, junto con p_longitud, indica que la distancia debe
+ * estimarse desde el inicio de la ruta.
+ *
+ * @param p_longitud Longitud actual del visitante (NUMERIC).
+ * Debe proporcionarse conjuntamente con p_latitud.
+ *
+ * @return TABLE con los siguientes atributos:
+ *
+ * - rif_juridico: Identificador del comercio.
+ * - razon_social: Denominación del establecimiento.
+ * - punto_cercano: Nombre del punto más cercano de la ruta.
+ * - tipo_punto: Indica si el punto es un hito o una parada.
+ * - distancia_m: Distancia estimada de llegada en metros.
+ * - tiempo_min: Tiempo estimado de llegada en minutos.
+ * - horario: Arreglo JSONB de horarios de disponibilidad.
+ *
+ * Si no existen comercios que satisfagan las condiciones
+ * de proximidad y categoría, devuelve un conjunto vacío.
+ *
+ * @pre La cuenta actual debe corresponder a un visitante.
+ * @pre La ruta solicitada debe existir y ser visible para
+ * el visitante actual.
+ *
+ * @details Recupera la identidad del visitante mediante
+ * fn_visitante_actual() y comprueba la visibilidad de la
+ * ruta mediante fn_ruta_visible().
+ *
+ * La comprobación de visibilidad se ejecuta incluso cuando
+ * el visitante proporciona explícitamente el modo de transporte.
+ *
+ * Determina el modo de desplazamiento mediante COALESCE,
+ * priorizando el parámetro recibido sobre la preferencia
+ * recuperada de la ruta.
+ *
+ * Utiliza las siguientes velocidades de referencia:
+ *
+ * - A pie: 5 km/h.
+ * - Bicicleta: 15 km/h.
+ * - Transporte público: 20 km/h.
+ * - Vehículo adaptado: 20 km/h.
+ *
+ * Comprueba que las coordenadas de la posición actual
+ * sean proporcionadas conjuntamente o ambas sean NULL.
+ *
+ * Recupera los comercios situados a 500 metros o menos
+ * de algún punto de la ruta mediante v_comercio_cercano_ruta.
+ *
+ * Restringe los resultados a la categoría comercial solicitada
+ * y calcula la distancia de llegada mediante
+ * fn_distancia_servicio().
+ *
+ * El tiempo estimado se obtiene mediante la relación:
+ *
+ * t = (d / 1000) / v * 60
+ *
+ * Donde d representa la distancia en metros, v representa
+ * la velocidad en kilómetros por hora y t representa
+ * el tiempo estimado en minutos.
+ *
+ * La distancia se redondea a un decimal y el tiempo
+ * estimado a dos decimales.
+ *
+ * Incorpora los horarios mediante LEFT JOIN y ordena
+ * los resultados por distancia ascendente y RIF jurídico.
+ *
+ * @exception invalid_parameter_value (22023) Si el modo
+ * de transporte no corresponde a los valores previstos
+ * o la posición actual se proporciona de forma incompleta.
+ *
+ * @exception no_data_found (P0002) Si la ruta solicitada
+ * no existe o no es visible para el visitante actual.
+ *
+ * @exception insufficient_privilege (42501) Si la cuenta
+ * actual no corresponde a un visitante válido.
+ *
+ * @security Ejecuta con los privilegios del propietario
+ * mediante SECURITY DEFINER y fija search_path a
+ * rutasvzla, pg_temp.
+ *
+ * La identidad y autorización se comprueban antes de
+ * recuperar los establecimientos asociados a la ruta.
+ *
+ * @note Implementa HU-04 y el contrato de lectura utilizado
+ * por la pestaña Servicios de V04.
+ *
+ * Las velocidades son constantes de referencia. La estimación
+ * no considera tráfico, tiempos de espera, interrupciones,
+ * pendientes ni condiciones reales de desplazamiento.
+ *
+ * La posición actual modifica la estimación de llegada,
+ * pero no el criterio inicial de selección de comercios
+ * cercanos a los puntos de la ruta.
+ *
  * @see fn_visitante_actual
  * @see fn_ruta_visible
  * @see fn_distancia_servicio
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_ruta Nombre de la ruta.
- * param[in] p_categoria Tipología: gastronómico, sanitario o alquiler de equipos.
- * param[in] p_modo Modo de transporte; en una ruta dinámica, NULL usa su preferencia.
- * param[in] p_latitud Latitud actual del visitante, o NULL para medir desde el inicio.
- * param[in] p_longitud Longitud actual del visitante, o NULL para medir desde el inicio.
- * return Resultado de tipo TABLE (rif_juridico VARCHAR, razon_social VARCHAR, punto_cercano
- * VARCHAR, tipo_punto TEXT, distancia_m NUMERIC, tiempo_min NUMERIC, horario JSONB).
- * note tipo_punto (hito o parada) y horario (los días y horas de disponible) son los
- * datos que muestra la pestaña Servicios de V04.
- * throws P0002: la ruta no existe o no se puede consultar.
- * throws 22023: falta el modo, el modo no existe o la posición está incompleta.
- * security Resuelve la identidad mediante fn_visitante_actual.
+ * @see v_comercio_cercano_ruta
+ * @see v_comercio_horario
  */
 CREATE FUNCTION fn_servicios_en_ruta(
     p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR, p_categoria VARCHAR,
@@ -303,24 +660,27 @@ DECLARE
     v_modo VARCHAR;
     v_velocidad NUMERIC;
 BEGIN
-    -- Comprobar la identidad del actor.
     v_visitante := fn_visitante_actual();
-    -- La visibilidad se comprueba siempre, aunque el visitante indique el modo.
+
+    -- Comprueba la visibilidad independientemente del modo proporcionado.
     v_preferencia := fn_ruta_visible(p_estado, p_municipio, p_ruta, v_visitante, NULL, NULL);
     v_modo := COALESCE(p_modo, v_preferencia);
-    -- Criterio 5: velocidad fija de cada modo, en km/h.
+
+    -- HU-04, criterio 5: velocidades de referencia expresadas en km/h.
     v_velocidad := CASE v_modo WHEN 'a pie' THEN 5 WHEN 'bicicleta' THEN 15
                                WHEN 'transporte público' THEN 20 WHEN 'vehículo adaptado' THEN 20 END;
     IF v_velocidad IS NULL THEN
         RAISE EXCEPTION 'Elija el modo de transporte: a pie, bicicleta, transporte público o vehículo adaptado.'
             USING ERRCODE = 'invalid_parameter_value';
     END IF;
+
+    -- Exige que las coordenadas actuales se proporcionen conjuntamente.
     IF (p_latitud IS NULL) <> (p_longitud IS NULL) THEN
         RAISE EXCEPTION 'La posición actual necesita latitud y longitud.'
             USING ERRCODE = 'invalid_parameter_value';
     END IF;
-    -- Distancia desde el inicio: la acumulada hasta el punto más cercano más la de ese
-    -- punto al comercio. Desde la posición actual: la línea recta horizontal.
+
+    -- Estima la distancia y el tiempo de llegada a cada comercio cercano.
     RETURN QUERY
         SELECT k.rif_juridico, k.razon_social, k.nombre, k.tipo,
                round(fn_distancia_servicio(k.acumulado_m, k.al_punto, p_latitud, p_longitud,
@@ -337,22 +697,30 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------------------------
--- Vistas de HU-05, por pasos en vez de un WITH:
---   v_parada_ruta: cada parada de la secuencia de cada ruta, con su tramo y su vía.
---   v_parada_tramo: el tramo de cada parada y los conectados a él, en los dos sentidos
---     de conecta (UNION quita los repetidos).
---   v_parada_tramos_conteo: cuántos tramos tiene cada parada en esa lista.
---   v_parada_incidencia: cada incidencia activa o preliminar de esos tramos, y si es de
---     un tramo conectado; v_parada_incidencias la resume en JSON por parada.
---   v_parada_incidencias_conteo: cuántas activas y cuántas preliminares (criterio 4).
--- ------------------------------------------------------------
 /**
- * @brief Expone la relación auxiliar de parada ruta.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: usa, parada_transporte, esta_en, via.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Identifica las paradas de transporte que forman parte
+ * de la secuencia de cada ruta turística.
+ *
+ * @details Recupera las asociaciones entre rutas y paradas
+ * mediante usa.
+ *
+ * Incorpora los datos de parada_transporte, el tramo asociado
+ * mediante esta_en y el estado operativo de la vía mediante via.
+ *
+ * Conserva la identidad natural de la ruta y la posición
+ * de la parada dentro de su secuencia.
+ *
+ * @note Constituye la relación base para las consultas de
+ * transbordo correspondientes a HU-05.
+ *
+ * La vista recupera tanto las paradas situadas en vías
+ * habilitadas como aquellas situadas en vías cerradas.
+ * La disponibilidad de transbordo se determina posteriormente.
+ *
+ * @security Vista convencional de uso interno. No comprueba
+ * directamente la visibilidad de las rutas.
+ *
+ * @see fn_paradas_transbordo
  */
 CREATE VIEW v_parada_ruta AS
 SELECT u.nombre_estado AS estado_ruta, u.nombre_municipio AS municipio_ruta, u.nombre_ruta,
@@ -365,11 +733,42 @@ JOIN via v ON v.nombre_estado = e.nombre_estado AND v.nombre_municipio = e.nombr
           AND v.nombre_via = e.nombre_via;
 
 /**
- * @brief Expone la relación auxiliar de parada tramo.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: esta_en, conecta.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Identifica el tramo de cada parada de transporte
+ * y los tramos conectados directamente con él.
+ *
+ * @details Construye una relación mediante la unión de
+ * tres conjuntos:
+ *
+ * 1. El tramo al que pertenece directamente la parada,
+ *    recuperado mediante esta_en.
+ *
+ * 2. Los tramos que aparecen como destino de una conexión
+ *    cuyo origen es el tramo de la parada.
+ *
+ * 3. Los tramos que aparecen como origen de una conexión
+ *    cuyo destino es el tramo de la parada.
+ *
+ * Utiliza UNION para eliminar registros duplicados y
+ * representar cada tramo mediante su clave natural completa.
+ *
+ * Los atributos te, tm, tv y tn corresponden respectivamente
+ * al estado, municipio, vía y número de tramo.
+ *
+ * @note Implementa el criterio de conectividad establecido
+ * en HU-05, considerando ambos sentidos de conecta.
+ *
+ * No realiza una búsqueda recursiva sobre el grafo vial.
+ * Únicamente incluye el tramo de la parada y sus vecinos
+ * directamente conectados.
+ *
+ * Tampoco utiliza esta relación para determinar si un
+ * desplazamiento entre los tramos está autorizado.
+ *
+ * @security Vista convencional de uso interno.
+ *
+ * @see v_parada_tramos_conteo
+ * @see v_parada_incidencia
+ * @see v_parada_incidencias_conteo
  */
 CREATE VIEW v_parada_tramo AS
 SELECT e.codigo_terminal, e.nombre_estado AS te, e.nombre_municipio AS tm, e.nombre_via AS tv,
@@ -387,11 +786,26 @@ JOIN conecta c ON c.estado_destino = e.nombre_estado AND c.municipio_destino = e
               AND c.via_destino = e.nombre_via AND c.tramo_destino = e.numero_tramo;
 
 /**
- * @brief Expone la relación auxiliar de parada tramos conteo.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: v_parada_tramo. Agrupa filas por clave.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Calcula la cantidad de tramos asociados directa
+ * o indirectamente por una conexión inmediata a cada parada.
+ *
+ * @details Agrupa v_parada_tramo mediante codigo_terminal
+ * y contabiliza los registros mediante count().
+ *
+ * El conjunto contabilizado incluye el tramo propio de
+ * la parada y sus vecinos directamente conectados.
+ *
+ * @note Para obtener exclusivamente la cantidad de tramos
+ * conectados, fn_paradas_transbordo() resta una unidad
+ * al resultado de esta vista.
+ *
+ * La eliminación de duplicados se realiza previamente
+ * mediante UNION en v_parada_tramo.
+ *
+ * @security Vista convencional de uso interno.
+ *
+ * @see v_parada_tramo
+ * @see fn_paradas_transbordo
  */
 CREATE VIEW v_parada_tramos_conteo AS
 SELECT t.codigo_terminal, count(*)::INTEGER AS tramos
@@ -399,12 +813,47 @@ FROM v_parada_tramo t
 GROUP BY t.codigo_terminal;
 
 /**
- * @brief Expone la relación auxiliar de parada incidencia.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: v_parada_tramo, esta_en, afecta_tramo,
- * incidencia.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Identifica las incidencias activas y preliminares
+ * que afectan el tramo de una parada de transporte o
+ * alguno de sus tramos directamente conectados.
+ *
+ * @details Recupera los tramos relacionados con cada parada
+ * mediante v_parada_tramo.
+ *
+ * Utiliza afecta_tramo para identificar las incidencias
+ * asociadas a dichos tramos y recupera sus atributos
+ * mediante incidencia.
+ *
+ * Restringe los resultados a los estados operativos
+ * almacenados activa y preliminar.
+ *
+ * Compara la clave del tramo afectado con la clave del
+ * tramo propio de la parada mediante una comparación
+ * de valores compuestos.
+ *
+ * El atributo conectado indica si la incidencia corresponde
+ * a un tramo vecino, en lugar del tramo propio de la parada.
+ *
+ * Utiliza SELECT DISTINCT para eliminar registros idénticos
+ * en la proyección resultante.
+ *
+ * @note Implementa la consulta de incidencias de HU-05.
+ *
+ * Una misma incidencia puede afectar varios tramos y,
+ * por tanto, aparecer en más de un registro cuando sus
+ * atributos proyectados son diferentes.
+ *
+ * Las incidencias preliminares se incluyen como avisos
+ * pendientes de verificación.
+ *
+ * La vista consulta estado_operativo directamente. No
+ * calcula el estado efectivo mediante
+ * fn_estado_incidencia_vigente().
+ *
+ * @security Vista convencional de uso interno.
+ *
+ * @see v_parada_tramo
+ * @see v_parada_incidencias
  */
 CREATE VIEW v_parada_incidencia AS
 SELECT DISTINCT t.codigo_terminal, i.numero_reporte, i.nivel_severidad, i.estado_operativo,
@@ -419,12 +868,36 @@ JOIN incidencia i ON i.numero_reporte = a.numero_reporte
 WHERE i.estado_operativo IN ('activa', 'preliminar');
 
 /**
- * @brief Expone la relación auxiliar de parada incidencias.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: v_parada_incidencia. Agrupa filas por
- * clave. Construye agregados JSONB.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Agrupa las incidencias relacionadas con cada parada
+ * de transporte y sus tramos conectados.
+ *
+ * @details Agrupa v_parada_incidencia mediante codigo_terminal
+ * y construye un arreglo JSONB de objetos con las siguientes
+ * propiedades:
+ *
+ * - numero: Número identificador del reporte.
+ * - severidad: Nivel de severidad de la incidencia.
+ * - estado: Estado operativo almacenado.
+ * - narrativa: Descripción textual del evento.
+ * - fecha_estimada: Fecha estimada de resolución original.
+ * - via: Nombre de la vía afectada.
+ * - tramo: Número del tramo afectado.
+ * - conectado: Indica si el tramo es un vecino del tramo
+ *   propio de la parada.
+ *
+ * Los elementos se ordenan mediante numero_reporte.
+ *
+ * @note La agregación conserva los registros diferenciados
+ * por sus atributos de tramo. No constituye un conteo
+ * de incidencias únicas.
+ *
+ * Permite incorporar el detalle de incidencias mediante
+ * LEFT JOIN sin multiplicar los registros de paradas.
+ *
+ * @security Vista convencional de uso interno.
+ *
+ * @see v_parada_incidencia
+ * @see fn_paradas_transbordo
  */
 CREATE VIEW v_parada_incidencias AS
 SELECT d.codigo_terminal,
@@ -436,12 +909,40 @@ FROM v_parada_incidencia d
 GROUP BY d.codigo_terminal;
 
 /**
- * @brief Expone la relación auxiliar de parada incidencias conteo.
- * @spec SDD-MR-06
- * @details Vista convencional. Orígenes expresos: v_parada_tramo, afecta_tramo, incidencia.
- * Agrupa filas por clave.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Calcula la cantidad de incidencias activas y preliminares
+ * relacionadas con cada parada de transporte.
+ *
+ * @details Recupera el tramo propio de la parada y sus
+ * vecinos directamente conectados mediante v_parada_tramo.
+ *
+ * Identifica los reportes que afectan dichos tramos
+ * mediante afecta_tramo e incidencia.
+ *
+ * Utiliza count(DISTINCT numero_reporte) para evitar
+ * contabilizar repetidamente una incidencia que afecta
+ * varios tramos relacionados con la misma parada.
+ *
+ * Aplica FILTER para obtener dos indicadores independientes:
+ *
+ * - activas: Cantidad de incidencias almacenadas como activas.
+ * - preliminares: Cantidad de incidencias almacenadas
+ *   como preliminares.
+ *
+ * @note Implementa los indicadores correspondientes a HU-05,
+ * criterio 4.
+ *
+ * La búsqueda se realiza mediante las claves de los tramos,
+ * no únicamente mediante el nombre de la vía. Esto evita
+ * incorporar incidencias de tramos no relacionados con
+ * la parada consultada.
+ *
+ * Los conteos utilizan el estado operativo almacenado,
+ * sin recalcular el vencimiento de las incidencias.
+ *
+ * @security Vista convencional de uso interno.
+ *
+ * @see v_parada_tramo
+ * @see fn_paradas_transbordo
  */
 CREATE VIEW v_parada_incidencias_conteo AS
 SELECT t.codigo_terminal,
@@ -453,44 +954,98 @@ JOIN afecta_tramo a ON a.nombre_estado = t.te AND a.nombre_municipio = t.tm
 JOIN incidencia i ON i.numero_reporte = a.numero_reporte
 GROUP BY t.codigo_terminal;
 
--- ------------------------------------------
--- HU-05: las paradas de la secuencia (criterio 1) con su estado, y las incidencias de
--- su tramo y de los tramos conectados a él, en los dos sentidos de conecta (criterio 2,
--- sección 8): las activas y, como aviso, las preliminares. Se cuentan por tramo, no
--- por vía (criterio 4). Una parada cuya vía tiene cierre total por mantenimiento no
--- se ofrece para transbordo (criterio 3).
--- ------------------------------------------------------------
 /**
- * @brief Lista las paradas de una ruta con su estado y las incidencias de sus tramos.
- * @spec SDD-MR-06
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @return TABLE (orden INTEGER, codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad
- * VARCHAR, estado_parada VARCHAR, nombre_via VARCHAR, numero_tramo INTEGER, estado_via
- * VARCHAR, incidencias_activas INTEGER, incidencias_preliminares INTEGER,
- * disponible_transbordo BOOLEAN, tramos_conectados INTEGER, incidencias JSONB). Resultado
- * según los parámetros de la rutina.
- * @details Orígenes consultados: v_parada_ruta, v_parada_tramos_conteo,
- * v_parada_incidencias_conteo, v_parada_incidencias. Delega comprobaciones o cálculos en
- * fn_visitante_actual, fn_ruta_visible.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @brief Consulta las paradas de transporte de una ruta
+ * turística, su disponibilidad para transbordo y las
+ * incidencias relacionadas con sus tramos.
+ *
+ * @param p_estado Estado de origen de la ruta (VARCHAR).
+ * @param p_municipio Municipio de origen de la ruta (VARCHAR).
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ *
+ * @return TABLE con los siguientes atributos:
+ *
+ * - orden: Posición de la parada dentro de la ruta.
+ * - codigo_terminal: Identificador de la parada.
+ * - nombre_parada: Denominación de la parada.
+ * - modalidad: Modalidad de transporte.
+ * - estado_parada: Estado operativo de la parada.
+ * - nombre_via: Denominación de la vía asociada.
+ * - numero_tramo: Número del tramo de la parada.
+ * - estado_via: Estado operativo de la vía.
+ * - incidencias_activas: Cantidad de incidencias activas.
+ * - incidencias_preliminares: Cantidad de incidencias
+ *   preliminares pendientes de verificación.
+ * - disponible_transbordo: Indicador de disponibilidad
+ *   según el estado de la vía.
+ * - tramos_conectados: Cantidad de vecinos directamente
+ *   conectados con el tramo de la parada.
+ * - incidencias: Arreglo JSONB con el detalle de los
+ *   reportes relacionados.
+ *
+ * Si la ruta es visible y no posee paradas de transporte,
+ * devuelve un conjunto vacío.
+ *
+ * @pre La cuenta actual debe corresponder a un visitante.
+ * @pre La ruta solicitada debe existir y ser visible para
+ * el visitante actual.
+ *
+ * @details Recupera la identidad del visitante mediante
+ * fn_visitante_actual() y comprueba la visibilidad de
+ * la ruta mediante fn_ruta_visible().
+ *
+ * Consulta v_parada_ruta para identificar las paradas
+ * que pertenecen a la secuencia de la ruta solicitada.
+ *
+ * Incorpora la cantidad de tramos relacionados mediante
+ * v_parada_tramos_conteo. Resta una unidad al resultado
+ * para excluir el tramo propio de la parada.
+ *
+ * Incorpora los conteos y detalles de incidencias mediante
+ * LEFT JOIN con las vistas auxiliares correspondientes.
+ *
+ * Utiliza COALESCE para representar la ausencia de incidencias
+ * mediante conteos iguales a cero y arreglos JSONB vacíos.
+ *
+ * Determina disponible_transbordo comprobando que estado_via
+ * sea diferente de cierre total por mantenimiento.
+ *
+ * Las paradas situadas en vías con dicho estado permanecen
+ * en el conjunto de resultados, pero se identifican como
+ * no disponibles para transbordo.
+ *
+ * Ordena los registros mediante la posición de cada parada
+ * dentro de la secuencia de la ruta.
+ *
+ * @exception no_data_found (P0002) Si la ruta solicitada
+ * no existe o no es visible para el visitante actual.
+ *
+ * @exception insufficient_privilege (42501) Si la cuenta
+ * actual no corresponde a un visitante válido.
+ *
+ * @security Ejecuta con los privilegios del propietario
+ * mediante SECURITY DEFINER y fija search_path a
+ * rutasvzla, pg_temp.
+ *
+ * La consulta se restringe a la ruta cuya visibilidad fue
+ * comprobada previamente para el visitante actual.
+ *
+ * @note Implementa HU-05 y el contrato de lectura utilizado
+ * por la pestaña Paradas de V04.
+ *
+ * El indicador disponible_transbordo depende exclusivamente
+ * del estado de la vía en esta implementación.
+ *
+ * El estado propio de la parada y las incidencias se
+ * proporcionan como información adicional, pero no intervienen
+ * directamente en el cálculo de dicho indicador.
+ *
  * @see fn_visitante_actual
  * @see fn_ruta_visible
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_ruta Nombre de la ruta.
- * return Resultado de tipo TABLE (orden INTEGER, codigo_terminal VARCHAR, nombre_parada
- * VARCHAR, modalidad VARCHAR, estado_parada VARCHAR, nombre_via VARCHAR, numero_tramo
- * INTEGER, estado_via VARCHAR, incidencias_activas INTEGER, incidencias_preliminares INTEGER,
- * disponible_transbordo BOOLEAN, tramos_conectados INTEGER, incidencias JSONB).
- * note tramos_conectados e incidencias (cada incidencia activa o preliminar, con su vía,
- * su tramo y si es de un tramo conectado) son los datos de la pestaña Paradas de V04.
- * throws P0002: la ruta no existe o no se puede consultar.
- * security Resuelve la identidad mediante fn_visitante_actual.
+ * @see v_parada_ruta
+ * @see v_parada_tramos_conteo
+ * @see v_parada_incidencias_conteo
+ * @see v_parada_incidencias
  */
 CREATE FUNCTION fn_paradas_transbordo(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR)
 RETURNS TABLE (orden INTEGER, codigo_terminal VARCHAR, nombre_parada VARCHAR, modalidad VARCHAR,
@@ -504,9 +1059,10 @@ AS $$
 DECLARE
     v_visitante visitante.cedula_pasaporte%TYPE;
 BEGIN
-    -- Comprobar la identidad del actor.
     v_visitante := fn_visitante_actual();
     PERFORM fn_ruta_visible(p_estado, p_municipio, p_ruta, v_visitante, NULL, NULL);
+
+    -- Recupera las paradas, su conectividad y los reportes relacionados.
     RETURN QUERY
         SELECT pa.orden, pa.codigo_terminal, pa.nombre_parada, pa.modalidad, pa.estado_parada,
                pa.nombre_via, pa.numero_tramo, pa.estado_via,

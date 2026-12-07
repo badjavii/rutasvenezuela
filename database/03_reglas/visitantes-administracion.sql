@@ -1,25 +1,49 @@
+-- ============================================================
 /**
  * @file database/03_reglas/visitantes-administracion.sql
  * @author Valeria Loreto
- * @brief Consulta y mantenimiento del perfil y la cuenta del visitante. HU-09.1 a HU-09.4.
- * @see specs/actors-commerce/actores-identidades/spec.md
+ * @brief Consulta y mantiene el perfil y la cuenta de los visitantes.
  * @spec SDD-AC-01
- */
-/**
- * @brief Visitantes admin.
- * @spec SDD-AC-01
- * @return TABLE (id_cuenta integer, cedula_pasaporte varchar, nombres varchar, apellidos
- * varchar, pais_origen varchar, idioma_nativo varchar, telefono_emergencia varchar,
- * grupo_sanguineo varchar, accesibilidad varchar). Resultado según los parámetros de la
- * rutina.
- * @details Orígenes consultados: visitante, cuenta_visitante. Delega comprobaciones o
- * cálculos en fn_administrador_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_administrador_actual
  *
- * @note Documentación previa conservada:
- * security Comprueba la identidad administrativa antes de devolver datos personales.
+ * @functions
+ * 1. fn_visitantes_admin
+ *
+ * @procedures
+ * 1. sp_guardar_visitante
+ * 2. sp_eliminar_visitante
+ *
+ * @pre Las relaciones y restricciones de las fases 01 y 02 deben existir. Las
+ * rutinas auxiliares de otras capacidades deben estar disponibles cuando se
+ * invoquen.
+ *
+ * @note Implementa HU-09.1 a HU-09.4. La cuenta técnica de aplicación no
+ * recibe las contraseñas almacenadas en la consulta de perfiles. Las
+ * operaciones de alta, edición y eliminación coordinan perfil, cuenta y
+ * asociación.
+ *
+ * @security Las tres rutinas comprueban la identidad administrativa mediante
+ * fn_administrador_actual; la fase 04 determina los permisos de ejecución.
+ */
+-- ============================================================
+
+/**
+ * @brief Consulta los perfiles de visitantes asociados a cuentas.
+ *
+ * @return TABLE con id_cuenta, cedula_pasaporte, nombres, apellidos,
+ * pais_origen, idioma_nativo, telefono_emergencia, grupo_sanguineo y
+ * accesibilidad.
+ *
+ * @details Comprueba la identidad administrativa antes de leer datos. Une
+ * visitante con cuenta_visitante por cedula_pasaporte para devolver el
+ * identificador estable de la cuenta junto con el perfil. No consulta
+ * cuenta.contrasena ni devuelve hashes.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La salida contiene datos
+ * personales y de emergencia. Limitar el acceso a la rutina administrativa y
+ * no registrar sus resultados indiscriminadamente.
+ *
+ * @see fn_administrador_actual
  */
 CREATE FUNCTION rutasvzla.fn_visitantes_admin()
 RETURNS TABLE (id_cuenta integer, cedula_pasaporte varchar, nombres varchar, apellidos varchar,
@@ -35,31 +59,58 @@ END;
 $$;
 
 /**
- * @brief Guardar visitante.
- * @spec SDD-AC-01
- * @param p_cuenta cuenta (integer).
- * @param p_documento documento (text).
- * @param p_nombres nombres (text).
- * @param p_apellidos apellidos (text).
- * @param p_pais pais (text).
- * @param p_idioma idioma (text).
- * @param p_telefono telefono (text).
- * @param p_grupo grupo (text).
- * @param p_accesibilidad accesibilidad (text).
- * @param p_clave clave (text).
- * @details Orígenes consultados: unnest, cuenta_visitante, visitante. Escrituras declaradas:
- * INSERT INTO visitante; INSERT INTO cuenta; INSERT INTO cuenta_visitante; UPDATE visitante;
- * UPDATE cuenta. Delega comprobaciones o cálculos en fn_administrador_actual.
- * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception 22023 Completa los datos del visitante; Revisa la longitud de la contraseña.
- * @see fn_administrador_actual
+ * @brief Registra o actualiza conjuntamente el perfil y la cuenta del
+ * visitante.
  *
- * @note Documentación previa conservada:
- * param[in] p_cuenta Identificador estable en edición. Un valor nulo solicita un alta.
- * param[in] p_clave Contraseña inicial o nueva. Un valor nulo en edición conserva el hash.
- * transaction El perfil, la cuenta y su asociación se guardan en la misma transacción.
+ * @param p_cuenta Identificador estable de la cuenta del visitante; NULL
+ * solicita un alta (integer).
+ *
+ * @param p_documento Cédula o pasaporte del visitante (text).
+ *
+ * @param p_nombres Nombres del visitante (text).
+ *
+ * @param p_apellidos Apellidos del visitante (text).
+ *
+ * @param p_pais País de origen (text).
+ *
+ * @param p_idioma Idioma nativo (text).
+ *
+ * @param p_telefono Teléfono de emergencia (text).
+ *
+ * @param p_grupo Grupo sanguíneo (text).
+ *
+ * @param p_accesibilidad Información de accesibilidad (text).
+ *
+ * @param p_clave Contraseña inicial o nueva en claro; NULL en edición
+ * conserva el hash (text).
+ *
+ * @details Valida al administrador y utiliza unnest sobre los campos del
+ * perfil para detectar valores nulos, vacíos o compuestos solo por espacios.
+ * Exige una contraseña en el alta y comprueba que cualquier contraseña
+ * suministrada tenga de 1 a 72 bytes mediante octet_length.
+ *
+ * Si p_cuenta es NULL, inserta visitante, genera un hash bcrypt mediante
+ * extensions.crypt y gen_salt con costo 10, recupera id_cuenta e inserta
+ * cuenta_visitante. En edición, recupera de forma estricta el documento
+ * anterior y bloquea visitante y cuenta_visitante con FOR UPDATE; actualiza
+ * el perfil identificado por el documento anterior y solo reemplaza el hash
+ * si p_clave no es NULL. Los valores recibidos no se normalizan por el hecho
+ * de aplicar btrim en la validación.
+ *
+ * @exception 22023 (invalid_parameter_value) Si falta algún dato requerido o
+ * la contraseña no cumple la condición de longitud.
+ *
+ * @exception no_data_found (P0002) o too_many_rows (P0003) Si SELECT INTO
+ * STRICT no obtiene exactamente una fila.
+ *
+ * @transaction El perfil, la cuenta y su asociación se guardan en la
+ * transacción del invocador.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. No almacenar ni registrar
+ * la contraseña en claro. La rutina guarda el hash, no el valor de p_clave.
+ *
+ * @see fn_administrador_actual
  */
 CREATE PROCEDURE rutasvzla.sp_guardar_visitante(p_cuenta integer,p_documento text,p_nombres text,
     p_apellidos text,p_pais text,p_idioma text,p_telefono text,p_grupo text,p_accesibilidad text,p_clave text)
@@ -94,23 +145,38 @@ END;
 $$;
 
 /**
- * @brief Eliminar visitante.
- * @spec SDD-AC-01
- * @param p_cuenta cuenta (integer).
- * @details Orígenes consultados: cuenta_visitante, visitante, cuenta, realiza,
- * respaldada_por, adquiere, crea, contrata_visitante, genera. Escrituras declaradas: DELETE
- * FROM cuenta_visitante; DELETE FROM visitante; DELETE FROM cuenta. Delega comprobaciones o
- * cálculos en fn_administrador_actual.
- * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception 23503 El visitante tiene %..
- * @see fn_administrador_actual
+ * @brief Elimina un visitante y su cuenta únicamente cuando no existe
+ * actividad vinculada.
  *
- * @note Documentación previa conservada:
- * transaction Bloquea la cuenta, el perfil y su asociación antes de comprobar actividad.
- * throws 23503 Si hay actividad vinculada. Al eliminar una cuenta sin actividad, la FK
- * de sesion_web elimina sus sesiones.
+ * @param p_cuenta Identificador estable de la cuenta del visitante (integer).
+ *
+ * @details Valida al administrador. Recupera el documento mediante SELECT
+ * INTO STRICT y bloquea perfil, asociación y cuenta con FOR UPDATE OF v,cv,c.
+ * Construye una descripción de la actividad con concat_ws y predicados EXISTS
+ * sobre recorridos, evaluaciones respaldadas, credenciales, rutas propias,
+ * contrataciones e incidencias.
+ *
+ * Si hay actividad, lanza 23503 con la etiqueta de restricción
+ * actividad_visitante. En otro caso elimina cuenta_visitante, visitante y
+ * cuenta, en ese orden. Las FK correspondientes preservan el historial y la
+ * eliminación de la cuenta sin actividad elimina sus sesiones por la FK de
+ * sesion_web, según la documentación original.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @exception 23503 (foreign_key_violation) Si se encuentra actividad
+ * vinculada.
+ *
+ * @exception no_data_found (P0002) o too_many_rows (P0003) Si la búsqueda
+ * estricta no devuelve exactamente una fila.
+ *
+ * @transaction Los bloqueos y las eliminaciones forman parte de la misma
+ * transacción del invocador.
+ *
+ * @see fn_administrador_actual
  */
 CREATE PROCEDURE rutasvzla.sp_eliminar_visitante(p_cuenta integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$

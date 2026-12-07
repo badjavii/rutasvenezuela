@@ -2,52 +2,142 @@
 /**
  * @file database/03_reglas/patrimonio-hitos.sql
  * @author Javier Otero
- * @brief Reglas y operaciones de patrimonio hitos.
- * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ * @brief Integridad patrimonial, gestión administrativa de hitos y
+ * categorías, y consulta de fichas para visitantes.
  * @spec SDD-TP-06
+ *
+ * @see specs/territory-heritage/patrimonio-hitos/spec.md
+ *
+ * @functions
+ * 1. fn_verificar_hito
+ * 2. tf_hito_verificar_relaciones
+ * 3. tf_se_ubica_en_municipio
+ * 4. fn_consultar_categorias
+ * 5. fn_asociar_hito
+ * 6. fn_consultar_hitos
+ * 7. fn_detalle_hito
+ * 8. fn_consultar_hito
+ * 9. fn_ruta_visible
+ * 10. fn_ficha_hito
+ *
+ * @procedures
+ * 1. sp_registrar_categoria
+ * 2. sp_modificar_categoria
+ * 3. sp_eliminar_categoria
+ * 4. sp_registrar_hito
+ * 5. sp_modificar_hito
+ * 6. sp_eliminar_hito
+ *
+ * @triggers
+ * 1. tg_hito_verificar_hito
+ * 2. tg_clasifica_verificar_hito
+ * 3. tg_registra_verificar_hito
+ * 4. tg_abre_verificar_hito
+ * 5. tg_se_ubica_en_municipio
+ *
+ * @pre Las relaciones patrimoniales, territoriales y los catálogos
+ * compartidos de movilidad deben existir. Las relaciones de eventos
+ * y rutas deben estar disponibles al consultar la ficha del
+ * visitante.
+ *
+ * Las funciones de resolución de identidad administrativa y del
+ * visitante deben estar disponibles al ejecutar las operaciones
+ * funcionales.
+ *
+ * @note Implementa HU-10 para la gestión de hitos, HU-11 para la
+ * gestión de categorías y HU-01 para la consulta de fichas
+ * patrimoniales por visitantes.
+ *
+ * RR-13, RR-14, RR-75 y RR-77 controlan la participación
+ * obligatoria y los horarios de los hitos. RR-79 restringe las
+ * asociaciones con tramos al mismo estado y municipio.
+ *
+ * Los triggers inicialmente diferidos permiten modificar entidades
+ * y asociaciones de forma coordinada. Los catálogos de horarios y
+ * ubicaciones son compartidos con movilidad y no se eliminan al
+ * sustituir las asociaciones de un hito.
+ *
+ * @security Las operaciones administrativas comprueban la identidad
+ * mediante fn_administrador_actual(). La ficha de visitante
+ * comprueba la identidad mediante fn_visitante_actual() y restringe
+ * las rutas a las visibles para dicha cuenta.
+ *
+ * Los auxiliares internos no reciben concesiones directas de
+ * EXECUTE a los actores. Los privilegios se establecen en la fase
+ * 04.
  */
 -- ============================================================
 
--- ==========================================
--- 03_reglas/patrimonio-hitos.sql
--- Responsable: Javier Otero
--- ==========================================
--- Spec: specs/territory-heritage/patrimonio-hitos/spec.md
--- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
--- Cada objeto que implementa una RR lleva su comentario -- RR-n.
-
+/**
+ * @brief Configura la ruta de búsqueda para la sesión de
+ * construcción.
+ *
+ * @details Prioriza rutasvzla, seguido de public y extensions para
+ * los objetos compartidos y de extensiones.
+ *
+ * @note PostgreSQL conserva sus reglas implícitas para pg_catalog y
+ * pg_temp.
+ *
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
 SET search_path TO rutasvzla, public, extensions;
 
--- RR-13, RR-14, RR-75 y RR-77: verificar el estado final del hito.
--- Las relaciones se escriben juntas en una transacción. Si el hito ya no
--- existe (eliminado o renombrado), sus reglas no requieren verificación.
--- ------------------------------------------
--- Rutina: fn_verificar_hito
--- ------------------------------------------------------------
+-- ============================================================
+-- Integridad de hitos y sus relaciones
+-- ============================================================
+
 /**
- * @brief Comprueba las participaciones y horarios requeridos del hito.
- * @spec SDD-TP-06
- * @restriction RR-13, RR-14, RR-75, RR-77
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_parroquia Nombre de la parroquia (VARCHAR).
- * @param p_hito Nombre del hito (VARCHAR).
- * @return void. Sin valor de negocio; las comprobaciones pueden producir errores.
- * @details Orígenes consultados: hito, clasifica, registra, abre.
- * @note Bloqueos de filas: FOR NO KEY UPDATE. Se conservan según la transacción del llamador.
- * @exception check_violation RR-13: el hito % debe tener al menos una categoría.; RR-14: el
- * hito % debe tener su ubicación.; RR-75: el hito % debe tener horario si y solo si no es de
- * libre acceso.; RR-77: el hito % tiene horarios solapados..
+ * @brief Comprueba las participaciones y horarios obligatorios de
+ * un hito.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * param[in] p_hito Valor de hito utilizado en la operación.
- * return Sin valor de retorno.
- * throws 23514: incumplimiento de regla de integridad.
- * rr RR-13, RR-14, RR-75, RR-77
- * note Bloquea las filas seleccionadas antes de modificar datos.
+ * @param p_estado Nombre del estado al que pertenece el hito
+ * (VARCHAR).
+ * @param p_municipio Nombre del municipio al que pertenece el hito
+ * (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia del hito (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ *
+ * @return VOID; no devuelve datos.
+ *
+ * @details Recupera libre_acceso de hito mediante su clave natural
+ * y adquiere un bloqueo FOR NO KEY UPDATE. Si el hito no existe,
+ * termina sin error, lo cual permite procesar eliminaciones o
+ * modificaciones de clave.
+ *
+ * Comprueba las siguientes restricciones:
+ *
+ * - RR-13: Debe existir al menos una asociación en clasifica.
+ * - RR-14: Debe existir una asociación de ubicación en registra.
+ * - RR-75: Debe existir un horario en abre si y solo si el hito no
+ * es de libre acceso.
+ * - RR-77: Los horarios del mismo día no deben solaparse.
+ *
+ * Para RR-77 realiza una autoasociación de abre por clave del hito
+ * y día_semana. Compara cada par de intervalos una sola vez según
+ * la ordenación de sus horas.
+ *
+ * Dos intervalos se solapan cuando a.hora_apertura < b.hora_cierre
+ * y b.hora_apertura < a.hora_cierre. Las comparaciones estrictas
+ * permiten que un horario comience exactamente cuando termina otro.
+ *
+ * La función comprueba el estado de las asociaciones en el momento
+ * de ejecución. Los triggers diferidos permiten construir un hito y
+ * sus relaciones en varias sentencias antes de la comprobación
+ * final.
+ *
+ * @exception 23514 (check_violation): falta categoría o ubicación,
+ * el horario contradice el libre acceso o existen horarios
+ * solapados.
+ *
+ * @security Utiliza los privilegios del invocador y fija
+ * search_path a rutasvzla, pg_temp. Es un auxiliar interno; no
+ * comprueba por sí mismo la identidad de un actor.
+ *
+ * @transaction FOR NO KEY UPDATE sobre el hito; comprueba el estado
+ * de las relaciones en la transacción.
+ *
+ * @restriction RR-13, RR-14, RR-75, RR-77
  */
 CREATE FUNCTION fn_verificar_hito(
     p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR
@@ -112,21 +202,30 @@ BEGIN
 END;
 $$;
 
--- Revisar el hito anterior y el nuevo cuando una asociación cambia de dueño.
--- ------------------------------------------
--- Rutina: tf_hito_verificar_relaciones
--- ------------------------------------------------------------
 /**
- * @brief Hito verificar relaciones.
- * @spec SDD-TP-06
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Delega comprobaciones o cálculos en fn_verificar_hito. Distingue eventos mediante
- * TG_OP y versiones OLD/NEW.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @see fn_verificar_hito
+ * @brief Verifica los hitos afectados por cambios en sus
+ * relaciones.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
+ * @return TRIGGER; retorna NULL (trigger AFTER).
+ *
+ * @details Utiliza TG_OP para verificar el hito identificado por
+ * OLD en UPDATE y DELETE, y el identificado por NEW en INSERT y
+ * UPDATE.
+ *
+ * Al cambiar la clave de una asociación comprueba tanto el hito
+ * anterior como el nuevo, para detectar si el primero quedó sin
+ * alguna participación obligatoria.
+ *
+ * Delega todas las verificaciones y los bloqueos en
+ * fn_verificar_hito(). Retorna NULL porque es una función utilizada
+ * por triggers AFTER.
+ *
+ * @security SECURITY DEFINER con search_path fijo en rutasvzla,
+ * pg_temp.
+ *
+ * @restriction RR-13, RR-14, RR-75, RR-77
+ *
+ * @see fn_verificar_hito
  */
 CREATE FUNCTION tf_hito_verificar_relaciones() RETURNS trigger
 LANGUAGE plpgsql
@@ -135,12 +234,12 @@ SET search_path = rutasvzla, pg_temp
 AS $$
 BEGIN
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
-        -- Comprobar la integridad del resultado.
+        -- Verificar las restricciones del objeto afectado.
         PERFORM fn_verificar_hito(OLD.nombre_estado, OLD.nombre_municipio,
                                   OLD.nombre_parroquia, OLD.nombre_hito);
     END IF;
     IF TG_OP IN ('INSERT', 'UPDATE') THEN
-        -- Comprobar la integridad del resultado.
+        -- Verificar las restricciones del objeto afectado.
         PERFORM fn_verificar_hito(NEW.nombre_estado, NEW.nombre_municipio,
                                   NEW.nombre_parroquia, NEW.nombre_hito);
     END IF;
@@ -148,16 +247,24 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- Trigger: tg_hito_verificar_hito
 /**
- * @brief Ejecuta tf_hito_verificar_relaciones ante cambios en hito.
- * @spec SDD-TP-06
+ * @brief Comprueba la integridad del hito tras cambios en hito.
+ *
  * @event INSERT OR UPDATE OR DELETE
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_hito_verificar_relaciones() ante cambios en
+ * hito. Verifica el estado resultante de la entidad y sus
+ * relaciones, incluida la coherencia entre libre_acceso y los
+ * horarios registrados.
+ *
+ * Difiere la comprobación hasta el final de la transacción, salvo
+ * SET CONSTRAINTS, para permitir registrar primero el hito y
+ * después sus asociaciones.
+ *
+ * @restriction RR-13, RR-14, RR-75, RR-77
+ *
  * @see tf_hito_verificar_relaciones
  */
 CREATE CONSTRAINT TRIGGER tg_hito_verificar_hito
@@ -165,16 +272,24 @@ CREATE CONSTRAINT TRIGGER tg_hito_verificar_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
--- ------------------------------------------
--- Trigger: tg_clasifica_verificar_hito
 /**
- * @brief Ejecuta tf_hito_verificar_relaciones ante cambios en clasifica.
- * @spec SDD-TP-06
+ * @brief Comprueba la integridad del hito tras cambios en
+ * clasifica.
+ *
  * @event INSERT OR UPDATE OR DELETE
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_hito_verificar_relaciones() cuando se inserta,
+ * modifica o elimina una asociación de clasificación.
+ *
+ * Permite detectar que un hito quedó sin categorías (RR-13), sin
+ * impedir estados intermedios de sustitución de asociaciones dentro
+ * de la transacción. La función también comprueba las restantes
+ * restricciones del hito.
+ *
+ * @restriction RR-13, RR-14, RR-75, RR-77
+ *
  * @see tf_hito_verificar_relaciones
  */
 CREATE CONSTRAINT TRIGGER tg_clasifica_verificar_hito
@@ -182,16 +297,24 @@ CREATE CONSTRAINT TRIGGER tg_clasifica_verificar_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
--- ------------------------------------------
--- Trigger: tg_registra_verificar_hito
 /**
- * @brief Ejecuta tf_hito_verificar_relaciones ante cambios en registra.
- * @spec SDD-TP-06
+ * @brief Comprueba la integridad del hito tras cambios en registra.
+ *
  * @event INSERT OR UPDATE OR DELETE
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_hito_verificar_relaciones() ante cambios en la
+ * asociación geográfica registra. La validación comprueba, entre
+ * otras reglas, que el hito existente conserve una ubicación
+ * (RR-14).
+ *
+ * La comprobación inicialmente diferida permite sustituir la
+ * ubicación sin exigir que cada etapa intermedia satisfaga la
+ * participación mínima.
+ *
+ * @restriction RR-13, RR-14, RR-75, RR-77
+ *
  * @see tf_hito_verificar_relaciones
  */
 CREATE CONSTRAINT TRIGGER tg_registra_verificar_hito
@@ -199,16 +322,24 @@ CREATE CONSTRAINT TRIGGER tg_registra_verificar_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
--- ------------------------------------------
--- Trigger: tg_abre_verificar_hito
 /**
- * @brief Ejecuta tf_hito_verificar_relaciones ante cambios en abre.
- * @spec SDD-TP-06
+ * @brief Comprueba la integridad del hito tras cambios en abre.
+ *
  * @event INSERT OR UPDATE OR DELETE
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_hito_verificar_relaciones() ante cambios en
+ * los horarios asociados al hito. Comprueba, entre otras reglas, la
+ * relación con libre_acceso (RR-75) y la ausencia de solapamientos
+ * (RR-77).
+ *
+ * La comprobación inicialmente diferida permite reemplazar los
+ * horarios conjuntamente con la modificación del atributo
+ * libre_acceso.
+ *
+ * @restriction RR-13, RR-14, RR-75, RR-77
+ *
  * @see tf_hito_verificar_relaciones
  */
 CREATE CONSTRAINT TRIGGER tg_abre_verificar_hito
@@ -216,24 +347,32 @@ CREATE CONSTRAINT TRIGGER tg_abre_verificar_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
--- RR-79: comprobar el estado final de la relación, no las etapas intermedias
--- de una cascada que actualiza los nombres de municipio o estado.
--- ------------------------------------------
--- Rutina: tf_se_ubica_en_municipio
--- ------------------------------------------------------------
 /**
- * @brief Se ubica en municipio.
- * @spec SDD-TP-06
- * @restriction RR-79
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Orígenes consultados: se_ubica_en.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @exception check_violation RR-79: el tramo debe pertenecer al municipio del hito..
+ * @brief Comprueba que el tramo asociado pertenezca al municipio
+ * del hito.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
- * throws 23514: incumplimiento de regla de integridad.
- * rr RR-79
+ * @return TRIGGER; retorna NULL (trigger AFTER).
+ *
+ * @details Consulta se_ubica_en mediante la clave natural del hito
+ * obtenida de NEW. Examina las asociaciones existentes al momento
+ * de ejecutar el trigger.
+ *
+ * Compara el par (estado_hito, municipio_hito) con (estado_tramo,
+ * municipio_tramo). Genera una excepción si detecta una asociación
+ * cuyos componentes territoriales no coinciden.
+ *
+ * Consulta el estado actual de la relación en lugar de limitarse a
+ * comparar los valores del evento. Esto evita validar estados
+ * intermedios de una cascada que modifica las claves territoriales.
+ * Retorna NULL por tratarse de un trigger AFTER.
+ *
+ * @exception 23514 (check_violation): el tramo pertenece a un
+ * estado o municipio distinto.
+ *
+ * @security SECURITY DEFINER con search_path fijo en rutasvzla,
+ * pg_temp.
+ *
+ * @restriction RR-79
  */
 CREATE FUNCTION tf_se_ubica_en_municipio() RETURNS trigger
 LANGUAGE plpgsql
@@ -254,16 +393,23 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- Trigger: tg_se_ubica_en_municipio
 /**
- * @brief Ejecuta tf_se_ubica_en_municipio ante cambios en se_ubica_en.
- * @spec SDD-TP-06
+ * @brief Verifica la pertenencia territorial tras cambios en
+ * se_ubica_en.
+ *
  * @event INSERT OR UPDATE
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_se_ubica_en_municipio() después de insertar o
+ * actualizar una asociación de hito y tramo.
+ *
+ * La verificación de RR-79 se difiere al final de la transacción,
+ * salvo SET CONSTRAINTS, para permitir la propagación coordinada de
+ * cambios en los nombres territoriales. No se dispara ante DELETE.
+ *
+ * @restriction RR-79
+ *
  * @see tf_se_ubica_en_municipio
  */
 CREATE CONSTRAINT TRIGGER tg_se_ubica_en_municipio
@@ -271,129 +417,165 @@ CREATE CONSTRAINT TRIGGER tg_se_ubica_en_municipio
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_se_ubica_en_municipio();
 
--- ==========================================
--- HU-10/11: contrato administrativo
--- ==========================================
--- Las rutinas públicas validan la cuenta administrativa. Los auxiliares
--- internos no reciben GRANT EXECUTE. Las restricciones y triggers conservan
--- la autoridad sobre el estado final; no se modifica el modelo relacional.
+-- ============================================================
+-- Gestión administrativa de categorías (HU-11)
+-- ============================================================
 
--- ------------------------------------------
--- HU-11.1: registrar una categoría.
--- ------------------------------------------------------------
 /**
- * @brief Registrar categoria.
- * @spec SDD-TP-06
- * @param p_denominacion denominacion (VARCHAR).
- * @details Escrituras declaradas: INSERT INTO categoria. Delega comprobaciones o cálculos en
- * fn_administrador_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_administrador_actual
+ * @brief Registra una categoría patrimonial.
  *
- * @note Documentación previa conservada:
- * param[in] p_denominacion Valor de denominacion utilizado en la operación.
- * security Comprueba identidad o autorización mediante fn_administrador_actual.
- * transaction Participa en la transacción del invocador.
+ * @param p_denominacion Denominación de la categoría (VARCHAR).
+ *
+ * @pre La cuenta actual debe corresponder a un administrador
+ * válido.
+ *
+ * @details Comprueba la identidad administrativa e inserta
+ * p_denominacion en categoria. La clave de la relación determina si
+ * la denominación ya se encuentra registrada.
+ *
+ * No crea automáticamente asociaciones de clasificación con hitos.
+ * Dichas asociaciones se gestionan mediante las operaciones propias
+ * de cada hito.
+ *
+ * @security Valida la identidad administrativa mediante
+ * fn_administrador_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @transaction Participa en la transacción del invocador.
+ *
+ * @hu HU-11.1
+ *
+ * @see fn_administrador_actual
  */
 CREATE PROCEDURE sp_registrar_categoria(p_denominacion VARCHAR)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- Comprobar la identidad o competencia del actor.
+    -- Verificar la identidad administrativa antes de acceder a los datos.
     PERFORM fn_administrador_actual();
-    -- Registrar datos o asociaciones en categoria.
+    -- Insertar la denominación en el catálogo de categorías.
     INSERT INTO categoria(denominacion) VALUES (p_denominacion);
 END;
 $$;
 
--- HU-11.2: listado de categorías.
--- ------------------------------------------------------------
 /**
- * @brief Consultar categorias.
- * @spec SDD-TP-06
- * @return SETOF categoria. Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: categoria. Delega comprobaciones o cálculos en
- * fn_administrador_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_administrador_actual
+ * @brief Lista las categorías patrimoniales.
  *
- * @note Documentación previa conservada:
- * return Resultado de tipo SETOF categoria.
- * security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @return SETOF categoria; conjunto de categorías, posiblemente
+ * vacío.
+ *
+ * @pre La cuenta actual debe corresponder a un administrador
+ * válido.
+ *
+ * @details Verifica la identidad administrativa y recupera todas
+ * las columnas de categoria mediante c.*.
+ *
+ * Ordena el conjunto por denominacion según el orden SQL de esa
+ * columna. No contabiliza los hitos asociados ni aplica filtros
+ * adicionales.
+ *
+ * @security Valida la identidad administrativa mediante
+ * fn_administrador_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @hu HU-11.2
+ *
+ * @see fn_administrador_actual
  */
 CREATE FUNCTION fn_consultar_categorias() RETURNS SETOF categoria
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- Comprobar la identidad o competencia del actor.
+    -- Verificar la identidad administrativa antes de acceder a los datos.
     PERFORM fn_administrador_actual();
     RETURN QUERY SELECT c.* FROM categoria c ORDER BY c.denominacion;
 END;
 $$;
 
--- HU-11.3: el cambio de clave se propaga por las FK.
--- ------------------------------------------------------------
 /**
- * @brief Modificar categoria.
- * @spec SDD-TP-06
- * @param p_anterior anterior (VARCHAR).
- * @param p_nueva nueva (VARCHAR).
- * @details Escrituras declaradas: UPDATE categoria. Delega comprobaciones o cálculos en
- * fn_administrador_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found Categoría inexistente.
- * @see fn_administrador_actual
+ * @brief Modifica la denominación de una categoría.
  *
- * @note Documentación previa conservada:
- * param[in] p_anterior Valor de anterior utilizado en la operación.
- * param[in] p_nueva Valor de nueva utilizado en la operación.
- * throws P0002: registro inexistente.
- * security Comprueba identidad o autorización mediante fn_administrador_actual.
- * transaction Participa en la transacción del invocador.
+ * @param p_anterior Denominación actual de la categoría (VARCHAR).
+ * @param p_nueva Nueva denominación de la categoría (VARCHAR).
+ *
+ * @pre La cuenta actual debe corresponder a un administrador
+ * válido.
+ *
+ * @details Identifica la categoría por p_anterior y sustituye
+ * denominacion por p_nueva. Las acciones ON UPDATE de las claves
+ * foráneas propagan el cambio de clave a las asociaciones
+ * dependientes.
+ *
+ * Comprueba FOUND después de ejecutar UPDATE. Las restricciones de
+ * categoria impiden que el cambio produzca una clave duplicada. No
+ * elimina y vuelve a crear las asociaciones manualmente.
+ *
+ * @exception P0002 (no_data_found): la categoría no existe.
+ *
+ * @security Valida la identidad administrativa mediante
+ * fn_administrador_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @transaction Participa en la transacción del invocador.
+ *
+ * @hu HU-11.3
+ *
+ * @see fn_administrador_actual
  */
 CREATE PROCEDURE sp_modificar_categoria(p_anterior VARCHAR, p_nueva VARCHAR)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- Comprobar la identidad o competencia del actor.
+    -- Verificar la identidad administrativa antes de acceder a los datos.
     PERFORM fn_administrador_actual();
-    -- Actualizar categoria dentro de la transacción.
+    -- Actualizar la denominación; las FK propagan el cambio.
     UPDATE categoria SET denominacion=p_nueva WHERE denominacion=p_anterior;
     IF NOT FOUND THEN RAISE EXCEPTION 'Categoría inexistente' USING ERRCODE='no_data_found'; END IF;
 END;
 $$;
 
--- HU-11.4 / RR-13: no quitar la última categoría de ningún hito.
--- ------------------------------------------------------------
 /**
  * @brief Elimina una categoría sin dejar hitos sin clasificación.
- * @spec SDD-TP-06
- * @restriction RR-13
- * @param p_denominacion denominacion (VARCHAR).
- * @details Orígenes consultados: categoria, hito, clasifica. Escrituras declaradas: DELETE
- * FROM clasifica; DELETE FROM categoria. Delega comprobaciones o cálculos en
- * fn_administrador_actual.
- * @note Bloqueos de filas: FOR UPDATE, FOR NO KEY UPDATE. Se conservan según la transacción
- * del llamador.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found Categoría inexistente.
- * @exception check_violation RR-13: la categoría es la única de un hito.
- * @see fn_administrador_actual
  *
- * @note Documentación previa conservada:
- * param[in] p_denominacion Valor de denominacion utilizado en la operación.
- * throws P0002: registro inexistente.
- * throws 23514: incumplimiento de regla de integridad.
- * rr RR-13
- * security Comprueba identidad o autorización mediante fn_administrador_actual.
- * transaction Participa en la transacción del invocador.
- * note Bloquea las filas seleccionadas antes de modificar datos.
+ * @param p_denominacion Denominación de la categoría (VARCHAR).
+ *
+ * @pre La cuenta actual debe corresponder a un administrador
+ * válido.
+ *
+ * @details Localiza y bloquea la fila de categoria mediante FOR
+ * UPDATE. Si no existe, genera una excepción.
+ *
+ * Recupera los hitos asociados mediante JOIN con clasifica.
+ * Adquiere bloqueos FOR NO KEY UPDATE OF h en el orden de su clave
+ * natural para coordinar cambios concurrentes en sus
+ * clasificaciones.
+ *
+ * Utiliza EXISTS y NOT EXISTS para determinar si algún hito
+ * asociado carece de una categoría distinta de p_denominacion. Si
+ * es así, rechaza la eliminación por RR-13.
+ *
+ * Después de la comprobación elimina las asociaciones
+ * correspondientes de clasifica y la categoría del catálogo. No
+ * elimina los hitos asociados. Los triggers de integridad conservan
+ * la comprobación del estado final.
+ *
+ * @exception P0002 (no_data_found): la categoría no existe. 23514
+ * (check_violation): es la única categoría de algún hito.
+ *
+ * @security Valida la identidad administrativa mediante
+ * fn_administrador_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @transaction FOR UPDATE sobre categoria y FOR NO KEY UPDATE sobre
+ * los hitos; serializa cambios concurrentes del mismo hito.
+ *
+ * @hu HU-11.4
+ *
+ * @restriction RR-13
+ *
+ * @see fn_administrador_actual
  */
 CREATE PROCEDURE sp_eliminar_categoria(p_denominacion VARCHAR)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- Comprobar la identidad o competencia del actor.
+    -- Verificar la identidad administrativa antes de acceder a los datos.
     PERFORM fn_administrador_actual();
     PERFORM 1 FROM categoria WHERE denominacion=p_denominacion FOR UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION 'Categoría inexistente' USING ERRCODE='no_data_found'; END IF;
@@ -412,59 +594,90 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'RR-13: la categoría es la única de un hito' USING ERRCODE='check_violation';
     END IF;
-    -- Retirar de clasifica las asociaciones o registros indicados.
+    -- Retirar las asociaciones de clasificación correspondientes.
     DELETE FROM clasifica WHERE denominacion=p_denominacion;
-    -- Retirar de categoria las asociaciones o registros indicados.
+    -- Eliminar la categoría después de retirar sus asociaciones.
     DELETE FROM categoria WHERE denominacion=p_denominacion;
 END;
 $$;
 
--- ------------------------------------------
--- Auxiliar: reemplazar únicamente asociaciones propias del hito.
--- Los catálogos de ubicación y horario son compartidos con movilidad.
--- p_horarios: array de objetos dia_semana/hora_apertura/hora_cierre.
--- p_tramo: NULL o un objeto estado_tramo/municipio_tramo/nombre_via/numero_tramo.
--- ------------------------------------------------------------
+-- ============================================================
+-- Gestión administrativa de hitos (HU-10)
+-- ============================================================
+
 /**
- * @brief Reemplaza las asociaciones del hito sin eliminar catálogos compartidos.
- * @spec SDD-TP-06
- * @restriction RR-79
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_parroquia Nombre de la parroquia (VARCHAR).
- * @param p_hito Nombre del hito (VARCHAR).
- * @param p_latitud Latitud geográfica (NUMERIC).
- * @param p_longitud Longitud geográfica (NUMERIC).
- * @param p_elevacion elevacion (NUMERIC).
- * @param p_categorias categorias (VARCHAR[]).
- * @param p_horarios horarios (JSONB).
- * @param p_tramo tramo (JSONB).
- * @return VOID. Sin valor de negocio; las comprobaciones pueden producir errores.
- * @details Orígenes consultados: clasifica, registra, abre, se_ubica_en, unnest,
- * jsonb_to_recordset. Escrituras declaradas: DELETE FROM clasifica; DELETE FROM registra;
- * DELETE FROM abre; DELETE FROM se_ubica_en; INSERT INTO ubicacion_geografica; INSERT INTO
- * registra; INSERT INTO clasifica; INSERT INTO horario; INSERT INTO abre; INSERT INTO
- * se_ubica_en. Delega comprobaciones o cálculos en fn_verificar_hito.
- * @exception invalid_parameter_value Formato de horarios o tramo inválido.
- * @exception check_violation RR-79: el tramo debe pertenecer al municipio del hito.
- * @see fn_verificar_hito
+ * @brief Reemplaza la ubicación, categorías, horarios y tramo de un
+ * hito.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * param[in] p_hito Valor de hito utilizado en la operación.
- * param[in] p_latitud Valor de latitud utilizado en la operación.
- * param[in] p_longitud Valor de longitud utilizado en la operación.
- * param[in] p_elevacion Valor de elevacion utilizado en la operación.
- * param[in] p_categorias Categorías asociadas al hito.
- * param[in] p_horarios Horarios asociados al hito.
- * param[in] p_tramo Tramo asociado, cuando corresponda.
- * return Sin valor de retorno.
- * throws 22023: parámetro no válido.
- * throws 23514: incumplimiento de regla de integridad.
- * rr RR-79
- * transaction Participa en la transacción del invocador.
+ * @param p_estado Nombre del estado al que pertenece el hito
+ * (VARCHAR).
+ * @param p_municipio Nombre del municipio al que pertenece el hito
+ * (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia del hito (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ * @param p_latitud Latitud geográfica del punto, en grados
+ * (NUMERIC).
+ * @param p_longitud Longitud geográfica del punto, en grados
+ * (NUMERIC).
+ * @param p_elevacion Elevación geográfica absoluta, en metros
+ * (NUMERIC).
+ *
+ * @param p_categorias Arreglo de denominaciones de categorías
+ * asociadas al hito (VARCHAR[]).
+ *
+ * @param p_horarios Arreglo JSONB de objetos con dia_semana,
+ * hora_apertura y hora_cierre (JSONB).
+ *
+ * @param p_tramo NULL o un objeto JSONB con estado_tramo,
+ * municipio_tramo, nombre_via y numero_tramo (JSONB).
+ *
+ * @return VOID; no devuelve datos.
+ *
+ * @pre El hito debe existir y las categorías y el tramo solicitado,
+ * cuando corresponda, deben estar registrados.
+ *
+ * @details Comprueba que p_horarios sea un arreglo JSONB no nulo y
+ * que p_tramo sea NULL o un objeto JSONB. Esta comprobación
+ * verifica la forma externa de los argumentos; las conversiones y
+ * restricciones del gestor validan los valores individuales.
+ *
+ * Elimina las asociaciones anteriores del hito en clasifica,
+ * registra, abre y se_ubica_en, sin eliminar las entidades de los
+ * catálogos compartidos.
+ *
+ * Inserta la ubicación geográfica mediante ON CONFLICT DO NOTHING y
+ * registra su asociación con el hito. Descompone p_categorias
+ * mediante unnest() para crear las clasificaciones recibidas.
+ *
+ * Descompone el arreglo de horarios con jsonb_to_recordset(),
+ * reutiliza o incorpora sus registros en horario y los asocia
+ * mediante abre.
+ *
+ * Si p_tramo no es NULL, compara su estado y municipio con los del
+ * hito mediante IS DISTINCT FROM. Rechaza una asociación
+ * territorial incompatible (RR-79) e inserta el tramo indicado en
+ * se_ubica_en cuando supera la comprobación.
+ *
+ * Invoca fn_verificar_hito() para comprobar la clasificación,
+ * ubicación, horarios y ausencia de solapamientos después de
+ * reconstruir las relaciones.
+ *
+ * @exception 22023 (invalid_parameter_value): formato de horarios o
+ * tramo inválido. 23514 (check_violation): tramo de otro municipio
+ * o incumplimiento detectado por fn_verificar_hito.
+ *
+ * @security Utiliza los privilegios del invocador y fija
+ * search_path a rutasvzla, pg_temp. Es un auxiliar interno; no
+ * comprueba por sí mismo la identidad de un actor.
+ *
+ * @transaction Participa en la transacción del invocador.
+ *
+ * @restriction RR-79, RR-13, RR-14, RR-75, RR-77
+ *
+ * @note No elimina los catálogos de ubicación y horario compartidos
+ * con movilidad.
+ *
+ * @see fn_verificar_hito
  */
 CREATE FUNCTION fn_asociar_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR,
     p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC,
@@ -476,29 +689,29 @@ BEGIN
         RAISE EXCEPTION 'Formato de horarios o tramo inválido' USING ERRCODE='invalid_parameter_value';
     END IF;
 
-    -- Retirar de clasifica las asociaciones o registros indicados.
+    -- Retirar las asociaciones de clasificación correspondientes.
     DELETE FROM clasifica WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
-    -- Retirar de registra las asociaciones o registros indicados.
+    -- Retirar la asociación con la ubicación anterior.
     DELETE FROM registra WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
-    -- Retirar de abre las asociaciones o registros indicados.
+    -- Retirar los horarios asociados sin eliminar el catálogo compartido.
     DELETE FROM abre WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
-    -- Retirar de se_ubica_en las asociaciones o registros indicados.
+    -- Retirar la asociación del hito con su tramo.
     DELETE FROM se_ubica_en WHERE (estado_hito,municipio_hito,parroquia_hito,nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
 
-    -- Registrar datos o asociaciones en ubicacion_geografica.
+    -- Registrar o reutilizar la ubicación en el catálogo compartido.
     INSERT INTO ubicacion_geografica VALUES (p_latitud,p_longitud,p_elevacion) ON CONFLICT DO NOTHING;
-    -- Registrar datos o asociaciones en registra.
+    -- Vincular el hito con su ubicación geográfica.
     INSERT INTO registra VALUES (p_estado, p_municipio, p_parroquia, p_hito,p_latitud,p_longitud,p_elevacion);
-    -- Registrar datos o asociaciones en clasifica.
+    -- Asociar las categorías recibidas al hito.
     INSERT INTO clasifica
         SELECT p_estado, p_municipio, p_parroquia, p_hito, c FROM unnest(p_categorias) AS categorias(c);
 
-    -- Registrar datos o asociaciones en horario.
+    -- Registrar los horarios que aún no existen en el catálogo.
     INSERT INTO horario(dia_semana,hora_apertura,hora_cierre)
         SELECT h.dia_semana,h.hora_apertura,h.hora_cierre
         FROM jsonb_to_recordset(p_horarios) AS h(dia_semana VARCHAR,hora_apertura TIME,hora_cierre TIME)
         ON CONFLICT DO NOTHING;
-    -- Registrar datos o asociaciones en abre.
+    -- Vincular los horarios recibidos con el hito.
     INSERT INTO abre
         SELECT p_estado, p_municipio, p_parroquia, p_hito,h.dia_semana,h.hora_apertura,h.hora_cierre
         FROM jsonb_to_recordset(p_horarios) AS h(dia_semana VARCHAR,hora_apertura TIME,hora_cierre TIME);
@@ -507,115 +720,162 @@ BEGIN
         IF (p_tramo->>'estado_tramo',p_tramo->>'municipio_tramo') IS DISTINCT FROM (p_estado::text,p_municipio::text) THEN
             RAISE EXCEPTION 'RR-79: el tramo debe pertenecer al municipio del hito' USING ERRCODE='check_violation';
         END IF;
-        -- Registrar datos o asociaciones en se_ubica_en.
+        -- Asociar el tramo después de comprobar su pertenencia territorial.
         INSERT INTO se_ubica_en VALUES (p_estado, p_municipio, p_parroquia, p_hito,p_tramo->>'estado_tramo',p_tramo->>'municipio_tramo',
             p_tramo->>'nombre_via',(p_tramo->>'numero_tramo')::integer);
     END IF;
-    -- Comprobar la integridad del resultado.
+    -- Verificar las restricciones del objeto afectado.
     PERFORM fn_verificar_hito(p_estado, p_municipio, p_parroquia, p_hito);
 END;
 $$;
 
--- HU-10.1: alta atómica del hito con categoría, ubicación, horario y tramo.
--- ------------------------------------------------------------
 /**
- * @brief Registrar hito.
- * @spec SDD-TP-06
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_parroquia Nombre de la parroquia (VARCHAR).
- * @param p_hito Nombre del hito (VARCHAR).
- * @param p_descripcion Descripción de la entidad (TEXT).
- * @param p_libre libre (BOOLEAN).
- * @param p_estado_operativo estado operativo (VARCHAR).
- * @param p_altura altura (NUMERIC).
- * @param p_latitud Latitud geográfica (NUMERIC).
- * @param p_longitud Longitud geográfica (NUMERIC).
- * @param p_elevacion elevacion (NUMERIC).
- * @param p_categorias categorias (VARCHAR[]).
- * @param p_horarios horarios (JSONB).
- * @param p_tramo tramo (JSONB).
- * @details Escrituras declaradas: INSERT INTO hito. Delega comprobaciones o cálculos en
- * fn_administrador_actual, fn_asociar_hito.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_administrador_actual
- * @see fn_asociar_hito
+ * @brief Registra un hito con sus asociaciones obligatorias y
+ * opcionales.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * param[in] p_hito Valor de hito utilizado en la operación.
- * param[in] p_descripcion Valor de descripcion utilizado en la operación.
- * param[in] p_libre Valor de libre utilizado en la operación.
- * param[in] p_estado_operativo Valor de estado operativo utilizado en la operación.
- * param[in] p_altura Valor de altura utilizado en la operación.
- * param[in] p_latitud Valor de latitud utilizado en la operación.
- * param[in] p_longitud Valor de longitud utilizado en la operación.
- * param[in] p_elevacion Valor de elevacion utilizado en la operación.
- * param[in] p_categorias Categorías asociadas al hito.
- * param[in] p_horarios Horarios asociados al hito.
- * param[in] p_tramo Tramo asociado, cuando corresponda.
- * security Comprueba identidad o autorización mediante fn_administrador_actual.
- * transaction Participa en la transacción del invocador.
+ * @param p_estado Nombre del estado al que pertenece el hito
+ * (VARCHAR).
+ * @param p_municipio Nombre del municipio al que pertenece el hito
+ * (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia del hito (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ * @param p_descripcion Descripción del objeto registrado (TEXT).
+ * @param p_libre Indica si el hito es de libre acceso (BOOLEAN).
+ * @param p_estado_operativo Estado operativo del hito (VARCHAR).
+ * @param p_altura Altura del hito dentro de la estructura
+ * (NUMERIC).
+ * @param p_latitud Latitud geográfica del punto, en grados
+ * (NUMERIC).
+ * @param p_longitud Longitud geográfica del punto, en grados
+ * (NUMERIC).
+ * @param p_elevacion Elevación geográfica absoluta, en metros
+ * (NUMERIC).
+ *
+ * @param p_categorias Arreglo de denominaciones de categorías
+ * asociadas al hito (VARCHAR[]).
+ *
+ * @param p_horarios Arreglo JSONB de objetos con dia_semana,
+ * hora_apertura y hora_cierre (JSONB).
+ *
+ * @param p_tramo NULL o un objeto JSONB con estado_tramo,
+ * municipio_tramo, nombre_via y numero_tramo (JSONB).
+ *
+ * @pre La cuenta actual debe corresponder a un administrador
+ * válido.
+ *
+ * @details Comprueba la identidad administrativa y registra en hito
+ * su clave natural, descripción, libre_acceso, estado_operativo y
+ * altura_dentro_estructura.
+ *
+ * Delega en fn_asociar_hito() el registro de la ubicación, las
+ * categorías, los horarios y el tramo opcional. La función auxiliar
+ * reutiliza los catálogos compartidos y comprueba las restricciones
+ * de integridad.
+ *
+ * La creación de la entidad y la creación de sus asociaciones
+ * participan en la misma transacción; no se confirma un hito
+ * parcialmente registrado desde este procedimiento.
+ *
+ * @security Valida la identidad administrativa mediante
+ * fn_administrador_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @transaction Participa en la transacción del invocador.
+ *
+ * @hu HU-10.1
+ *
+ * @see fn_administrador_actual, fn_asociar_hito
  */
 CREATE PROCEDURE sp_registrar_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_descripcion TEXT, p_libre BOOLEAN, p_estado_operativo VARCHAR, p_altura NUMERIC, p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC, p_categorias VARCHAR[], p_horarios JSONB, p_tramo JSONB)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- Comprobar la identidad o competencia del actor.
+    -- Verificar la identidad administrativa antes de acceder a los datos.
     PERFORM fn_administrador_actual();
-    -- Registrar datos o asociaciones en hito.
+    -- Insertar los atributos propios del hito.
     INSERT INTO hito VALUES (p_estado, p_municipio, p_parroquia, p_hito,p_descripcion,p_libre,p_estado_operativo,p_altura);
     PERFORM fn_asociar_hito(p_estado, p_municipio, p_parroquia, p_hito,p_latitud, p_longitud, p_elevacion, p_categorias, p_horarios, p_tramo);
 END;
 $$;
 
--- HU-10.2: listado y ficha integral. El detalle conserva las claves compuestas.
--- ------------------------------------------------------------
 /**
- * @brief Consultar hitos.
- * @spec SDD-TP-06
- * @return SETOF hito. Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: hito. Delega comprobaciones o cálculos en
- * fn_administrador_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_administrador_actual
+ * @brief Lista los hitos patrimoniales para administración.
  *
- * @note Documentación previa conservada:
- * return Resultado de tipo SETOF hito.
- * security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @return SETOF hito; conjunto de hitos, posiblemente vacío.
+ *
+ * @pre La cuenta actual debe corresponder a un administrador
+ * válido.
+ *
+ * @details Comprueba la identidad administrativa y consulta las
+ * filas completas de hito mediante h.*.
+ *
+ * Ordena los resultados por estado, municipio, parroquia y nombre
+ * del hito. Devuelve los atributos propios de cada hito; el detalle
+ * de las asociaciones se consulta mediante fn_consultar_hito().
+ *
+ * @security Valida la identidad administrativa mediante
+ * fn_administrador_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @hu HU-10.2
+ *
+ * @see fn_administrador_actual
  */
 CREATE FUNCTION fn_consultar_hitos() RETURNS SETOF hito
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- Comprobar la identidad o competencia del actor.
+    -- Verificar la identidad administrativa antes de acceder a los datos.
     PERFORM fn_administrador_actual();
     RETURN QUERY SELECT h.* FROM hito h ORDER BY h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito;
 END;
 $$;
 
--- ------------------------------------------------------------
 /**
- * @brief Detalle hito.
- * @spec SDD-TP-06
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_parroquia Nombre de la parroquia (VARCHAR).
- * @param p_hito Nombre del hito (VARCHAR).
- * @return JSONB. Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: hito, clasifica, registra, abre, se_ubica_en. Agrega
- * registros en JSONB.
- * @exception no_data_found Hito inexistente.
+ * @brief Construye la ficha integral de un hito.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * param[in] p_hito Valor de hito utilizado en la operación.
- * return Resultado de tipo JSONB.
- * throws P0002: registro inexistente.
+ * @param p_estado Nombre del estado al que pertenece el hito
+ * (VARCHAR).
+ * @param p_municipio Nombre del municipio al que pertenece el hito
+ * (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia del hito (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ *
+ * @return JSONB; atributos del hito y asociaciones; categorías y
+ * horarios vacíos como [], tramo ausente como null.
+ *
+ * @pre La autorización debe comprobarse en la rutina que invoca
+ * este auxiliar.
+ *
+ * @details Recupera los atributos del hito mediante to_jsonb(h),
+ * restringiendo la consulta a su clave natural completa. Si no
+ * existe, genera una excepción antes de obtener las asociaciones.
+ *
+ * Utiliza consultas SELECT INTO independientes para recuperar los
+ * siguientes componentes:
+ *
+ * - categorias: Arreglo de denominaciones ordenadas.
+ * - ubicacion: Objeto con latitud, longitud y elevacion.
+ * - horarios: Arreglo de objetos dia_semana, hora_apertura y
+ * hora_cierre, ordenados por día y apertura.
+ * - tramo: Objeto con estado_tramo, municipio_tramo, nombre_via y
+ * numero_tramo, o null si no existe asociación.
+ *
+ * COALESCE representa categorías y horarios sin registros mediante
+ * arreglos vacíos. Combina el objeto de atributos propios con los
+ * cuatro componentes mediante el operador || de JSONB.
+ *
+ * La separación de las consultas evita subconsultas en la lista
+ * SELECT y permite reutilizar la misma estructura en las fichas
+ * administrativas y de visitantes.
+ *
+ * @exception P0002 (no_data_found): el hito no existe.
+ *
+ * @security Utiliza los privilegios del invocador y fija
+ * search_path a rutasvzla, pg_temp. Es un auxiliar interno; no
+ * comprueba por sí mismo la identidad de un actor.
+ *
+ * @hu HU-10.2
+ *
+ * @note Auxiliar interno; no valida la identidad por sí mismo.
  */
 CREATE FUNCTION fn_detalle_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SET search_path = rutasvzla, pg_temp AS $$
@@ -645,100 +905,126 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------------------------
 /**
- * @brief Consultar hito.
- * @spec SDD-TP-06
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_parroquia Nombre de la parroquia (VARCHAR).
- * @param p_hito Nombre del hito (VARCHAR).
- * @return JSONB. Resultado según los parámetros de la rutina.
- * @details Delega comprobaciones o cálculos en fn_administrador_actual, fn_detalle_hito.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_administrador_actual
- * @see fn_detalle_hito
+ * @brief Consulta la ficha integral de un hito para administración.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * param[in] p_hito Valor de hito utilizado en la operación.
- * return Resultado de tipo JSONB.
- * security Comprueba identidad o autorización mediante fn_administrador_actual.
+ * @param p_estado Nombre del estado al que pertenece el hito
+ * (VARCHAR).
+ * @param p_municipio Nombre del municipio al que pertenece el hito
+ * (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia del hito (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ *
+ * @return JSONB; ficha integral del hito.
+ *
+ * @pre La cuenta actual debe corresponder a un administrador
+ * válido.
+ *
+ * @details Comprueba la identidad administrativa antes de delegar
+ * en fn_detalle_hito() la recuperación del registro y sus
+ * relaciones.
+ *
+ * Devuelve el objeto JSONB construido por la función auxiliar sin
+ * agregar eventos ni rutas. La función auxiliar genera la excepción
+ * de hito inexistente cuando corresponde.
+ *
+ * @exception no_data_found (P0002) Si fn_detalle_hito() no
+ * encuentra el hito.
+ *
+ * @security Valida la identidad administrativa mediante
+ * fn_administrador_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @hu HU-10.2
+ *
+ * @see fn_administrador_actual, fn_detalle_hito
  */
 CREATE FUNCTION fn_consultar_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- Comprobar la identidad o competencia del actor.
+    -- Verificar la identidad administrativa antes de acceder a los datos.
     PERFORM fn_administrador_actual();
     RETURN fn_detalle_hito(p_estado, p_municipio, p_parroquia, p_hito);
 END;
 $$;
 
--- HU-10.3: modificar clave y asociaciones; preservar dependencias externas.
--- ------------------------------------------------------------
 /**
- * @brief Modificar hito.
- * @spec SDD-TP-06
- * @param p_anterior_estado anterior estado (VARCHAR).
- * @param p_anterior_municipio anterior municipio (VARCHAR).
- * @param p_anterior_parroquia anterior parroquia (VARCHAR).
- * @param p_anterior_hito anterior hito (VARCHAR).
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_parroquia Nombre de la parroquia (VARCHAR).
- * @param p_hito Nombre del hito (VARCHAR).
- * @param p_descripcion Descripción de la entidad (TEXT).
- * @param p_libre libre (BOOLEAN).
- * @param p_estado_operativo estado operativo (VARCHAR).
- * @param p_altura altura (NUMERIC).
- * @param p_latitud Latitud geográfica (NUMERIC).
- * @param p_longitud Longitud geográfica (NUMERIC).
- * @param p_elevacion elevacion (NUMERIC).
- * @param p_categorias categorias (VARCHAR[]).
- * @param p_horarios horarios (JSONB).
- * @param p_tramo tramo (JSONB).
- * @details Escrituras declaradas: UPDATE hito. Delega comprobaciones o cálculos en
- * fn_administrador_actual, fn_asociar_hito.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found Hito inexistente.
- * @see fn_administrador_actual
- * @see fn_asociar_hito
+ * @brief Actualiza la clave, los atributos y las asociaciones de un
+ * hito.
  *
- * @note Documentación previa conservada:
- * param[in] p_anterior_estado Valor de anterior estado utilizado en la operación.
- * param[in] p_anterior_municipio Valor de anterior municipio utilizado en la operación.
- * param[in] p_anterior_parroquia Valor de anterior parroquia utilizado en la operación.
- * param[in] p_anterior_hito Valor de anterior hito utilizado en la operación.
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * param[in] p_hito Valor de hito utilizado en la operación.
- * param[in] p_descripcion Valor de descripcion utilizado en la operación.
- * param[in] p_libre Valor de libre utilizado en la operación.
- * param[in] p_estado_operativo Valor de estado operativo utilizado en la operación.
- * param[in] p_altura Valor de altura utilizado en la operación.
- * param[in] p_latitud Valor de latitud utilizado en la operación.
- * param[in] p_longitud Valor de longitud utilizado en la operación.
- * param[in] p_elevacion Valor de elevacion utilizado en la operación.
- * param[in] p_categorias Categorías asociadas al hito.
- * param[in] p_horarios Horarios asociados al hito.
- * param[in] p_tramo Tramo asociado, cuando corresponda.
- * throws P0002: registro inexistente.
- * security Comprueba identidad o autorización mediante fn_administrador_actual.
- * transaction Participa en la transacción del invocador.
+ * @param p_anterior_estado Estado de la clave actual del hito
+ * (VARCHAR).
+ * @param p_anterior_municipio Municipio de la clave actual del hito
+ * (VARCHAR).
+ * @param p_anterior_parroquia Parroquia de la clave actual del hito
+ * (VARCHAR).
+ * @param p_anterior_hito Nombre actual del hito (VARCHAR).
+ * @param p_estado Nombre del estado al que pertenece el hito
+ * (VARCHAR).
+ * @param p_municipio Nombre del municipio al que pertenece el hito
+ * (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia del hito (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ * @param p_descripcion Descripción del objeto registrado (TEXT).
+ * @param p_libre Indica si el hito es de libre acceso (BOOLEAN).
+ * @param p_estado_operativo Estado operativo del hito (VARCHAR).
+ * @param p_altura Altura del hito dentro de la estructura
+ * (NUMERIC).
+ * @param p_latitud Latitud geográfica del punto, en grados
+ * (NUMERIC).
+ * @param p_longitud Longitud geográfica del punto, en grados
+ * (NUMERIC).
+ * @param p_elevacion Elevación geográfica absoluta, en metros
+ * (NUMERIC).
+ *
+ * @param p_categorias Arreglo de denominaciones de categorías
+ * asociadas al hito (VARCHAR[]).
+ *
+ * @param p_horarios Arreglo JSONB de objetos con dia_semana,
+ * hora_apertura y hora_cierre (JSONB).
+ *
+ * @param p_tramo NULL o un objeto JSONB con estado_tramo,
+ * municipio_tramo, nombre_via y numero_tramo (JSONB).
+ *
+ * @pre La cuenta actual debe corresponder a un administrador
+ * válido.
+ *
+ * @details Localiza la fila de hito mediante los cuatro parámetros
+ * de su clave anterior. Actualiza su clave natural y sus atributos
+ * propios con los nuevos valores.
+ *
+ * Las claves foráneas de fase 02 gestionan la propagación de los
+ * cambios a las relaciones dependientes. Comprueba FOUND después
+ * del UPDATE para detectar un hito inexistente.
+ *
+ * Invoca fn_asociar_hito() con la clave nueva para sustituir las
+ * asociaciones de ubicación, clasificación, horarios y tramo. La
+ * función auxiliar conserva los catálogos compartidos y comprueba
+ * la integridad del hito.
+ *
+ * La modificación del hito y la sustitución de sus asociaciones
+ * forman parte de una misma transacción.
+ *
+ * @exception P0002 (no_data_found): el hito no existe.
+ *
+ * @security Valida la identidad administrativa mediante
+ * fn_administrador_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @transaction Participa en la transacción del invocador.
+ *
+ * @hu HU-10.3
+ *
+ * @see fn_administrador_actual, fn_asociar_hito
  */
 CREATE PROCEDURE sp_modificar_hito(
     p_anterior_estado VARCHAR, p_anterior_municipio VARCHAR, p_anterior_parroquia VARCHAR, p_anterior_hito VARCHAR,
     p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR, p_descripcion TEXT, p_libre BOOLEAN, p_estado_operativo VARCHAR, p_altura NUMERIC, p_latitud NUMERIC, p_longitud NUMERIC, p_elevacion NUMERIC, p_categorias VARCHAR[], p_horarios JSONB, p_tramo JSONB)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- Comprobar la identidad o competencia del actor.
+    -- Verificar la identidad administrativa antes de acceder a los datos.
     PERFORM fn_administrador_actual();
-    -- Actualizar hito dentro de la transacción.
+    -- Actualizar la clave natural y los atributos propios del hito.
     UPDATE hito SET nombre_estado=p_estado,nombre_municipio=p_municipio,nombre_parroquia=p_parroquia,nombre_hito=p_hito,
         descripcion=p_descripcion,libre_acceso=p_libre,estado_operativo=p_estado_operativo,altura_dentro_estructura=p_altura
     WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)=(p_anterior_estado,p_anterior_municipio,p_anterior_parroquia,p_anterior_hito);
@@ -747,77 +1033,108 @@ BEGIN
 END;
 $$;
 
--- HU-10.4: eliminar asociaciones propias. Las FK impiden borrar un hito
--- referenciado; la transacción revierte también las eliminaciones previas.
--- ------------------------------------------------------------
 /**
- * @brief Eliminar hito.
- * @spec SDD-TP-06
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_parroquia Nombre de la parroquia (VARCHAR).
- * @param p_hito Nombre del hito (VARCHAR).
- * @details Orígenes consultados: hito, se_ubica_en, abre, registra, clasifica. Escrituras
- * declaradas: DELETE FROM se_ubica_en; DELETE FROM abre; DELETE FROM registra; DELETE FROM
- * clasifica; DELETE FROM hito. Delega comprobaciones o cálculos en fn_administrador_actual.
- * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found Hito inexistente.
- * @see fn_administrador_actual
+ * @brief Elimina un hito y sus asociaciones propias.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * param[in] p_hito Valor de hito utilizado en la operación.
- * throws P0002: registro inexistente.
- * security Comprueba identidad o autorización mediante fn_administrador_actual.
- * transaction Participa en la transacción del invocador.
- * note Bloquea las filas seleccionadas antes de modificar datos.
+ * @param p_estado Nombre del estado al que pertenece el hito
+ * (VARCHAR).
+ * @param p_municipio Nombre del municipio al que pertenece el hito
+ * (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia del hito (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ *
+ * @pre La cuenta actual debe corresponder a un administrador
+ * válido.
+ *
+ * @details Comprueba la identidad administrativa y localiza el hito
+ * mediante su clave natural, utilizando FOR UPDATE. Rechaza la
+ * operación si el registro no existe.
+ *
+ * Elimina en este orden las asociaciones de se_ubica_en, abre,
+ * registra y clasifica, y finalmente intenta eliminar la fila de
+ * hito.
+ *
+ * No elimina los catálogos de tramos, horarios, ubicaciones ni
+ * categorías. Las claves foráneas determinan el efecto de las
+ * dependencias externas, que pueden impedir la eliminación.
+ *
+ * Un error impide completar la operación y revierte las
+ * eliminaciones efectuadas por la llamada conforme al alcance de la
+ * transacción o subtransacción del invocador.
+ *
+ * @exception P0002 (no_data_found): el hito no existe.
+ *
+ * @security Valida la identidad administrativa mediante
+ * fn_administrador_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @transaction FOR UPDATE sobre el hito; un error revierte la
+ * operación, incluidas las eliminaciones previas.
+ *
+ * @hu HU-10.4
+ *
+ * @see fn_administrador_actual
  */
 CREATE PROCEDURE sp_eliminar_hito(p_estado VARCHAR, p_municipio VARCHAR, p_parroquia VARCHAR, p_hito VARCHAR)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
 BEGIN
-    -- Comprobar la identidad o competencia del actor.
+    -- Verificar la identidad administrativa antes de acceder a los datos.
     PERFORM fn_administrador_actual();
     PERFORM 1 FROM hito WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito) FOR UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION 'Hito inexistente' USING ERRCODE='no_data_found'; END IF;
-    -- Retirar de se_ubica_en las asociaciones o registros indicados.
+    -- Retirar la asociación del hito con su tramo.
     DELETE FROM se_ubica_en WHERE (estado_hito,municipio_hito,parroquia_hito,nombre_hito)=(p_estado, p_municipio, p_parroquia, p_hito);
-    -- Retirar de abre las asociaciones o registros indicados.
+    -- Retirar los horarios asociados sin eliminar el catálogo compartido.
     DELETE FROM abre WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
-    -- Retirar de registra las asociaciones o registros indicados.
+    -- Retirar la asociación con la ubicación anterior.
     DELETE FROM registra WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
-    -- Retirar de clasifica las asociaciones o registros indicados.
+    -- Retirar las asociaciones de clasificación correspondientes.
     DELETE FROM clasifica WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
-    -- Retirar de hito las asociaciones o registros indicados.
+    -- Eliminar el hito después de retirar sus asociaciones propias.
     DELETE FROM hito WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) = (p_estado, p_municipio, p_parroquia, p_hito);
 END;
 $$;
 
--- ==========================================
--- HU-01: ficha para el visitante autenticado.
--- ==========================================
--- Solo rutas fijas, dinámicas públicas o dinámicas propias.
--- Auxiliar interno compartido con VA-4, no concedido a actores.
--- ------------------------------------------------------------
+-- ============================================================
+-- Ficha patrimonial para visitantes (HU-01)
+-- ============================================================
+
 /**
- * @brief Determina si una ruta es visible para el visitante indicado.
- * @spec SDD-TP-06
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @param p_visitante visitante (VARCHAR).
- * @return BOOLEAN. Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: ruta_fija, ruta_dinamica, crea.
+ * @brief Determina si una ruta es visible para el visitante
+ * indicado.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_ruta Valor de ruta utilizado en la operación.
- * param[in] p_visitante Valor de visitante utilizado en la operación.
- * return Resultado de tipo BOOLEAN.
+ * @param p_estado Estado de la ruta (VARCHAR).
+ * @param p_municipio Municipio de la ruta (VARCHAR).
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ * @param p_visitante Cédula o pasaporte del visitante (VARCHAR).
+ *
+ * @return BOOLEAN; true si la ruta cumple alguna condición de
+ * visibilidad, false en otro caso.
+ *
+ * @pre La identidad del visitante debe haber sido comprobada por la
+ * rutina consumidora.
+ *
+ * @details Comprueba la existencia de una ruta fija mediante la
+ * clave natural indicada. Si existe, satisface el primer criterio
+ * de visibilidad.
+ *
+ * Para las rutas dinámicas, utiliza LEFT JOIN con crea y acepta
+ * aquellas cuya visibilidad sea pública o cuya asociación de
+ * creación corresponda a p_visitante.
+ *
+ * Devuelve el resultado booleano de combinar ambas condiciones
+ * mediante OR. No comprueba por sí misma la existencia de la cuenta
+ * del visitante ni recupera la identidad transaccional.
+ *
+ * Se declara STABLE porque consulta relaciones sin modificar sus
+ * datos. Esta firma de cuatro parámetros constituye un auxiliar
+ * distinto de otras sobrecargas de visibilidad que puedan existir
+ * en el sistema.
+ *
+ * @security Auxiliar interno compartido con VA-4, sin GRANT a
+ * actores; no autentica al visitante por sí mismo.
+ *
+ * @hu HU-01
  */
 CREATE FUNCTION fn_ruta_visible(p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR,p_visitante VARCHAR)
 RETURNS BOOLEAN LANGUAGE plpgsql STABLE SET search_path = rutasvzla, pg_temp AS $$
@@ -829,31 +1146,49 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------------------------
 /**
- * @brief Construye la ficha patrimonial con eventos y rutas visibles para el visitante.
- * @spec SDD-TP-06
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_parroquia Nombre de la parroquia (VARCHAR).
- * @param p_hito Nombre del hito (VARCHAR).
- * @return JSONB. Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: evento, conforma, ruta_turistica. Delega comprobaciones o
- * cálculos en fn_visitante_actual, fn_detalle_hito, fn_ruta_visible. Agrega registros en
- * JSONB.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_visitante_actual
- * @see fn_detalle_hito
- * @see fn_ruta_visible
+ * @brief Construye la ficha patrimonial de un hito para el
+ * visitante autenticado.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_parroquia Valor de parroquia utilizado en la operación.
- * param[in] p_hito Valor de hito utilizado en la operación.
- * return Resultado de tipo JSONB.
- * security Comprueba identidad o autorización mediante fn_visitante_actual.
+ * @param p_estado Nombre del estado al que pertenece el hito
+ * (VARCHAR).
+ * @param p_municipio Nombre del municipio al que pertenece el hito
+ * (VARCHAR).
+ * @param p_parroquia Nombre de la parroquia del hito (VARCHAR).
+ * @param p_hito Nombre del hito (VARCHAR).
+ *
+ * @return JSONB; ficha integral con arreglos de eventos y rutas
+ * visibles.
+ *
+ * @pre La cuenta actual debe corresponder a un visitante válido.
+ *
+ * @details Recupera la identidad real del visitante mediante
+ * fn_visitante_actual() y obtiene los atributos y asociaciones del
+ * hito mediante fn_detalle_hito().
+ *
+ * Consulta evento para construir un arreglo de eventos del hito
+ * ordenados por fecha_inicio y nombre_evento.
+ *
+ * Recupera las rutas que contienen el hito mediante conforma y
+ * ruta_turistica. Invoca fn_ruta_visible() con la identidad del
+ * visitante para conservar únicamente las rutas fijas, dinámicas
+ * públicas y dinámicas propias.
+ *
+ * Construye el arreglo de rutas ordenado por su clave natural.
+ * Representa la ausencia de eventos o rutas mediante []. Combina
+ * ambos arreglos con la ficha mediante jsonb_build_object() y el
+ * operador ||.
+ *
+ * @exception no_data_found (P0002) Si fn_detalle_hito() no
+ * encuentra el hito.
+ *
+ * @security Valida la identidad del visitante mediante
+ * fn_visitante_actual; SECURITY DEFINER y search_path fijo en
+ * rutasvzla, pg_temp.
+ *
+ * @hu HU-01
+ *
+ * @see fn_visitante_actual, fn_detalle_hito, fn_ruta_visible
  */
 CREATE FUNCTION fn_ficha_hito(p_estado VARCHAR,p_municipio VARCHAR,p_parroquia VARCHAR,p_hito VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$

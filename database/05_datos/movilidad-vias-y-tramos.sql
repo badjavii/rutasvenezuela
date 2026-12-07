@@ -1,39 +1,83 @@
 -- ============================================================
 /**
  * @file database/05_datos/movilidad-vias-y-tramos.sql
+ *
  * @author Sebastián Armas
- * @brief Carga vías, modos, tramos y conexiones ficticias.
+ *
+ * @brief Carga la infraestructura vial ficticia para HU-15 y HU-35.
+ *
  * @spec SDD-MR-03
- * @dataset Tipos de vía, modos, pendientes, escalinatas y conexiones entre vías y
- * municipios.
- * @dependencies territorio-catalogo.
+ *
+ * @dataset 13 vías, 31 asociaciones de modo, 26 tramos y 19 conexiones.
+ *
+ * @source Nombres y condiciones simulados; no constituyen un inventario
+ * vial verificado.
+ *
+ * @dependencies territorio-catalogo.sql: estados y municipios de las
+ * claves viales.
+ *
  * @tables via, via_modo, tramo, conecta
- * @source Datos de demostración elaborados para el proyecto; no representan registros
- * operativos.
- * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
- * build.sql.
- * @note La carga participa en la transacción de construcción; las restricciones diferidas se
- * verifican al confirmar.
+ *
+ * @pre Ejecutar mediante build.sql después de crear las tablas, claves,
+ * reglas y privilegios, y de cargar los conjuntos de datos requeridos.
+ *
+ * @details Las seis tipologías de vía y los cuatro modos permiten
+ * mostrar filtros y mantenimiento de la red. Los cuatro pares de
+ * valores booleanos de escalinata y desnivel permiten contrastar
+ * condiciones de accesibilidad. Las conexiones representan relaciones
+ * dentro de una vía, entre vías de un municipio y entre municipios.
+ *
+ * @transaction Las sentencias participan en la transacción de
+ * construcción. Se ejecuta como rv_owner en build.sql; RR-29 y RR-30 se
+ * verifican al confirmar. El archivo de paradas registra BUS-GUA-13
+ * antes de cerrar Puente Guaire para HU-05.
+ *
+ * @note No contiene ON CONFLICT: requiere claves viales no pobladas.
+ *
+ * @see specs/mobility-routes/movilidad-vias-y-tramos/spec.md
+ *
+ * @see database/05_datos/movilidad-paradas.sql
+ *
+ * @see database/05_datos/movilidad-servicios-y-transbordos.sql
+ *
+ * @see database/build.sql
  */
 -- ============================================================
 
--- 05_datos/movilidad-vias-y-tramos.sql
--- Responsable: Sebastián Armas
-
--- Vías, modos, tramos y conexiones FICTICIOS para la demostración (HU-15 y HU-35).
--- Usan los municipios de 05_datos/territorio-catalogo.sql (Javier). Los nombres son
--- genéricos y las condiciones simuladas: no describen calles reales.
--- Se ejecuta como rv_owner dentro de build.sql. RR-29 y RR-30 se verifican al COMMIT.
---
--- Qué permite demostrar:
--- - Seis tipos de vía y los cuatro modos (HU-15.1 y HU-15.2).
--- - Tramos con escalinata, con desnivel, con ambos y sin ninguno (HU-35.3).
--- - Conexiones dentro de una vía, entre vías y entre municipios (HU-35.1 y HU-35.2).
--- - El Puente Guaire se cierra al final de movilidad-paradas.sql, con una parada
---   que se conserva: sirve para mostrar un transbordo bloqueado (HU-05).
-
+/**
+ * @brief Configura la resolución de nombres en la sesión de
+ * construcción.
+ *
+ * @details Prioriza rutasvzla para las referencias no calificadas de
+ * este archivo. Los demás esquemas mantienen el orden explícito de la
+ * sentencia.
+ *
+ * @warning La creación de objetos en los esquemas de búsqueda debe
+ * limitarse a roles de confianza. Este SET no modifica el search_path
+ * propio de las rutinas.
+ *
+ * @see database/build.sql
+ */
 SET search_path TO rutasvzla, public, extensions;
 
+/**
+ * @brief Registrar las vías de la infraestructura de demostración.
+ *
+ * @details Las 13 vías se identifican mediante estado, municipio y
+ * nombre. Se almacenan seis tipos y condiciones de terreno simuladas.
+ * Todas comienzan habilitadas; el cierre de Puente Guaire se aplica
+ * después de insertar sus paradas, no en esta sentencia.
+ *
+ * La clave territorial ya debe existir en municipio. Esta carga permite
+ * observar el estado inicial y un cambio posterior sin confundirlo con
+ * la eliminación de una vía.
+ *
+ * @see via
+ *
+ * @see municipio
+ *
+ * @see movilidad-paradas.sql
+ */
 INSERT INTO via (nombre_estado, nombre_municipio, nombre_via, tipo_via, condicion_terreno, estado_via) VALUES
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 'avenida', 'asfalto en buen estado', 'habilitada'),
     ('Distrito Capital', 'Libertador', 'Bulevar Central', 'bulevar', 'adoquín', 'habilitada'),
@@ -49,6 +93,22 @@ INSERT INTO via (nombre_estado, nombre_municipio, nombre_via, tipo_via, condicio
     ('Lara', 'Iribarren', 'Avenida Cultural', 'avenida', 'asfalto en buen estado', 'habilitada'),
     ('Falcón', 'Miranda', 'Calle Colonial', 'calle', 'adoquín', 'habilitada');
 
+/**
+ * @brief Asociar los modos de desplazamiento admitidos por cada vía.
+ *
+ * @details Las 31 filas representan a pie, bicicleta, transporte
+ * público y vehículo adaptado. Cada vía recibe uno o más modos mediante
+ * su clave completa; Avenida Bolívar y Avenida Principal de Chacao
+ * admiten los cuatro.
+ *
+ * La ausencia de una asociación no se interpreta como un modo
+ * permitido. Se registra la relación multivaluada en via_modo, no como
+ * un texto concatenado dentro de via.
+ *
+ * @see via_modo
+ *
+ * @see via
+ */
 INSERT INTO via_modo (nombre_estado, nombre_municipio, nombre_via, modo) VALUES
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 'a pie'),
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 'bicicleta'),
@@ -83,7 +143,25 @@ INSERT INTO via_modo (nombre_estado, nombre_municipio, nombre_via, modo) VALUES
     ('Lara', 'Iribarren', 'Avenida Cultural', 'vehículo adaptado'),
     ('Falcón', 'Miranda', 'Calle Colonial', 'a pie');
 
--- Los tramos se numeran desde 1 en cada vía (HU-35.1, criterio 2).
+/**
+ * @brief Registrar los tramos y sus condiciones de accesibilidad.
+ *
+ * @details Los 26 tramos se numeran desde 1 de manera independiente
+ * para cada vía, conforme a HU-35.1. La clave incluye el número y los
+ * tres atributos de la vía.
+ *
+ * Los indicadores tiene_escalinata y tiene_desnivel son independientes:
+ * Calle Real del Casco Histórico 1 presenta ambos, Calle Miranda de
+ * Petare 2 solo escalinata, Avenida Bolívar 3 solo desnivel y otros
+ * tramos ninguno. No se deduce una pendiente numérica a partir de estos
+ * booleanos.
+ *
+ * @see tramo
+ *
+ * @see via
+ *
+ * @see fn_consultar_tramos
+ */
 INSERT INTO tramo (nombre_estado, nombre_municipio, nombre_via, numero_tramo, tiene_escalinata, tiene_desnivel) VALUES
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 1, FALSE, FALSE),
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 2, FALSE, FALSE),
@@ -112,11 +190,28 @@ INSERT INTO tramo (nombre_estado, nombre_municipio, nombre_via, numero_tramo, ti
     ('Lara', 'Iribarren', 'Avenida Cultural', 2, FALSE, TRUE),
     ('Falcón', 'Miranda', 'Calle Colonial', 1, FALSE, FALSE);
 
--- Cada conexión se guarda en un solo sentido; las consultas la leen en los dos
--- (sección 8 de la spec).
+/**
+ * @brief Establecer la conectividad entre tramos.
+ *
+ * @details Se insertan 13 conexiones de tramos consecutivos de una
+ * misma vía, tres entre vías del mismo municipio y tres entre
+ * municipios. Cada extremo se identifica por estado, municipio, vía y
+ * número de tramo.
+ *
+ * Cada par se almacena en un solo sentido. La vista v_tramo_vecino de
+ * la fase 03 permite consultar los dos sentidos; no se insertan los
+ * pares inversos en esta carga. La conectividad almacenada no implica
+ * por sí sola disponibilidad de tránsito.
+ *
+ * @see conecta
+ *
+ * @see v_tramo_vecino
+ *
+ * @see fn_desvios_ruta
+ */
 INSERT INTO conecta (estado_origen, municipio_origen, via_origen, tramo_origen,
                      estado_destino, municipio_destino, via_destino, tramo_destino) VALUES
-    -- Dentro de una vía: tramos consecutivos.
+    -- Conexiones internas entre tramos consecutivos de una misma vía.
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 1, 'Distrito Capital', 'Libertador', 'Avenida Bolívar', 2),
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 2, 'Distrito Capital', 'Libertador', 'Avenida Bolívar', 3),
     ('Distrito Capital', 'Libertador', 'Bulevar Central', 1, 'Distrito Capital', 'Libertador', 'Bulevar Central', 2),
@@ -130,11 +225,11 @@ INSERT INTO conecta (estado_origen, municipio_origen, via_origen, tramo_origen,
     ('Zulia', 'Maracaibo', 'Avenida Lacustre', 1, 'Zulia', 'Maracaibo', 'Avenida Lacustre', 2),
     ('Carabobo', 'Valencia', 'Calle Comercio', 1, 'Carabobo', 'Valencia', 'Calle Comercio', 2),
     ('Lara', 'Iribarren', 'Avenida Cultural', 1, 'Lara', 'Iribarren', 'Avenida Cultural', 2),
-    -- Entre vías del mismo municipio.
+    -- Conexiones entre vías del mismo municipio.
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 1, 'Distrito Capital', 'Libertador', 'Calle Real del Casco Histórico', 1),
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 2, 'Distrito Capital', 'Libertador', 'Bulevar Central', 1),
     ('Distrito Capital', 'Libertador', 'Avenida Bolívar', 3, 'Distrito Capital', 'Libertador', 'Puente Guaire', 1),
-    -- Entre municipios.
+    -- Conexiones que atraviesan límites municipales.
     ('Distrito Capital', 'Libertador', 'Bulevar Central', 2, 'Miranda', 'Chacao', 'Avenida Principal de Chacao', 1),
     ('Miranda', 'Chacao', 'Avenida Principal de Chacao', 3, 'Miranda', 'Baruta', 'Sendero del Cafetal', 1),
     ('Miranda', 'Chacao', 'Avenida Principal de Chacao', 3, 'Miranda', 'Sucre', 'Calle Miranda de Petare', 1);

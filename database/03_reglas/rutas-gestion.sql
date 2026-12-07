@@ -2,52 +2,122 @@
 /**
  * @file database/03_reglas/rutas-gestion.sql
  * @author Sebastián Armas
- * @brief Reglas y operaciones de rutas gestion.
- * @note Las restricciones conservan la autoridad del gestor.
+ * @brief Gestiona las rutas fijas y dinámicas, sus especializaciones,
+ * creadores y secuencias de hitos y paradas.
  * @spec SDD-MR-04
+ *
+ * @views
+ * 1. v_secuencia_elemento
+ * 2. v_ruta_conteo_hitos
+ * 3. v_ruta_conteo_paradas
+ * 4. v_ruta_conteo_recorridos
+ * 5. v_ruta_guias
+ * 6. v_ruta_evaluacion
+ * 7. v_ruta_categorias
+ * 8. v_ruta_paso
+ * 9. v_ruta_pasos
+ *
+ * @functions
+ * 1. fn_verificar_tipo_ruta
+ * 2. fn_verificar_creador_ruta
+ * 3. fn_verificar_secuencia_ruta
+ * 4. tf_ruta_turistica_tipo
+ * 5. tf_ruta_dinamica_creador
+ * 6. tf_ruta_turistica_secuencia
+ * 7. tf_ruta_fija_datos
+ * 8. fn_secuencia_ruta
+ * 9. fn_historial_ruta
+ * 10. fn_consultar_rutas_fijas
+ * 11. fn_elementos_ruta_fija
+ * 12. fn_consultar_ruta_fija
+ * 13. fn_listar_rutas
+ * 14. fn_categorias_explorar
+ * 15. fn_territorios_explorar
+ * 16. fn_detalle_ruta
+ * 17. fn_consultar_mis_rutas
+ * 18. fn_hitos_ruta_dinamica
+ * 19. fn_consultar_mi_ruta
+ * 20. fn_ruta_visible
+ *
+ * @procedures
+ * 1. sp_guardar_secuencia_ruta
+ * 2. sp_guardar_ruta_turistica
+ * 3. sp_registrar_ruta_fija
+ * 4. sp_modificar_ruta_fija
+ * 5. sp_eliminar_ruta_fija
+ * 6. sp_registrar_ruta_dinamica
+ * 7. sp_modificar_ruta_dinamica
+ * 8. sp_eliminar_ruta_dinamica
+ *
+ * @triggers
+ * 1. tg_ruta_turistica_tipo
+ * 2. tg_ruta_fija_tipo
+ * 3. tg_ruta_dinamica_tipo
+ * 4. tg_ruta_dinamica_creador
+ * 5. tg_crea_creador
+ * 6. tg_ruta_turistica_secuencia
+ * 7. tg_conforma_secuencia
+ * 8. tg_usa_secuencia
+ * 9. tg_ruta_fija_datos
+ * 10. tg_ruta_turistica_datos
+ *
+ * @pre Las relaciones y restricciones de las fases 01 y 02 deben existir. Las
+ * rutinas auxiliares de otras capacidades deben estar disponibles cuando se
+ * invoquen.
+ *
+ * @note Implementa HU-17, HU-25 y HU-03. Las RR-34, RR-35, RR-36 y RR-108 a
+ * RR-111 se comprueban mediante restricciones diferidas porque la ruta, su
+ * tipo y sus asociaciones se construyen conjuntamente; RR-111 debe esperar
+ * también las cascadas de renombrado territorial. RR-107 se comprueba
+ * mediante triggers AFTER no diferidos.
+ *
+ * @security Las operaciones administrativas resuelven al administrador; las
+ * del visitante comprueban su identidad, pertenencia o visibilidad según el
+ * contrato. Los auxiliares y vistas no sustituyen esas comprobaciones.
  */
 -- ============================================================
 
--- 03_reglas/rutas-gestion.sql · Responsable: Sebastián Armas
--- Spec: specs/mobility-routes/rutas-gestion/spec.md
--- Triggers, funciones y procedimientos en PL/pgSQL de esta capacidad.
--- Cada objeto que implementa una RR lleva su comentario -- RR-n.
-
+/**
+ * @brief Configura la ruta de búsqueda para la sesión de construcción.
+ *
+ * @details Prioriza los objetos del esquema rutasvzla y los esquemas
+ * indicados en la sentencia. Las rutinas que fijan su propio search_path
+ * utilizan esa configuración durante su ejecución.
+ *
+ * @note PostgreSQL conserva sus reglas implícitas para pg_catalog y pg_temp.
+ *
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
 SET search_path TO rutasvzla, public, extensions;
 
--- Registrar o modificar una ruta envía la ruta, su tipo, su creador y su secuencia
--- completa juntos (sección 8 de la spec). Por eso RR-34, RR-35, RR-36, RR-108,
--- RR-109, RR-110 y RR-111 se verifican al confirmar, con triggers de restricción
--- diferidos. RR-111 además necesita esperar a que terminen las cascadas: renombrar
--- un municipio cambia el de la ruta y el del hito en pasos distintos.
---
--- Cada regla se revisa por ruta con una función fn_verificar_*. Los triggers la
--- llaman con la ruta de la fila antes del cambio (OLD) y después (NEW): una fila
--- puede salir de una ruta y entrar en otra. Si la ruta ya no existe, no hay nada
--- que exigir. Como conforma nombra las columnas de la ruta distinto que usa, cada
--- trigger pasa sus nombres en TG_ARGV y la fila se lee como jsonb.
-
--- RR-35
--- ------------------------------------------------------------
 /**
- * @brief Comprueba la especialización exclusiva de la ruta turística.
- * @spec SDD-MR-04
- * @restriction RR-35
- * @param p_estado Nombre del estado (ruta_turistica.nombre_estado%TYPE).
- * @param p_municipio Nombre del municipio (ruta_turistica.nombre_municipio%TYPE).
- * @param p_ruta Nombre de la ruta (ruta_turistica.nombre_ruta%TYPE).
- * @return void. Sin valor de negocio; las comprobaciones pueden producir errores.
- * @details Orígenes consultados: ruta_turistica, ruta_fija, ruta_dinamica.
- * @exception check_violation RR-35: la ruta % (%, %) debe ser fija o dinámica, exactamente
- * una de las dos..
+ * @brief Comprueba la especialización exclusiva de una ruta turística.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_ruta Valor de ruta utilizado en la operación.
- * return Sin valor de retorno.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-35
+ * @restriction RR-35
+ *
+ * @param p_estado Estado de la ruta solicitada
+ * (ruta_turistica.nombre_estado%TYPE).
+ *
+ * @param p_municipio Municipio de la ruta solicitada
+ * (ruta_turistica.nombre_municipio%TYPE).
+ *
+ * @param p_ruta Nombre de la ruta turística
+ * (ruta_turistica.nombre_ruta%TYPE).
+ *
+ * @return VOID. Finaliza sin devolver un valor si se cumple la condición.
+ *
+ * @details Si la ruta general ya no existe, termina sin exigir una
+ * especialización. Consulta ruta_fija y ruta_dinamica mediante EXISTS y
+ * conserva ambos resultados booleanos. La igualdad entre ambos indicadores
+ * identifica los dos casos inválidos: ninguna especialización o las dos
+ * simultáneamente.
+ *
+ * @security Auxiliar de uso interno que utiliza los privilegios del
+ * invocador; no autentica por sí mismo a los actores.
+ *
+ * @exception check_violation RR-35: la ruta % (%, %) debe ser fija o
+ * dinámica, exactamente una de las dos.
  */
 CREATE FUNCTION fn_verificar_tipo_ruta(
     p_estado ruta_turistica.nombre_estado%TYPE,
@@ -80,27 +150,33 @@ BEGIN
 END;
 $$;
 
--- RR-36
--- ------------------------------------------------------------
 /**
- * @brief Comprueba la participación del visitante creador de la ruta dinámica.
- * @spec SDD-MR-04
- * @restriction RR-36
- * @param p_estado Nombre del estado (ruta_turistica.nombre_estado%TYPE).
- * @param p_municipio Nombre del municipio (ruta_turistica.nombre_municipio%TYPE).
- * @param p_ruta Nombre de la ruta (ruta_turistica.nombre_ruta%TYPE).
- * @return void. Sin valor de negocio; las comprobaciones pueden producir errores.
- * @details Orígenes consultados: ruta_dinamica, crea.
- * @exception check_violation RR-36: la ruta dinámica % (%, %) debe tener el visitante que la
- * creó..
+ * @brief Comprueba que una ruta dinámica tenga un visitante creador.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_ruta Valor de ruta utilizado en la operación.
- * return Sin valor de retorno.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-36
+ * @restriction RR-36
+ *
+ * @param p_estado Estado de la ruta solicitada
+ * (ruta_turistica.nombre_estado%TYPE).
+ *
+ * @param p_municipio Municipio de la ruta solicitada
+ * (ruta_turistica.nombre_municipio%TYPE).
+ *
+ * @param p_ruta Nombre de la ruta turística
+ * (ruta_turistica.nombre_ruta%TYPE).
+ *
+ * @return VOID. No devuelve datos.
+ *
+ * @details Verifica la existencia de la especialización dinámica y,
+ * únicamente para ella, busca su asociación en crea mediante la clave natural
+ * completa. Si existe la ruta dinámica pero no su creador, rechaza la
+ * operación. La unicidad de la asociación depende de las restricciones
+ * declarativas.
+ *
+ * @security Auxiliar de uso interno que utiliza los privilegios del
+ * invocador; no autentica por sí mismo a los actores.
+ *
+ * @exception check_violation RR-36: la ruta dinámica % (%, %) debe tener el
+ * visitante que la creó.
  */
 CREATE FUNCTION fn_verificar_creador_ruta(
     p_estado ruta_turistica.nombre_estado%TYPE,
@@ -124,29 +200,47 @@ BEGIN
 END;
 $$;
 
--- RR-34, RR-108, RR-109, RR-110 y RR-111: la secuencia de hitos y paradas de una ruta.
--- ------------------------------------------------------------
 /**
- * @brief Valida la secuencia común de hitos y paradas, su orden y continuidad.
- * @spec SDD-MR-04
- * @restriction RR-34, RR-108, RR-109, RR-110, RR-111
- * @param p_estado Nombre del estado (ruta_turistica.nombre_estado%TYPE).
- * @param p_municipio Nombre del municipio (ruta_turistica.nombre_municipio%TYPE).
- * @param p_ruta Nombre de la ruta (ruta_turistica.nombre_ruta%TYPE).
- * @return void. Sin valor de negocio; las comprobaciones pueden producir errores.
- * @details Orígenes consultados: ruta_turistica, conforma, usa.
- * @exception check_violation RR-34: la ruta % (%, %) debe tener al menos dos hitos: el de
- * origen y el de destino.; RR-108: en la ruta % (%, %) dos elementos tienen el mismo número
- * de orden.; RR-109: la secuencia de la ruta % (%, %) debe empezar en 1 con un hito.; RR-109:
- * la secuencia de la ruta % (%, %) no puede dejar huecos.; entre otras condiciones.
+ * @brief Valida la composición y continuidad de la secuencia de hitos y
+ * paradas.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_ruta Valor de ruta utilizado en la operación.
- * return Sin valor de retorno.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-34, RR-108, RR-109, RR-110, RR-111
+ * @restriction RR-34, RR-108, RR-109, RR-110, RR-111
+ *
+ * @param p_estado Estado de la ruta solicitada
+ * (ruta_turistica.nombre_estado%TYPE).
+ *
+ * @param p_municipio Municipio de la ruta solicitada
+ * (ruta_turistica.nombre_municipio%TYPE).
+ *
+ * @param p_ruta Nombre de la ruta turística
+ * (ruta_turistica.nombre_ruta%TYPE).
+ *
+ * @return VOID. No devuelve datos; señala la violación mediante una
+ * excepción.
+ *
+ * @details Si la ruta ya no existe, termina sin comprobar sus asociaciones.
+ * Primero cuenta los hitos y obtiene sus órdenes mínimo y máximo. Exige al
+ * menos dos hitos (RR-34).
+ *
+ * Utiliza INTERSECT entre conforma y usa para detectar órdenes compartidos
+ * (RR-108); las restricciones de unicidad de cada tabla impiden duplicados
+ * internos. Comprueba que el primer hito ocupe la posición 1 y compara el
+ * máximo orden de ambas relaciones con la cantidad total de elementos. Bajo
+ * la condición de órdenes positivos y únicos, la igualdad garantiza ausencia
+ * de huecos (RR-109).
+ *
+ * Comprueba que ninguna parada quede fuera del intervalo delimitado por el
+ * primer y el último hito (RR-110). Finalmente verifica que el hito de orden
+ * 1 pertenezca al mismo estado y municipio de la ruta (RR-111).
+ *
+ * @security Auxiliar de uso interno que utiliza los privilegios del
+ * invocador; no autentica por sí mismo a los actores.
+ *
+ * @exception check_violation RR-34: la ruta % (%, %) debe tener al menos dos
+ * hitos: el de origen y el de destino.; RR-108: en la ruta % (%, %) dos
+ * elementos tienen el mismo número de orden.; RR-109: la secuencia de la ruta
+ * % (%, %) debe empezar en 1 con un hito.; RR-109: la secuencia de la ruta %
+ * (%, %) no puede dejar huecos.; entre otras condiciones.
  */
 CREATE FUNCTION fn_verificar_secuencia_ruta(
     p_estado ruta_turistica.nombre_estado%TYPE,
@@ -229,20 +323,24 @@ BEGIN
 END;
 $$;
 
--- Funciones de trigger: leen la ruta de OLD y de NEW con los nombres de columna de
--- TG_ARGV y llaman a la verificación.
--- ------------------------------------------------------------
 /**
- * @brief Ruta turistica tipo.
- * @spec SDD-MR-04
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Delega comprobaciones o cálculos en fn_verificar_tipo_ruta. Distingue eventos
- * mediante TG_OP y versiones OLD/NEW.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @see fn_verificar_tipo_ruta
+ * @brief Delega la comprobación de la especialización exclusiva de las rutas
+ * afectadas.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
+ * @return TRIGGER. Retorna NULL porque se utiliza en disparadores AFTER.
+ *
+ * @details Convierte OLD y NEW en JSONB según TG_OP: examina OLD salvo en
+ * INSERT y NEW salvo en DELETE. TG_ARGV contiene los nombres de las tres
+ * columnas de la clave natural, permitiendo compartir la función entre
+ * relaciones con nombres distintos. Invoca fn_verificar_tipo_ruta para cada
+ * clave afectada; una actualización puede mover una asociación entre dos
+ * rutas.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @see fn_verificar_tipo_ruta
  */
 CREATE FUNCTION tf_ruta_turistica_tipo() RETURNS trigger
 LANGUAGE plpgsql
@@ -266,18 +364,24 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------------------------
 /**
- * @brief Ruta dinamica creador.
- * @spec SDD-MR-04
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Delega comprobaciones o cálculos en fn_verificar_creador_ruta. Distingue eventos
- * mediante TG_OP y versiones OLD/NEW.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @see fn_verificar_creador_ruta
+ * @brief Delega la comprobación de la existencia del creador de las rutas
+ * afectadas.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
+ * @return TRIGGER. Retorna NULL porque se utiliza en disparadores AFTER.
+ *
+ * @details Convierte OLD y NEW en JSONB según TG_OP: examina OLD salvo en
+ * INSERT y NEW salvo en DELETE. TG_ARGV contiene los nombres de las tres
+ * columnas de la clave natural, permitiendo compartir la función entre
+ * relaciones con nombres distintos. Invoca fn_verificar_creador_ruta para
+ * cada clave afectada; una actualización puede mover una asociación entre dos
+ * rutas.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @see fn_verificar_creador_ruta
  */
 CREATE FUNCTION tf_ruta_dinamica_creador() RETURNS trigger
 LANGUAGE plpgsql
@@ -301,18 +405,24 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------------------------
 /**
- * @brief Ruta turistica secuencia.
- * @spec SDD-MR-04
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Delega comprobaciones o cálculos en fn_verificar_secuencia_ruta. Distingue eventos
- * mediante TG_OP y versiones OLD/NEW.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @see fn_verificar_secuencia_ruta
+ * @brief Delega la comprobación de la integridad de la secuencia de las rutas
+ * afectadas.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
+ * @return TRIGGER. Retorna NULL porque se utiliza en disparadores AFTER.
+ *
+ * @details Convierte OLD y NEW en JSONB según TG_OP: examina OLD salvo en
+ * INSERT y NEW salvo en DELETE. TG_ARGV contiene los nombres de las tres
+ * columnas de la clave natural, permitiendo compartir la función entre
+ * relaciones con nombres distintos. Invoca fn_verificar_secuencia_ruta para
+ * cada clave afectada; una actualización puede mover una asociación entre dos
+ * rutas.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @see fn_verificar_secuencia_ruta
  */
 CREATE FUNCTION tf_ruta_turistica_secuencia() RETURNS trigger
 LANGUAGE plpgsql
@@ -336,15 +446,22 @@ BEGIN
 END;
 $$;
 
--- RR-35: una ruta nueva o renombrada, y la fila de su subclase que entra, sale o se mueve.
 /**
- * @brief Ejecuta tf_ruta_turistica_tipo ante cambios en ruta_turistica.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en ruta_turistica.
+ *
  * @event INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_ruta
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_ruta_turistica_tipo al producirse INSERT OR UPDATE OF
+ * nombre_estado, nombre_municipio, nombre_ruta en ruta_turistica. Al ser un
+ * trigger de restricción inicialmente diferido, comprueba el estado al
+ * confirmar la transacción, salvo que SET CONSTRAINTS adelante la
+ * comprobación. Esto permite cambios intermedios coordinados.
+ *
  * @see tf_ruta_turistica_tipo
  */
 CREATE CONSTRAINT TRIGGER tg_ruta_turistica_tipo
@@ -353,13 +470,21 @@ CREATE CONSTRAINT TRIGGER tg_ruta_turistica_tipo
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_tipo('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
 /**
- * @brief Ejecuta tf_ruta_turistica_tipo ante cambios en ruta_fija.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en ruta_fija.
+ *
  * @event INSERT OR UPDATE OR DELETE
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_ruta_turistica_tipo al producirse INSERT OR UPDATE OR
+ * DELETE en ruta_fija. Al ser un trigger de restricción inicialmente
+ * diferido, comprueba el estado al confirmar la transacción, salvo que SET
+ * CONSTRAINTS adelante la comprobación. Esto permite cambios intermedios
+ * coordinados.
+ *
  * @see tf_ruta_turistica_tipo
  */
 CREATE CONSTRAINT TRIGGER tg_ruta_fija_tipo
@@ -368,13 +493,21 @@ CREATE CONSTRAINT TRIGGER tg_ruta_fija_tipo
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_tipo('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
 /**
- * @brief Ejecuta tf_ruta_turistica_tipo ante cambios en ruta_dinamica.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en ruta_dinamica.
+ *
  * @event INSERT OR UPDATE OR DELETE
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_ruta_turistica_tipo al producirse INSERT OR UPDATE OR
+ * DELETE en ruta_dinamica. Al ser un trigger de restricción inicialmente
+ * diferido, comprueba el estado al confirmar la transacción, salvo que SET
+ * CONSTRAINTS adelante la comprobación. Esto permite cambios intermedios
+ * coordinados.
+ *
  * @see tf_ruta_turistica_tipo
  */
 CREATE CONSTRAINT TRIGGER tg_ruta_dinamica_tipo
@@ -382,15 +515,22 @@ CREATE CONSTRAINT TRIGGER tg_ruta_dinamica_tipo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_tipo('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
--- RR-36: una ruta dinámica nueva o renombrada, y su creador que sale o se mueve.
 /**
- * @brief Ejecuta tf_ruta_dinamica_creador ante cambios en ruta_dinamica.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en ruta_dinamica.
+ *
  * @event INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_ruta
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_ruta_dinamica_creador al producirse INSERT OR UPDATE OF
+ * nombre_estado, nombre_municipio, nombre_ruta en ruta_dinamica. Al ser un
+ * trigger de restricción inicialmente diferido, comprueba el estado al
+ * confirmar la transacción, salvo que SET CONSTRAINTS adelante la
+ * comprobación. Esto permite cambios intermedios coordinados.
+ *
  * @see tf_ruta_dinamica_creador
  */
 CREATE CONSTRAINT TRIGGER tg_ruta_dinamica_creador
@@ -399,13 +539,21 @@ CREATE CONSTRAINT TRIGGER tg_ruta_dinamica_creador
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_dinamica_creador('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
 /**
- * @brief Ejecuta tf_ruta_dinamica_creador ante cambios en crea.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en crea.
+ *
  * @event DELETE OR UPDATE OF nombre_estado, nombre_municipio, nombre_ruta
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_ruta_dinamica_creador al producirse DELETE OR UPDATE OF
+ * nombre_estado, nombre_municipio, nombre_ruta en crea. Al ser un trigger de
+ * restricción inicialmente diferido, comprueba el estado al confirmar la
+ * transacción, salvo que SET CONSTRAINTS adelante la comprobación. Esto
+ * permite cambios intermedios coordinados.
+ *
  * @see tf_ruta_dinamica_creador
  */
 CREATE CONSTRAINT TRIGGER tg_crea_creador
@@ -413,16 +561,22 @@ CREATE CONSTRAINT TRIGGER tg_crea_creador
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_dinamica_creador('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
--- RR-34, RR-108, RR-109, RR-110 y RR-111: una ruta nueva o renombrada, y cualquier
--- cambio en sus hitos o paradas.
 /**
- * @brief Ejecuta tf_ruta_turistica_secuencia ante cambios en ruta_turistica.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en ruta_turistica.
+ *
  * @event INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_ruta
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_ruta_turistica_secuencia al producirse INSERT OR UPDATE
+ * OF nombre_estado, nombre_municipio, nombre_ruta en ruta_turistica. Al ser
+ * un trigger de restricción inicialmente diferido, comprueba el estado al
+ * confirmar la transacción, salvo que SET CONSTRAINTS adelante la
+ * comprobación. Esto permite cambios intermedios coordinados.
+ *
  * @see tf_ruta_turistica_secuencia
  */
 CREATE CONSTRAINT TRIGGER tg_ruta_turistica_secuencia
@@ -431,13 +585,21 @@ CREATE CONSTRAINT TRIGGER tg_ruta_turistica_secuencia
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_secuencia('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
 /**
- * @brief Ejecuta tf_ruta_turistica_secuencia ante cambios en conforma.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en conforma.
+ *
  * @event INSERT OR UPDATE OR DELETE
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_ruta_turistica_secuencia al producirse INSERT OR UPDATE
+ * OR DELETE en conforma. Al ser un trigger de restricción inicialmente
+ * diferido, comprueba el estado al confirmar la transacción, salvo que SET
+ * CONSTRAINTS adelante la comprobación. Esto permite cambios intermedios
+ * coordinados.
+ *
  * @see tf_ruta_turistica_secuencia
  */
 CREATE CONSTRAINT TRIGGER tg_conforma_secuencia
@@ -446,13 +608,20 @@ CREATE CONSTRAINT TRIGGER tg_conforma_secuencia
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_secuencia('estado_ruta', 'municipio_ruta', 'nombre_ruta');
 
 /**
- * @brief Ejecuta tf_ruta_turistica_secuencia ante cambios en usa.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en usa.
+ *
  * @event INSERT OR UPDATE OR DELETE
+ *
  * @timing AFTER, DEFERRABLE INITIALLY DEFERRED
+ *
  * @granularity FOR EACH ROW
- * @details Comprueba el estado al cierre de la transacción, salvo SET CONSTRAINTS; permite
- * cambios intermedios coordinados.
+ *
+ * @details Invoca tf_ruta_turistica_secuencia al producirse INSERT OR UPDATE
+ * OR DELETE en usa. Al ser un trigger de restricción inicialmente diferido,
+ * comprueba el estado al confirmar la transacción, salvo que SET CONSTRAINTS
+ * adelante la comprobación. Esto permite cambios intermedios coordinados.
+ *
  * @see tf_ruta_turistica_secuencia
  */
 CREATE CONSTRAINT TRIGGER tg_usa_secuencia
@@ -460,22 +629,24 @@ CREATE CONSTRAINT TRIGGER tg_usa_secuencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_secuencia('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
--- RR-107: se verifica al escribir la ruta fija o al cambiar los datos de su ruta.
--- ------------------------------------------------------------
 /**
- * @brief Ruta fija datos.
- * @spec SDD-MR-04
- * @restriction RR-107
- * @return trigger. Retorna NULL en la rama correspondiente.
- * @details Orígenes consultados: ruta_turistica, ruta_fija.
- * @security Ejecuta con privilegios del propietario. Fija search_path a rutasvzla, pg_temp.
- * @exception check_violation RR-107: la ruta fija % (%, %) debe tener duración estimada,
- * mejor horario de inicio y nivel de dificultad..
+ * @brief Comprueba que las rutas fijas tengan sus datos obligatorios.
  *
- * @note Documentación previa conservada:
- * return Resultado exigido por el trigger.
- * throws 23514: incumplimiento de una condición de integridad.
- * rr RR-107
+ * @restriction RR-107
+ *
+ * @return TRIGGER. Retorna NULL tras la comprobación.
+ *
+ * @details Une ruta_turistica y ruta_fija por su clave natural y consulta la
+ * fila identificada por NEW. Si existe la especialización fija y cualquiera
+ * de duración estimada, mejor horario de inicio o nivel de dificultad es
+ * NULL, rechaza el cambio (RR-107).
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La función de trigger
+ * comprueba integridad; no autentica actores.
+ *
+ * @exception check_violation RR-107: la ruta fija % (%, %) debe tener
+ * duración estimada, mejor horario de inicio y nivel de dificultad.
  */
 CREATE FUNCTION tf_ruta_fija_datos() RETURNS trigger
 LANGUAGE plpgsql
@@ -501,12 +672,19 @@ END;
 $$;
 
 /**
- * @brief Ejecuta tf_ruta_fija_datos ante cambios en ruta_fija.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en ruta_fija.
+ *
  * @event INSERT OR UPDATE
+ *
  * @timing AFTER
+ *
  * @granularity FOR EACH ROW
- * @details Se activa en el momento indicado para el evento declarado.
+ *
+ * @details Invoca tf_ruta_fija_datos al producirse INSERT OR UPDATE en
+ * ruta_fija. Se ejecuta después de la operación indicada, por cada fila
+ * afectada; no espera hasta el cierre de la transacción.
+ *
  * @see tf_ruta_fija_datos
  */
 CREATE TRIGGER tg_ruta_fija_datos
@@ -514,57 +692,63 @@ CREATE TRIGGER tg_ruta_fija_datos
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_fija_datos();
 
 /**
- * @brief Ejecuta tf_ruta_fija_datos ante cambios en ruta_turistica.
- * @spec SDD-MR-04
+ * @brief Revalida las condiciones de integridad correspondientes a los
+ * cambios en ruta_turistica.
+ *
  * @event UPDATE OF duracion_estimada, mejor_horario_inicio, nivel_dificultad
+ *
  * @timing AFTER
+ *
  * @granularity FOR EACH ROW
- * @details Se activa en el momento indicado para el evento declarado.
+ *
+ * @details Invoca tf_ruta_fija_datos al producirse UPDATE OF
+ * duracion_estimada, mejor_horario_inicio, nivel_dificultad en
+ * ruta_turistica. Se ejecuta después de la operación indicada, por cada fila
+ * afectada; no espera hasta el cierre de la transacción.
+ *
  * @see tf_ruta_fija_datos
  */
 CREATE TRIGGER tg_ruta_turistica_datos
     AFTER UPDATE OF duracion_estimada, mejor_horario_inicio, nivel_dificultad ON ruta_turistica
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_fija_datos();
 
--- ============================================================
--- Rutinas que llama la aplicación: HU-17.1 a HU-17.4 (administrador, rutas fijas),
--- HU-25.1 a HU-25.4 y HU-03 (visitante). Cada una comprueba la cuenta con la función
--- de identidad de su actor (contrato de seguridad, sección 4).
---
--- La secuencia llega completa como un arreglo JSON (sección 8 de la spec): cada
--- elemento es un hito, {"tipo": "hito", "estado", "municipio", "parroquia", "nombre"},
--- o una parada, {"tipo": "parada", "codigo"}, y su número de orden es su posición,
--- empezando en 1. Así un solo número de orden cubre hitos y paradas (RR-108).
--- ============================================================
-
--- ------------------------------------------------------------
 /**
- * @brief Construye la secuencia de hitos y paradas de la ruta.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @param p_secuencia Secuencia ordenada de elementos (JSONB).
- * @param p_admite_paradas admite paradas (BOOLEAN).
- * @details Orígenes consultados: conforma, usa, jsonb_array_elements. Escrituras declaradas:
- * DELETE FROM conforma; DELETE FROM usa; INSERT INTO conforma; INSERT INTO usa. Delega
- * comprobaciones o cálculos en fn_verificar_secuencia_ruta.
- * @exception invalid_parameter_value La secuencia de la ruta % debe ser una lista de
- * elementos.; El elemento % de la secuencia debe ser %..
- * @see fn_verificar_secuencia_ruta
+ * @brief Reemplaza la secuencia completa de una ruta con los elementos
+ * recibidos.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_ruta Nombre de la ruta.
- * param[in] p_secuencia Arreglo JSON con los elementos en orden.
- * param[in] p_admite_paradas Falso para una ruta dinámica, que solo lleva hitos.
- * throws 22023: la secuencia no es un arreglo o un elemento no es hito ni parada.
- * throws 23503: el hito o la parada no existe.
- * throws 23505: un hito o una parada aparece dos veces.
- * throws 23514: la secuencia incumple RR-34, RR-108, RR-109, RR-110 o RR-111.
- * security Interna: sin EXECUTE para los roles; la llaman las rutinas de esta capacidad.
- * rr RR-34, RR-108, RR-109, RR-110, RR-111
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_secuencia Arreglo ordenado de objetos de hitos y, cuando se
+ * admiten, paradas (JSONB).
+ *
+ * @param p_admite_paradas Indica si se aceptan elementos de tipo parada
+ * además de hitos (BOOLEAN).
+ *
+ * @details Exige un arreglo JSONB y elimina las asociaciones anteriores en
+ * conforma y usa. Recorre jsonb_array_elements WITH ORDINALITY, utilizando la
+ * posición de cada objeto como orden común de la secuencia. Un hito aporta
+ * estado, municipio, parroquia y nombre; una parada aporta codigo y solo se
+ * admite cuando p_admite_paradas es verdadero.
+ *
+ * Al finalizar invoca fn_verificar_secuencia_ruta para informar errores en la
+ * misma llamada; los triggers diferidos vuelven a comprobar el estado final.
+ * Captura violaciones de FK y unicidad y reformula el mensaje utilizando
+ * CONSTRAINT_NAME y SQLSTATE, sin suprimir el error.
+ *
+ * @security Auxiliar de uso interno que utiliza los privilegios del
+ * invocador; no autentica por sí mismo a los actores.
+ *
+ * @exception invalid_parameter_value La secuencia de la ruta % debe ser una
+ * lista de elementos.; El elemento % de la secuencia debe ser %.
+ *
+ * @transaction Participa en la transacción del invocador. El reemplazo y las
+ * verificaciones forman parte de la misma operación.
+ *
+ * @see fn_verificar_secuencia_ruta
  */
 CREATE PROCEDURE sp_guardar_secuencia_ruta(
     p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR, p_secuencia JSONB, p_admite_paradas BOOLEAN)
@@ -619,18 +803,18 @@ EXCEPTION
 END;
 $$;
 
--- ------------------------------------------------------------
--- Vistas de apoyo de las consultas de rutas. Cada una resume una lista hija por ruta,
--- para unirlas con LEFT JOIN en vez de poner una subconsulta en el SELECT o en el FROM.
--- Sin GRANT: solo las leen las funciones SECURITY DEFINER.
--- ------------------------------------------------------------
--- Cada elemento de la secuencia de cada ruta, hito o parada, como objeto JSON.
 /**
- * @brief Expone la relación auxiliar de secuencia elemento.
- * @spec SDD-MR-04
- * @details Vista convencional. Orígenes expresos: conforma, usa, parada_transporte.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Unifica hitos y paradas de cada ruta como elementos JSONB.
+ *
+ * @details Proyecta conforma y usa mediante UNION ALL en un formato común:
+ * clave de ruta, orden y objeto elemento. Los hitos incluyen su clave
+ * territorial; las paradas incluyen código de terminal, nombre y modalidad
+ * obtenidos de parada_transporte. El orden se conserva como atributo, no como
+ * orden físico de la vista.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_secuencia_elemento AS
 SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta, c.orden,
@@ -646,11 +830,16 @@ FROM usa u
 JOIN parada_transporte p ON p.codigo_terminal = u.codigo_terminal;
 
 /**
- * @brief Expone la relación auxiliar de ruta conteo hitos.
- * @spec SDD-MR-04
- * @details Vista convencional. Orígenes expresos: conforma. Agrupa filas por clave.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Cuenta los hitos asociados a cada ruta.
+ *
+ * @details Agrupa conforma por los tres componentes de la clave natural y
+ * convierte count(*) a INTEGER. Solo aparecen grupos con asociaciones
+ * existentes; las consultas consumidoras utilizan LEFT JOIN y COALESCE para
+ * representar la ausencia como cero.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_ruta_conteo_hitos AS
 SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta, count(*)::INTEGER AS hitos
@@ -658,11 +847,16 @@ FROM conforma c
 GROUP BY c.estado_ruta, c.municipio_ruta, c.nombre_ruta;
 
 /**
- * @brief Expone la relación auxiliar de ruta conteo paradas.
- * @spec SDD-MR-04
- * @details Vista convencional. Orígenes expresos: usa. Agrupa filas por clave.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Cuenta los paradas asociados a cada ruta.
+ *
+ * @details Agrupa usa por los tres componentes de la clave natural y
+ * convierte count(*) a INTEGER. Solo aparecen grupos con asociaciones
+ * existentes; las consultas consumidoras utilizan LEFT JOIN y COALESCE para
+ * representar la ausencia como cero.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_ruta_conteo_paradas AS
 SELECT u.nombre_estado, u.nombre_municipio, u.nombre_ruta, count(*)::INTEGER AS paradas
@@ -670,25 +864,33 @@ FROM usa u
 GROUP BY u.nombre_estado, u.nombre_municipio, u.nombre_ruta;
 
 /**
- * @brief Expone la relación auxiliar de ruta conteo recorridos.
- * @spec SDD-MR-04
- * @details Vista convencional. Orígenes expresos: sobre. Agrupa filas por clave.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Cuenta los recorridos asociados a cada ruta.
+ *
+ * @details Agrupa sobre por los tres componentes de la clave natural y
+ * convierte count(*) a INTEGER. Solo aparecen grupos con asociaciones
+ * existentes; las consultas consumidoras utilizan LEFT JOIN y COALESCE para
+ * representar la ausencia como cero.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_ruta_conteo_recorridos AS
 SELECT s.nombre_estado, s.nombre_municipio, s.nombre_ruta, count(*)::INTEGER AS recorridos
 FROM sobre s
 GROUP BY s.nombre_estado, s.nombre_municipio, s.nombre_ruta;
 
--- Los guías adscritos a cada ruta fija: cuántos, sus RTN y sus datos en JSON.
 /**
- * @brief Expone la relación auxiliar de ruta guias.
- * @spec SDD-MR-04
- * @details Vista convencional. Orígenes expresos: sirve, guia. Agrupa filas por clave.
- * Construye agregados JSONB.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Agrupa los guías adscritos a cada ruta.
+ *
+ * @details Une sirve con guia utilizando RTN y código de licencia. Por cada
+ * ruta calcula el número de guías, un arreglo de RTN ordenado y un arreglo
+ * JSONB de objetos con rtn, codigo_licencia y acreditacion. El JSON se ordena
+ * por RTN y licencia.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_ruta_guias AS
 SELECT s.nombre_estado, s.nombre_municipio, s.nombre_ruta, count(*)::INTEGER AS guias,
@@ -700,14 +902,17 @@ FROM sirve s
 JOIN guia g ON g.rtn = s.rtn AND g.codigo_licencia = s.codigo_licencia
 GROUP BY s.nombre_estado, s.nombre_municipio, s.nombre_ruta;
 
--- Las evaluaciones de cada ruta y su calificación promedio, con un decimal.
 /**
- * @brief Expone la relación auxiliar de ruta evaluacion.
- * @spec SDD-MR-04
- * @details Vista convencional. Orígenes expresos: evalua_ruta, evaluacion_experiencia. Agrupa
- * filas por clave.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Resume las valoraciones registradas de cada ruta.
+ *
+ * @details Une evalua_ruta con evaluacion_experiencia por codigo_resena.
+ * Agrupa por clave natural de ruta y calcula el número de evaluaciones y la
+ * media aritmética de calificacion redondeada a un decimal. No asigna una
+ * calificación artificial a rutas sin evaluaciones.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_ruta_evaluacion AS
 SELECT o.nombre_estado, o.nombre_municipio, o.nombre_ruta, count(*)::INTEGER AS evaluaciones,
@@ -716,14 +921,16 @@ FROM evalua_ruta o
 JOIN evaluacion_experiencia e ON e.codigo_resena = o.codigo_resena
 GROUP BY o.nombre_estado, o.nombre_municipio, o.nombre_ruta;
 
--- Las categorías de los hitos de cada ruta, sin repetir.
 /**
- * @brief Expone la relación auxiliar de ruta categorias.
- * @spec SDD-MR-04
- * @details Vista convencional. Orígenes expresos: conforma, clasifica. Agrupa filas por
- * clave.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Agrupa las categorías de los hitos de cada ruta.
+ *
+ * @details Une conforma con clasifica mediante la clave completa del hito.
+ * Utiliza array_agg(DISTINCT ... ORDER BY ...) para producir una lista de
+ * denominaciones únicas y ordenadas por ruta.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_ruta_categorias AS
 SELECT c.estado_ruta, c.municipio_ruta, c.nombre_ruta,
@@ -733,16 +940,20 @@ JOIN clasifica k ON k.nombre_estado = c.estado_hito AND k.nombre_municipio = c.m
                 AND k.nombre_parroquia = c.parroquia_hito AND k.nombre_hito = c.nombre_hito
 GROUP BY c.estado_ruta, c.municipio_ruta, c.nombre_ruta;
 
--- V04: cada paso de cada ruta con la distancia desde el paso anterior (la de HU-04,
--- criterio 4, de v_punto_ruta_acumulado), la clave del hito para enlazar su ficha
--- (V03) y la modalidad de la parada.
 /**
- * @brief Expone la relación auxiliar de ruta paso.
- * @spec SDD-MR-04
- * @details Vista convencional. Orígenes expresos: v_punto_ruta_acumulado, conforma, usa,
- * parada_transporte.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Construye el detalle de cada punto y su distancia respecto del
+ * anterior.
+ *
+ * @details Parte de v_punto_ruta_acumulado y recupera mediante LEFT JOIN la
+ * identidad territorial del hito o la modalidad de la parada, según el tipo.
+ * Resta la distancia acumulada del punto anterior obtenida con lag(),
+ * particionando por ruta y ordenando por la secuencia. Redondea la
+ * diferencia; el primer punto no tiene predecesor y su distancia es NULL. La
+ * distancia es geométrica, no una medición sobre la red vial.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_ruta_paso AS
 SELECT pr.estado_ruta, pr.municipio_ruta, pr.nombre_ruta, pr.orden, pr.tipo, pr.nombre, pt.modalidad,
@@ -760,12 +971,16 @@ LEFT JOIN usa u ON pr.tipo = 'parada' AND u.nombre_estado = pr.estado_ruta
 LEFT JOIN parada_transporte pt ON pt.codigo_terminal = u.codigo_terminal;
 
 /**
- * @brief Expone la relación auxiliar de ruta pasos.
- * @spec SDD-MR-04
- * @details Vista convencional. Orígenes expresos: v_ruta_paso. Agrupa filas por clave.
- * Construye agregados JSONB.
- * @security La vista no es por sí sola una frontera de autorización; revisar propietario y
- * privilegios de fase 04.
+ * @brief Agrupa los puntos detallados de cada ruta en un arreglo JSONB.
+ *
+ * @details Agrupa v_ruta_paso por clave natural y construye objetos con
+ * orden, tipo, nombre, modalidad, estado, municipio, parroquia, latitud,
+ * longitud y distancia_m. Convierte las coordenadas a DOUBLE PRECISION y
+ * ordena los objetos según la secuencia.
+ *
+ * @security Vista convencional de uso interno; no es por sí sola una frontera
+ * de autorización. Los permisos y las rutinas consumidoras determinan el
+ * acceso.
  */
 CREATE VIEW v_ruta_pasos AS
 SELECT x.estado_ruta, x.municipio_ruta, x.nombre_ruta,
@@ -777,22 +992,25 @@ SELECT x.estado_ruta, x.municipio_ruta, x.nombre_ruta,
 FROM v_ruta_paso x
 GROUP BY x.estado_ruta, x.municipio_ruta, x.nombre_ruta;
 
--- ------------------------------------------------------------
 /**
- * @brief Devuelve la secuencia de una ruta como arreglo JSON, en orden.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @return JSONB. Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: v_secuencia_elemento. Agrega registros en JSONB.
+ * @brief Recupera la secuencia de una ruta como arreglo JSONB ordenado.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_ruta Nombre de la ruta.
- * return Arreglo con orden, tipo y datos de cada hito o parada.
- * security Interna: sin EXECUTE para los roles.
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ *
+ * @return JSONB. Arreglo de objetos de hitos y paradas; [] cuando no existen
+ * elementos.
+ *
+ * @details Filtra v_secuencia_elemento por la clave natural y agrega elemento
+ * mediante jsonb_agg ORDER BY orden. COALESCE sustituye la ausencia de
+ * asociaciones por un arreglo vacío. Se declara STABLE y no realiza
+ * escrituras.
+ *
+ * @security Auxiliar de uso interno que utiliza los privilegios del
+ * invocador; no autentica por sí mismo a los actores.
  */
 CREATE FUNCTION fn_secuencia_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR) RETURNS JSONB
 LANGUAGE sql STABLE
@@ -803,17 +1021,23 @@ AS $$
     WHERE s.estado_ruta = p_estado AND s.municipio_ruta = p_municipio AND s.nombre_ruta = p_ruta
 $$;
 
--- ------------------------------------------------------------
 /**
- * @brief Nombra el historial que impide eliminar una ruta.
- * @spec SDD-MR-04
- * @param p_clave clave (TEXT).
- * @return TEXT. Resultado según los parámetros de la rutina.
+ * @brief Traduce el nombre de una restricción referencial a una categoría de
+ * historial.
  *
- * @note Documentación previa conservada:
- * param[in] p_clave Restricción que impidió el borrado.
- * return recorridos, experiencias, contrataciones de guía o evaluaciones.
- * security Interna: sin EXECUTE para los roles.
+ * @param p_clave Nombre de la restricción referencial que impide eliminar la
+ * ruta (TEXT).
+ *
+ * @return TEXT. Etiqueta de historial utilizada para construir mensajes de
+ * eliminación.
+ *
+ * @details Utiliza CASE para identificar la FK de recorridos, o prefijos de
+ * FK de experiencias, contrataciones y evaluaciones. Para otras restricciones
+ * devuelve una descripción genérica. Se declara IMMUTABLE porque el resultado
+ * depende únicamente del argumento.
+ *
+ * @security Auxiliar de uso interno que utiliza los privilegios del
+ * invocador; no autentica por sí mismo a los actores.
  */
 CREATE FUNCTION fn_historial_ruta(p_clave TEXT) RETURNS TEXT
 LANGUAGE sql IMMUTABLE
@@ -827,37 +1051,43 @@ AS $$
     END
 $$;
 
--- ------------------------------------------------------------
 /**
- * @brief Escribe los datos y la clave de una ruta, con mensajes claros si chocan.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_nombre Nombre del objeto (VARCHAR).
- * @param p_nuevo_estado nuevo estado (VARCHAR).
- * @param p_nuevo_municipio nuevo municipio (VARCHAR).
- * @param p_nuevo_nombre nuevo nombre (VARCHAR).
- * @param p_duracion Duración estimada (INTEGER).
- * @param p_horario horario (TIME).
- * @param p_dificultad dificultad (VARCHAR).
- * @details Escrituras declaradas: INSERT INTO ruta_turistica; UPDATE ruta_turistica.
+ * @brief Inserta o actualiza los datos generales de una ruta turística.
  *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado actual, o NULL para una ruta nueva.
- * param[in] p_municipio Municipio actual, o NULL para una ruta nueva.
- * param[in] p_nombre Nombre actual, o NULL para una ruta nueva.
- * param[in] p_nuevo_estado Estado que queda.
- * param[in] p_nuevo_municipio Municipio que queda.
- * param[in] p_nuevo_nombre Nombre que queda.
- * param[in] p_duracion Duración estimada en minutos.
- * param[in] p_horario Mejor horario de inicio.
- * param[in] p_dificultad Nivel de dificultad.
- * throws 23505: ya existe una ruta con ese nombre en el municipio; el mensaje no
- * dice de quién es (sección 8 de la spec).
- * throws 23503: el municipio no existe.
- * throws 23514: incumple RR-106 o RR-107.
- * security Interna: sin EXECUTE para los roles.
- * rr RR-106, RR-107
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_nombre Nombre de la ruta turística anterior; NULL solicita un alta
+ * (VARCHAR).
+ *
+ * @param p_nuevo_estado Nuevo estado de origen de la ruta (VARCHAR).
+ *
+ * @param p_nuevo_municipio Nuevo municipio de origen de la ruta (VARCHAR).
+ *
+ * @param p_nuevo_nombre Nuevo nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_duracion Duración estimada de la ruta (INTEGER).
+ *
+ * @param p_horario Mejor hora de inicio de la ruta (TIME).
+ *
+ * @param p_dificultad Nivel de dificultad de la ruta (VARCHAR).
+ *
+ * @details Si p_nombre es NULL, inserta la nueva clave natural y los
+ * atributos generales. En caso contrario actualiza la fila de la clave
+ * anterior con los valores nuevos; las FK ON UPDATE CASCADE correspondientes
+ * propagan el cambio. No comprueba por sí misma la propiedad de la ruta ni
+ * que UPDATE afecte una fila.
+ *
+ * Captura unique_violation y foreign_key_violation, identifica la restricción
+ * y emite mensajes específicos para la PK de ruta o la FK de municipio,
+ * conservando SQLSTATE y CONSTRAINT. Los errores restantes se relanzan.
+ *
+ * @security Auxiliar de uso interno que utiliza los privilegios del
+ * invocador; no autentica por sí mismo a los actores.
+ *
+ * @transaction Participa en la transacción del invocador; no realiza COMMIT
+ * ni ROLLBACK propios.
  */
 CREATE PROCEDURE sp_guardar_ruta_turistica(
     p_estado VARCHAR, p_municipio VARCHAR, p_nombre VARCHAR,
@@ -893,44 +1123,42 @@ EXCEPTION WHEN unique_violation OR foreign_key_violation THEN
 END;
 $$;
 
--- ------------------------------------------
--- HU-17.1: la ruta, sus datos (criterio 4, RR-107) y su secuencia (criterios 1 a 3).
--- El nombre repetido en el mismo municipio lo rechaza la clave (criterio 5).
--- ------------------------------------------------------------
 /**
- * @brief Registra una ruta fija con su secuencia de hitos y paradas.
- * @spec SDD-MR-04
+ * @brief Registra una ruta fija y su secuencia bajo identidad administrativa.
+ *
  * @restriction RR-107
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_nombre Nombre del objeto (VARCHAR).
- * @param p_duracion Duración estimada (INTEGER).
- * @param p_horario horario (TIME).
- * @param p_dificultad dificultad (VARCHAR).
- * @param p_secuencia Secuencia ordenada de elementos (JSONB).
- * @details Escrituras declaradas: INSERT INTO ruta_fija. Delega comprobaciones o cálculos en
- * fn_administrador_actual, sp_guardar_ruta_turistica, sp_guardar_secuencia_ruta.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_nombre Nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_duracion Duración estimada de la ruta (INTEGER).
+ *
+ * @param p_horario Mejor hora de inicio de la ruta (TIME).
+ *
+ * @param p_dificultad Nivel de dificultad de la ruta (VARCHAR).
+ *
+ * @param p_secuencia Arreglo ordenado de objetos de hitos y, cuando se
+ * admiten, paradas (JSONB).
+ *
+ * @details Valida al administrador, llama al auxiliar de escritura con clave
+ * anterior nula, inserta la especialización ruta_fija y guarda la secuencia
+ * admitiendo paradas. RR-107 exige los datos generales de una ruta fija; las
+ * reglas diferidas comprueban el estado final. Implementa HU-17.1.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @transaction Participa en la transacción del invocador; no realiza COMMIT
+ * ni ROLLBACK propios.
+ *
  * @see fn_administrador_actual
  * @see sp_guardar_ruta_turistica
  * @see sp_guardar_secuencia_ruta
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_nombre Nombre de la ruta.
- * param[in] p_duracion Duración estimada en minutos.
- * param[in] p_horario Mejor horario de inicio.
- * param[in] p_dificultad Nivel de dificultad: baja, media o alta.
- * param[in] p_secuencia Arreglo JSON de hitos y paradas en orden.
- * throws 23505: ya existe una ruta con ese nombre en el municipio.
- * throws 23503: el municipio, un hito o una parada no existe.
- * throws 23514: incumple RR-34, RR-107 o RR-108 a RR-111.
- * throws 22023: un elemento de la secuencia no es hito ni parada.
- * security Resuelve la identidad mediante fn_administrador_actual.
- * transaction Participa en la transacción del invocador.
- * rr RR-34, RR-107, RR-108, RR-109, RR-110, RR-111
  */
 CREATE PROCEDURE sp_registrar_ruta_fija(
     p_estado VARCHAR, p_municipio VARCHAR, p_nombre VARCHAR, p_duracion INTEGER, p_horario TIME,
@@ -950,27 +1178,32 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-17.2, criterio 1: el listado de rutas fijas, con cuántos hitos, paradas y guías tienen.
--- ------------------------------------------------------------
 /**
- * @brief Lista las rutas fijas.
- * @spec SDD-MR-04
- * @return TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR,
- * duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR, hitos
- * INTEGER, paradas INTEGER, guias INTEGER). Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: ruta_turistica, ruta_fija, v_ruta_conteo_hitos,
- * v_ruta_conteo_paradas, v_ruta_guias. Delega comprobaciones o cálculos en
- * fn_administrador_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_administrador_actual
+ * @brief Lista las rutas fijas junto con sus indicadores de composición.
  *
- * @note Documentación previa conservada:
- * return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR,
- * nombre_ruta VARCHAR, duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad
- * VARCHAR, hitos INTEGER, paradas INTEGER, guias INTEGER).
- * security Resuelve la identidad mediante fn_administrador_actual.
+ * @return TABLE con los siguientes atributos:
+ *
+ * - nombre_estado: Estado de la ruta o entidad consultada (VARCHAR).
+ * - nombre_municipio: Municipio de la ruta o entidad consultada (VARCHAR).
+ * - nombre_ruta: Nombre de la ruta (VARCHAR).
+ * - duracion_estimada: Duración estimada registrada (INTEGER).
+ * - mejor_horario_inicio: Hora de inicio recomendada (TIME).
+ * - nivel_dificultad: Nivel de dificultad registrado (VARCHAR).
+ * - hitos: Cantidad de hitos (INTEGER).
+ * - paradas: Cantidad de paradas (INTEGER).
+ * - guias: Cantidad de guías adscritos (INTEGER).
+ *
+ * @details Valida al administrador y une ruta_turistica con ruta_fija.
+ * Integra mediante LEFT JOIN los conteos de hitos, paradas y guías y utiliza
+ * COALESCE para devolver cero si falta un grupo. Ordena por estado, municipio
+ * y nombre. Implementa HU-17.2.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @see fn_administrador_actual
  */
 CREATE FUNCTION fn_consultar_rutas_fijas()
 RETURNS TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, duracion_estimada INTEGER,
@@ -1000,28 +1233,31 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- V17: los hitos y las paradas que el administrador puede poner en la secuencia de una
--- ruta fija (HU-17.1, criterio 1, y HU-17.3, criterio 1). La parada lleva el estado y
--- el municipio del tramo donde está (esta_en) y su modalidad.
--- ------------------------------------------------------------
 /**
- * @brief Lista los hitos y las paradas disponibles para la secuencia de una ruta fija.
- * @spec SDD-MR-04
- * @return TABLE (tipo TEXT, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia
- * VARCHAR, nombre VARCHAR, codigo_terminal VARCHAR, modalidad VARCHAR). Resultado según los
- * parámetros de la rutina.
- * @details Orígenes consultados: hito, parada_transporte, esta_en. Delega comprobaciones o
- * cálculos en fn_administrador_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_administrador_actual
+ * @brief Lista hitos y paradas disponibles para construir una ruta fija.
  *
- * @note Documentación previa conservada:
- * return Resultado de tipo TABLE (tipo TEXT, nombre_estado VARCHAR, nombre_municipio VARCHAR,
- * nombre_parroquia VARCHAR, nombre VARCHAR, codigo_terminal VARCHAR, modalidad VARCHAR).
- * throws 42501: la cuenta no es de un administrador.
- * security Resuelve la identidad mediante fn_administrador_actual.
+ * @return TABLE con los siguientes atributos:
+ *
+ * - tipo: Tipo de elemento (TEXT).
+ * - nombre_estado: Estado de la ruta o entidad consultada (VARCHAR).
+ * - nombre_municipio: Municipio de la ruta o entidad consultada (VARCHAR).
+ * - nombre_parroquia: Parroquia del hito (VARCHAR).
+ * - nombre: Denominación del elemento (VARCHAR).
+ * - codigo_terminal: Código de la parada (VARCHAR).
+ * - modalidad: Modalidad de transporte (VARCHAR).
+ *
+ * @details Valida al administrador. Integra el catálogo de hitos y el de
+ * paradas mediante UNION ALL; los atributos que no corresponden a cada tipo
+ * se representan mediante NULL tipado. Recupera el territorio del tramo de la
+ * parada mediante LEFT JOIN con esta_en. Ordena por tipo, estado, municipio y
+ * nombre. Sirve a V17.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @see fn_administrador_actual
  */
 CREATE FUNCTION fn_elementos_ruta_fija()
 RETURNS TABLE (tipo TEXT, nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR,
@@ -1046,33 +1282,38 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-17.2, criterio 2: secuencia, duración, horario, dificultad y guías de una ruta.
--- ------------------------------------------------------------
 /**
- * @brief Muestra una ruta fija con su secuencia y sus guías.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_nombre Nombre del objeto (VARCHAR).
- * @return TABLE (duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad
- * VARCHAR, secuencia JSONB, guias JSONB). Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: ruta_turistica, ruta_fija, v_ruta_guias. Delega
- * comprobaciones o cálculos en fn_administrador_actual, fn_secuencia_ruta.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found La ruta fija % no existe en %, %..
+ * @brief Consulta los datos, secuencia y guías de una ruta fija.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_nombre Nombre de la ruta turística (VARCHAR).
+ *
+ * @return TABLE con los siguientes atributos:
+ *
+ * - duracion_estimada: Duración estimada registrada (INTEGER).
+ * - mejor_horario_inicio: Hora de inicio recomendada (TIME).
+ * - nivel_dificultad: Nivel de dificultad registrado (VARCHAR).
+ * - secuencia: Arreglo JSONB ordenado de elementos (JSONB).
+ * - guias: Guías adscritos en arreglo JSONB (JSONB).
+ *
+ * @details Valida al administrador y limita la consulta a la especialización
+ * fija identificada por la clave recibida. Recupera la secuencia mediante
+ * fn_secuencia_ruta y los datos de guías mediante v_ruta_guias, utilizando []
+ * cuando no hay guías. Si RETURN QUERY no produce filas, informa
+ * inexistencia. Implementa HU-17.2.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @exception no_data_found La ruta fija % no existe en %, %.
+ *
  * @see fn_administrador_actual
  * @see fn_secuencia_ruta
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_nombre Nombre de la ruta.
- * return Resultado de tipo TABLE (duracion_estimada INTEGER, mejor_horario_inicio TIME,
- * nivel_dificultad VARCHAR, secuencia JSONB, guias JSONB).
- * throws P0002: la ruta fija no existe.
- * security Resuelve la identidad mediante fn_administrador_actual.
  */
 CREATE FUNCTION fn_consultar_ruta_fija(p_estado VARCHAR, p_municipio VARCHAR, p_nombre VARCHAR)
 RETURNS TABLE (duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR,
@@ -1101,53 +1342,50 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-17.3: datos, nombre y secuencia (criterio 1). Si el nombre choca con otra ruta,
--- se rechaza (criterio 5). Los criterios 2 a 4 los vuelven a exigir RR-34, RR-107 y
--- RR-108 a RR-111. p_secuencia en NULL conserva la secuencia que tiene.
--- ------------------------------------------------------------
 /**
- * @brief Modifica una ruta fija.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_nombre Nombre del objeto (VARCHAR).
- * @param p_nuevo_estado nuevo estado (VARCHAR).
- * @param p_nuevo_municipio nuevo municipio (VARCHAR).
- * @param p_nuevo_nombre nuevo nombre (VARCHAR).
- * @param p_duracion Duración estimada (INTEGER).
- * @param p_horario horario (TIME).
- * @param p_dificultad dificultad (VARCHAR).
- * @param p_secuencia Secuencia ordenada de elementos (JSONB).
- * @details Orígenes consultados: ruta_fija. Delega comprobaciones o cálculos en
- * fn_administrador_actual, sp_guardar_ruta_turistica, sp_guardar_secuencia_ruta,
- * fn_verificar_secuencia_ruta.
- * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found La ruta fija % no existe en %, %..
+ * @brief Modifica los datos y la secuencia de una ruta fija existente.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_nombre Nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_nuevo_estado Nuevo estado de origen de la ruta (VARCHAR).
+ *
+ * @param p_nuevo_municipio Nuevo municipio de origen de la ruta (VARCHAR).
+ *
+ * @param p_nuevo_nombre Nuevo nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_duracion Duración estimada de la ruta (INTEGER).
+ *
+ * @param p_horario Mejor hora de inicio de la ruta (TIME).
+ *
+ * @param p_dificultad Nivel de dificultad de la ruta (VARCHAR).
+ *
+ * @param p_secuencia Arreglo ordenado de objetos de hitos y, cuando se
+ * admiten, paradas (JSONB).
+ *
+ * @details Valida al administrador y comprueba la existencia del tipo fijo
+ * antes de modificar. Delega la actualización de los datos generales al
+ * auxiliar de escritura y la reconstrucción de la secuencia al auxiliar
+ * correspondiente. Las restricciones declarativas y triggers validan las
+ * nuevas asociaciones. Implementa HU-17.3.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @transaction Participa en la transacción del invocador; no realiza COMMIT
+ * ni ROLLBACK propios.
+ *
+ * @exception no_data_found La ruta fija % no existe en %, %.
+ *
  * @see fn_administrador_actual
  * @see sp_guardar_ruta_turistica
  * @see sp_guardar_secuencia_ruta
  * @see fn_verificar_secuencia_ruta
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado actual de la ruta.
- * param[in] p_municipio Municipio actual de la ruta.
- * param[in] p_nombre Nombre actual de la ruta.
- * param[in] p_nuevo_estado Estado nuevo.
- * param[in] p_nuevo_municipio Municipio nuevo.
- * param[in] p_nuevo_nombre Nombre nuevo.
- * param[in] p_duracion Duración estimada en minutos.
- * param[in] p_horario Mejor horario de inicio.
- * param[in] p_dificultad Nivel de dificultad.
- * param[in] p_secuencia Secuencia completa nueva, o NULL para conservarla.
- * throws P0002: la ruta fija no existe.
- * throws 23505: ya existe otra ruta con el nombre nuevo.
- * throws 23514: incumple RR-34, RR-107 o RR-108 a RR-111.
- * security Resuelve la identidad mediante fn_administrador_actual.
- * transaction Participa en la transacción del invocador.
- * rr RR-34, RR-107, RR-108, RR-109, RR-110, RR-111
  */
 CREATE PROCEDURE sp_modificar_ruta_fija(
     p_estado VARCHAR, p_municipio VARCHAR, p_nombre VARCHAR,
@@ -1178,34 +1416,33 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-17.4: sin historial se elimina con su secuencia y sus guías (criterio 1). Con
--- recorridos, experiencias o contrataciones, las claves con ON DELETE RESTRICT lo
--- impiden y el mensaje dice qué tiene (criterio 2).
--- ------------------------------------------------------------
 /**
- * @brief Elimina una ruta fija sin historial.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_nombre Nombre del objeto (VARCHAR).
- * @details Orígenes consultados: ruta_turistica, ruta_fija. Escrituras declaradas: DELETE
- * FROM ruta_turistica. Delega comprobaciones o cálculos en fn_administrador_actual,
- * fn_historial_ruta.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_administrador_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found La ruta fija % no existe en %, %..
+ * @brief Elimina una ruta fija cuando sus referencias lo permiten.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_nombre Nombre de la ruta turística (VARCHAR).
+ *
+ * @details Valida al administrador. El DELETE sobre ruta_turistica incorpora
+ * EXISTS sobre ruta_fija, de modo que el tipo se comprueba en la propia
+ * sentencia. Si no afecta filas informa inexistencia. Captura violaciones de
+ * FK o RESTRICT y utiliza fn_historial_ruta para explicar por qué se conserva
+ * el historial. Implementa HU-17.4.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @transaction Participa en la transacción del invocador; no realiza COMMIT
+ * ni ROLLBACK propios.
+ *
+ * @exception no_data_found La ruta fija % no existe en %, %.
+ *
  * @see fn_administrador_actual
  * @see fn_historial_ruta
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_nombre Nombre de la ruta.
- * throws P0002: la ruta fija no existe.
- * throws 23001: la ruta tiene recorridos, experiencias, contrataciones o evaluaciones.
- * security Resuelve la identidad mediante fn_administrador_actual.
- * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_eliminar_ruta_fija(p_estado VARCHAR, p_municipio VARCHAR, p_nombre VARCHAR)
 LANGUAGE plpgsql
@@ -1235,42 +1472,50 @@ EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
 END;
 $$;
 
--- ------------------------------------------
--- HU-03: rutas con al menos un hito de la categoría y origen en el municipio o el
--- estado elegido (criterio 2). Por RR-111 el origen está en el municipio de la ruta.
--- Aparecen las fijas y las dinámicas públicas, no las privadas (criterio 3). Sin
--- resultados la lista viene vacía, y la interfaz lo indica (criterio 4).
--- ------------------------------------------------------------
 /**
- * @brief Lista las rutas de una categoría en un estado o un municipio.
- * @spec SDD-MR-04
- * @param p_denominacion denominacion (VARCHAR).
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR DEFAULT NULL).
- * @return TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR,
- * tipo_ruta TEXT, duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad
- * VARCHAR, origen VARCHAR, hitos_categoria INTEGER, total_hitos INTEGER,
- * calificacion_promedio NUMERIC, evaluaciones INTEGER, creador TEXT). Resultado según los
- * parámetros de la rutina.
- * @details Orígenes consultados: ruta_turistica, conforma, clasifica, ruta_fija,
- * ruta_dinamica, crea, visitante, v_ruta_evaluacion. Delega comprobaciones o cálculos en
- * fn_visitante_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_visitante_actual
+ * @brief Busca rutas públicas o fijas por categoría de hito y territorio.
  *
- * @note Documentación previa conservada:
- * param[in] p_denominacion Denominación de la categoría de hito.
- * param[in] p_estado Estado elegido.
- * param[in] p_municipio Municipio elegido, o NULL para todo el estado.
- * return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR,
- * nombre_ruta VARCHAR, tipo_ruta TEXT, duracion_estimada INTEGER, mejor_horario_inicio TIME,
- * nivel_dificultad VARCHAR, origen VARCHAR, hitos_categoria INTEGER, total_hitos INTEGER,
- * calificacion_promedio NUMERIC, evaluaciones INTEGER, creador TEXT).
- * note Para V02: el origen es el primer hito de la secuencia; la calificación es el
- * promedio de las evaluaciones de la ruta, con un decimal, o NULL si no tiene; el
- * creador es el visitante de una ruta dinámica, o NULL en una fija.
- * security Resuelve la identidad mediante fn_visitante_actual.
+ * @param p_denominacion Denominación de la categoría de hito seleccionada
+ * (VARCHAR).
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada; NULL incluye todos los
+ * municipios del estado (VARCHAR DEFAULT NULL).
+ *
+ * @return TABLE con los siguientes atributos:
+ *
+ * - nombre_estado: Estado de la ruta o entidad consultada (VARCHAR).
+ * - nombre_municipio: Municipio de la ruta o entidad consultada (VARCHAR).
+ * - nombre_ruta: Nombre de la ruta (VARCHAR).
+ * - tipo_ruta: Tipo de ruta: fija o dinámica (TEXT).
+ * - duracion_estimada: Duración estimada registrada (INTEGER).
+ * - mejor_horario_inicio: Hora de inicio recomendada (TIME).
+ * - nivel_dificultad: Nivel de dificultad registrado (VARCHAR).
+ * - origen: Nombre del hito de origen (VARCHAR).
+ * - hitos_categoria: Cantidad de hitos de la categoría solicitada (INTEGER).
+ * - total_hitos: Cantidad de hitos de la secuencia actual (INTEGER).
+ * - calificacion_promedio: Calificación promedio; NULL si no hay valoraciones (NUMERIC).
+ * - evaluaciones: Cantidad de evaluaciones (INTEGER).
+ * - creador: Nombre completo del creador, cuando corresponde (TEXT).
+ *
+ * @details Valida al visitante. Une cada ruta con todos sus hitos y utiliza
+ * LEFT JOIN con clasifica restringida a la categoría solicitada. Agrupa por
+ * ruta: count(k.denominacion) cuenta coincidencias, count(*) cuenta hitos y
+ * array_agg ordenado permite obtener el hito de origen. HAVING exige al menos
+ * una coincidencia.
+ *
+ * Filtra por estado y, opcionalmente, municipio; incluye rutas fijas y
+ * dinámicas públicas, no privadas. Incorpora datos de creador y valoración
+ * mediante uniones auxiliares. Devuelve una lista vacía cuando no hay
+ * coincidencias. Implementa HU-03.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @see fn_visitante_actual
  */
 CREATE FUNCTION fn_listar_rutas(p_denominacion VARCHAR, p_estado VARCHAR, p_municipio VARCHAR DEFAULT NULL)
 RETURNS TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, tipo_ruta TEXT,
@@ -1322,24 +1567,23 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-03, criterio 1: el visitante elige una categoría y un municipio o un estado. Las
--- consultas del catálogo son del administrador; estas dan al visitante solo los
--- nombres que necesita para filtrar.
--- ------------------------------------------------------------
 /**
- * @brief Lista las categorías de hito para filtrar rutas.
- * @spec SDD-MR-04
- * @return TABLE (denominacion VARCHAR). Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: categoria. Delega comprobaciones o cálculos en
- * fn_visitante_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_visitante_actual
+ * @brief Recupera las categorías disponibles para explorar rutas.
  *
- * @note Documentación previa conservada:
- * return Resultado de tipo TABLE (denominacion VARCHAR).
- * security Resuelve la identidad mediante fn_visitante_actual.
+ * @return TABLE con los siguientes atributos:
+ *
+ * - denominacion: Denominación de la categoría (VARCHAR).
+ *
+ * @details Comprueba la identidad del visitante y devuelve únicamente las
+ * denominaciones de categoria, ordenadas por nombre. Proporciona las opciones
+ * del filtro de HU-03, sin conceder acceso administrativo al catálogo.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @see fn_visitante_actual
  */
 CREATE FUNCTION fn_categorias_explorar()
 RETURNS TABLE (denominacion VARCHAR)
@@ -1354,19 +1598,23 @@ END;
 $$;
 
 /**
- * @brief Lista los estados y sus municipios para filtrar rutas.
- * @spec SDD-MR-04
- * @return TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR). Resultado según los
- * parámetros de la rutina.
- * @details Orígenes consultados: municipio. Delega comprobaciones o cálculos en
- * fn_visitante_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_visitante_actual
+ * @brief Recupera los estados y municipios disponibles para explorar rutas.
  *
- * @note Documentación previa conservada:
- * return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR).
- * security Resuelve la identidad mediante fn_visitante_actual.
+ * @return TABLE con los siguientes atributos:
+ *
+ * - nombre_estado: Estado de la ruta o entidad consultada (VARCHAR).
+ * - nombre_municipio: Municipio de la ruta o entidad consultada (VARCHAR).
+ *
+ * @details Valida al visitante y proyecta las claves territoriales de
+ * municipio ordenadas por estado y municipio. Proporciona las opciones de
+ * filtro de HU-03.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @see fn_visitante_actual
  */
 CREATE FUNCTION fn_territorios_explorar()
 RETURNS TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR)
@@ -1381,39 +1629,42 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- V04: cabecera y secuencia del detalle de ruta. Junta lo que la ficha muestra antes de
--- las pestañas: los datos de la ruta, las categorías de sus hitos, la calificación, los
--- guías adscritos de la ruta fija (HU-28, criterio 4) y los pasos con su distancia desde
--- el paso anterior (la misma de HU-04, criterio 4). Usa la regla única de visibilidad:
--- una ruta ajena responde como una ruta que no existe (sección 8 del spec).
--- ------------------------------------------------------------
 /**
- * @brief Devuelve la cabecera y la secuencia de una ruta para el detalle de V04.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @return TABLE (tipo_ruta TEXT, duracion_estimada INTEGER, mejor_horario_inicio TIME,
- * nivel_dificultad VARCHAR, categorias VARCHAR[], calificacion_promedio NUMERIC, evaluaciones
- * INTEGER, guias VARCHAR[], pasos JSONB). Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: ruta_turistica, ruta_fija, v_ruta_categorias,
- * v_ruta_evaluacion, v_ruta_guias, v_ruta_pasos. Delega comprobaciones o cálculos en
- * fn_visitante_actual, fn_ruta_visible.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @brief Consulta la cabecera y los puntos de una ruta visible para el
+ * visitante.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ *
+ * @return TABLE con los siguientes atributos:
+ *
+ * - tipo_ruta: Tipo de ruta: fija o dinámica (TEXT).
+ * - duracion_estimada: Duración estimada registrada (INTEGER).
+ * - mejor_horario_inicio: Hora de inicio recomendada (TIME).
+ * - nivel_dificultad: Nivel de dificultad registrado (VARCHAR).
+ * - categorias: Arreglo de categorías de hitos (VARCHAR[]).
+ * - calificacion_promedio: Calificación promedio; NULL si no hay valoraciones (NUMERIC).
+ * - evaluaciones: Cantidad de evaluaciones (INTEGER).
+ * - guias: Guías adscritos en arreglo de RTN (VARCHAR[]).
+ * - pasos: Arreglo JSONB de puntos ordenados (JSONB).
+ *
+ * @details Resuelve al visitante y llama a fn_ruta_visible antes de recuperar
+ * datos. Une la ruta con sus categorías, evaluaciones, guías y puntos
+ * agrupados. Utiliza LEFT JOIN y COALESCE para representar listas vacías y
+ * conteos sin asociaciones; conserva NULL para una calificación inexistente.
+ * La respuesta sirve a V04 e incluye distancias geométricas entre puntos y
+ * claves de hitos para su ficha.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
  * @see fn_visitante_actual
  * @see fn_ruta_visible
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_ruta Nombre de la ruta.
- * return Resultado de tipo TABLE (tipo_ruta TEXT, duracion_estimada INTEGER,
- * mejor_horario_inicio TIME, nivel_dificultad VARCHAR, categorias VARCHAR[],
- * calificacion_promedio NUMERIC, evaluaciones INTEGER, guias VARCHAR[], pasos JSONB).
- * throws P0002: la ruta no existe o el visitante no la puede consultar.
- * security Resuelve la identidad mediante fn_visitante_actual.
  */
 CREATE FUNCTION fn_detalle_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR)
 RETURNS TABLE (tipo_ruta TEXT, duracion_estimada INTEGER, mejor_horario_inicio TIME,
@@ -1450,48 +1701,45 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-25.1: hitos en orden, transporte y visibilidad (criterios 1 y 3); duración,
--- horario y dificultad pueden quedar en blanco (criterio 5). La ruta queda a nombre
--- del visitante de la sesión (RR-22, RR-36). Solo lleva hitos (criterio 1).
--- ------------------------------------------------------------
 /**
- * @brief Registra una ruta dinámica del visitante de la sesión.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_nombre Nombre del objeto (VARCHAR).
- * @param p_visibilidad Visibilidad de la ruta (VARCHAR).
- * @param p_preferencia preferencia (VARCHAR).
- * @param p_duracion Duración estimada (INTEGER).
- * @param p_horario horario (TIME).
- * @param p_dificultad dificultad (VARCHAR).
- * @param p_hitos hitos (JSONB).
- * @details Escrituras declaradas: INSERT INTO ruta_dinamica; INSERT INTO crea. Delega
- * comprobaciones o cálculos en fn_visitante_actual, sp_guardar_ruta_turistica,
- * sp_guardar_secuencia_ruta.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
+ * @brief Registra una ruta dinámica a nombre del visitante autenticado.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_nombre Nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_visibilidad Visibilidad solicitada de la ruta dinámica (VARCHAR).
+ *
+ * @param p_preferencia Preferencia de transporte de la ruta dinámica
+ * (VARCHAR).
+ *
+ * @param p_duracion Duración estimada de la ruta (INTEGER).
+ *
+ * @param p_horario Mejor hora de inicio de la ruta (TIME).
+ *
+ * @param p_dificultad Nivel de dificultad de la ruta (VARCHAR).
+ *
+ * @param p_hitos Arreglo JSONB ordenado de objetos de hitos (JSONB).
+ *
+ * @details Resuelve la identidad con fn_visitante_actual, crea la ruta
+ * general mediante el auxiliar, inserta la especialización dinámica con
+ * visibilidad y preferencia de transporte, registra al creador en crea y
+ * guarda los hitos sin admitir paradas. La duración, horario y dificultad
+ * pueden quedar sin valor conforme a HU-25.1.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @transaction Participa en la transacción del invocador; no realiza COMMIT
+ * ni ROLLBACK propios.
+ *
  * @see fn_visitante_actual
  * @see sp_guardar_ruta_turistica
  * @see sp_guardar_secuencia_ruta
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_nombre Nombre de la ruta.
- * param[in] p_visibilidad privada o pública.
- * param[in] p_preferencia Preferencia de transporte.
- * param[in] p_duracion Duración estimada, o NULL.
- * param[in] p_horario Mejor horario de inicio, o NULL.
- * param[in] p_dificultad Nivel de dificultad, o NULL.
- * param[in] p_hitos Arreglo JSON de hitos en orden de visita.
- * throws 23505: ya existe una ruta con ese nombre en el municipio.
- * throws 23514: incumple RR-34, RR-106, RR-109 o RR-111.
- * throws 22023: un elemento no es un hito.
- * security Resuelve la identidad mediante fn_visitante_actual.
- * transaction Participa en la transacción del invocador.
- * rr RR-22, RR-34, RR-36, RR-106, RR-109, RR-111
  */
 CREATE PROCEDURE sp_registrar_ruta_dinamica(
     p_estado VARCHAR, p_municipio VARCHAR, p_nombre VARCHAR, p_visibilidad VARCHAR, p_preferencia VARCHAR,
@@ -1515,28 +1763,34 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-25.2, criterio 1: solo las rutas del visitante de la sesión, privadas y públicas.
--- ------------------------------------------------------------
 /**
- * @brief Lista las rutas dinámicas del visitante de la sesión.
- * @spec SDD-MR-04
- * @return TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR,
- * visibilidad VARCHAR, preferencia_transporte VARCHAR, duracion_estimada INTEGER,
- * mejor_horario_inicio TIME, nivel_dificultad VARCHAR, hitos INTEGER, recorridos INTEGER).
- * Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: crea, ruta_dinamica, ruta_turistica, v_ruta_conteo_hitos,
- * v_ruta_conteo_recorridos. Delega comprobaciones o cálculos en fn_visitante_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_visitante_actual
+ * @brief Lista exclusivamente las rutas dinámicas del visitante actual.
  *
- * @note Documentación previa conservada:
- * return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR,
- * nombre_ruta VARCHAR, visibilidad VARCHAR, preferencia_transporte VARCHAR, duracion_estimada
- * INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR, hitos INTEGER, recorridos
- * INTEGER).
- * security Resuelve la identidad mediante fn_visitante_actual.
+ * @return TABLE con los siguientes atributos:
+ *
+ * - nombre_estado: Estado de la ruta o entidad consultada (VARCHAR).
+ * - nombre_municipio: Municipio de la ruta o entidad consultada (VARCHAR).
+ * - nombre_ruta: Nombre de la ruta (VARCHAR).
+ * - visibilidad: Visibilidad de la ruta dinámica (VARCHAR).
+ * - preferencia_transporte: Preferencia de transporte registrada (VARCHAR).
+ * - duracion_estimada: Duración estimada registrada (INTEGER).
+ * - mejor_horario_inicio: Hora de inicio recomendada (TIME).
+ * - nivel_dificultad: Nivel de dificultad registrado (VARCHAR).
+ * - hitos: Cantidad de hitos (INTEGER).
+ * - recorridos: Cantidad de recorridos asociados (INTEGER).
+ *
+ * @details Resuelve al visitante y utiliza crea como relación de pertenencia,
+ * unida a ruta_dinamica y ruta_turistica. Incluye rutas públicas y privadas
+ * propias. Agrega mediante LEFT JOIN el conteo de hitos y de recorridos
+ * asociados; este último apoya la interfaz de eliminación de V07, sin
+ * sustituir las FK. Implementa HU-25.2.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @see fn_visitante_actual
  */
 CREATE FUNCTION fn_consultar_mis_rutas()
 RETURNS TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_ruta VARCHAR, visibilidad VARCHAR,
@@ -1571,25 +1825,27 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- V07 (HU-25.1, criterio 1): los hitos registrados que el visitante puede poner en la
--- secuencia de su ruta dinámica.
--- ------------------------------------------------------------
 /**
  * @brief Lista los hitos disponibles para la secuencia de una ruta dinámica.
- * @spec SDD-MR-04
- * @return TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR,
- * nombre_hito VARCHAR). Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: hito. Delega comprobaciones o cálculos en
- * fn_visitante_actual.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @see fn_visitante_actual
  *
- * @note Documentación previa conservada:
- * return Resultado de tipo TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR,
- * nombre_parroquia VARCHAR, nombre_hito VARCHAR).
- * security Resuelve la identidad mediante fn_visitante_actual.
+ * @return TABLE con los siguientes atributos:
+ *
+ * - nombre_estado: Estado de la ruta o entidad consultada (VARCHAR).
+ * - nombre_municipio: Municipio de la ruta o entidad consultada (VARCHAR).
+ * - nombre_parroquia: Parroquia del hito (VARCHAR).
+ * - nombre_hito: Nombre del hito (VARCHAR).
+ *
+ * @details Comprueba la identidad del visitante y proyecta la clave natural
+ * de los hitos existentes, ordenados por estado, municipio, nombre del hito y
+ * parroquia. No incluye paradas de transporte. Proporciona las opciones de
+ * V07.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @see fn_visitante_actual
  */
 CREATE FUNCTION fn_hitos_ruta_dinamica()
 RETURNS TABLE (nombre_estado VARCHAR, nombre_municipio VARCHAR, nombre_parroquia VARCHAR, nombre_hito VARCHAR)
@@ -1607,36 +1863,38 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-25.2, criterio 2: hitos, orden y preferencia de transporte de una ruta propia.
--- La ruta de otro visitante responde igual que una que no existe (sección 8).
--- ------------------------------------------------------------
 /**
- * @brief Muestra una ruta dinámica del visitante de la sesión.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_nombre Nombre del objeto (VARCHAR).
- * @return TABLE (visibilidad VARCHAR, preferencia_transporte VARCHAR, duracion_estimada
- * INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR, hitos JSONB). Resultado según
- * los parámetros de la rutina.
- * @details Orígenes consultados: crea, ruta_dinamica, ruta_turistica. Delega comprobaciones o
- * cálculos en fn_visitante_actual, fn_secuencia_ruta.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found No tienes una ruta llamada % en %, %..
+ * @brief Consulta la configuración y los hitos de una ruta dinámica propia.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_nombre Nombre de la ruta turística (VARCHAR).
+ *
+ * @return TABLE con los siguientes atributos:
+ *
+ * - visibilidad: Visibilidad de la ruta dinámica (VARCHAR).
+ * - preferencia_transporte: Preferencia de transporte registrada (VARCHAR).
+ * - duracion_estimada: Duración estimada registrada (INTEGER).
+ * - mejor_horario_inicio: Hora de inicio recomendada (TIME).
+ * - nivel_dificultad: Nivel de dificultad registrado (VARCHAR).
+ * - hitos: Arreglo JSONB de hitos ordenados (JSONB).
+ *
+ * @details Resuelve al visitante y une crea con las dos relaciones de ruta,
+ * restringiendo la clave y el creador. Recupera visibilidad, preferencia,
+ * datos generales y secuencia mediante fn_secuencia_ruta. Una ruta ajena y
+ * una inexistente producen el mismo error. Implementa HU-25.2.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @exception no_data_found No tienes una ruta llamada % en %, %.
+ *
  * @see fn_visitante_actual
  * @see fn_secuencia_ruta
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_nombre Nombre de la ruta.
- * return Resultado de tipo TABLE (visibilidad VARCHAR, preferencia_transporte VARCHAR,
- * duracion_estimada INTEGER, mejor_horario_inicio TIME, nivel_dificultad VARCHAR, hitos
- * JSONB).
- * throws P0002: el visitante no tiene esa ruta.
- * security Resuelve la identidad mediante fn_visitante_actual.
  */
 CREATE FUNCTION fn_consultar_mi_ruta(p_estado VARCHAR, p_municipio VARCHAR, p_nombre VARCHAR)
 RETURNS TABLE (visibilidad VARCHAR, preferencia_transporte VARCHAR, duracion_estimada INTEGER,
@@ -1667,59 +1925,55 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-25.3: solo su creador la modifica (criterio 1): la fila de crea del visitante de
--- la sesión se bloquea antes de cambiar nada (contrato de seguridad, sección 4).
--- Hitos, orden, transporte y visibilidad (criterios 2 y 3); RR-34 sigue exigiéndose
--- (criterio 4) y el nombre de otra ruta se rechaza (criterio 5). p_hitos en NULL
--- conserva la secuencia.
--- ------------------------------------------------------------
 /**
- * @brief Modifica una ruta dinámica del visitante de la sesión.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_nombre Nombre del objeto (VARCHAR).
- * @param p_nuevo_estado nuevo estado (VARCHAR).
- * @param p_nuevo_municipio nuevo municipio (VARCHAR).
- * @param p_nuevo_nombre nuevo nombre (VARCHAR).
- * @param p_visibilidad Visibilidad de la ruta (VARCHAR).
- * @param p_preferencia preferencia (VARCHAR).
- * @param p_duracion Duración estimada (INTEGER).
- * @param p_horario horario (TIME).
- * @param p_dificultad dificultad (VARCHAR).
- * @param p_hitos hitos (JSONB).
- * @details Orígenes consultados: crea. Escrituras declaradas: UPDATE ruta_dinamica. Delega
- * comprobaciones o cálculos en fn_visitante_actual, sp_guardar_ruta_turistica,
- * sp_guardar_secuencia_ruta, fn_verificar_secuencia_ruta.
- * @note Bloqueos de filas: FOR UPDATE. Se conservan según la transacción del llamador.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found No tienes una ruta llamada % en %, %..
+ * @brief Modifica una ruta dinámica perteneciente al visitante actual.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_nombre Nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_nuevo_estado Nuevo estado de origen de la ruta (VARCHAR).
+ *
+ * @param p_nuevo_municipio Nuevo municipio de origen de la ruta (VARCHAR).
+ *
+ * @param p_nuevo_nombre Nuevo nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_visibilidad Visibilidad solicitada de la ruta dinámica (VARCHAR).
+ *
+ * @param p_preferencia Preferencia de transporte de la ruta dinámica
+ * (VARCHAR).
+ *
+ * @param p_duracion Duración estimada de la ruta (INTEGER).
+ *
+ * @param p_horario Mejor hora de inicio de la ruta (TIME).
+ *
+ * @param p_dificultad Nivel de dificultad de la ruta (VARCHAR).
+ *
+ * @param p_hitos Arreglo JSONB ordenado de objetos de hitos; NULL conserva la
+ * secuencia existente (JSONB).
+ *
+ * @details Resuelve al visitante y bloquea con FOR UPDATE su asociación en
+ * crea antes de modificar. Actualiza la clave y datos generales, luego
+ * visibilidad y preferencia de la especialización. Si p_hitos no es NULL
+ * reemplaza la secuencia sin admitir paradas; en caso contrario conserva las
+ * asociaciones y vuelve a verificar su integridad. Implementa HU-25.3.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @exception no_data_found No tienes una ruta llamada % en %, %.
+ *
+ * @transaction El bloqueo de la asociación y las escrituras pertenecen a la
+ * transacción del invocador.
+ *
  * @see fn_visitante_actual
  * @see sp_guardar_ruta_turistica
  * @see sp_guardar_secuencia_ruta
  * @see fn_verificar_secuencia_ruta
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado actual de la ruta.
- * param[in] p_municipio Municipio actual de la ruta.
- * param[in] p_nombre Nombre actual de la ruta.
- * param[in] p_nuevo_estado Estado nuevo.
- * param[in] p_nuevo_municipio Municipio nuevo.
- * param[in] p_nuevo_nombre Nombre nuevo.
- * param[in] p_visibilidad privada o pública.
- * param[in] p_preferencia Preferencia de transporte.
- * param[in] p_duracion Duración estimada, o NULL.
- * param[in] p_horario Mejor horario de inicio, o NULL.
- * param[in] p_dificultad Nivel de dificultad, o NULL.
- * param[in] p_hitos Hitos nuevos en orden, o NULL para conservarlos.
- * throws P0002: el visitante no tiene esa ruta.
- * throws 23505: ya existe otra ruta con el nombre nuevo.
- * throws 23514: incumple RR-34, RR-106, RR-109 o RR-111.
- * security Resuelve la identidad mediante fn_visitante_actual.
- * transaction Participa en la transacción del invocador.
- * rr RR-34, RR-106, RR-109, RR-111
  */
 CREATE PROCEDURE sp_modificar_ruta_dinamica(
     p_estado VARCHAR, p_municipio VARCHAR, p_nombre VARCHAR,
@@ -1756,32 +2010,32 @@ BEGIN
 END;
 $$;
 
--- ------------------------------------------
--- HU-25.4: solo su creador la elimina (criterio 1); sin historial se elimina
--- (criterio 2); con recorridos o experiencias, ON DELETE RESTRICT lo impide (criterio 3).
--- ------------------------------------------------------------
 /**
- * @brief Elimina una ruta dinámica del visitante de la sesión.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_nombre Nombre del objeto (VARCHAR).
- * @details Orígenes consultados: ruta_turistica, crea. Escrituras declaradas: DELETE FROM
- * ruta_turistica. Delega comprobaciones o cálculos en fn_visitante_actual, fn_historial_ruta.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found No tienes una ruta llamada % en %, %..
+ * @brief Elimina una ruta propia cuando sus referencias permiten hacerlo.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_nombre Nombre de la ruta turística (VARCHAR).
+ *
+ * @details Resuelve al visitante y comprueba la pertenencia mediante EXISTS
+ * sobre crea dentro del DELETE. No distingue una ruta ajena de una
+ * inexistente. Captura violaciones referenciales y utiliza fn_historial_ruta
+ * para informar el historial que impide la eliminación. Implementa HU-25.4.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @transaction Participa en la transacción del invocador; no realiza COMMIT
+ * ni ROLLBACK propios.
+ *
+ * @exception no_data_found No tienes una ruta llamada % en %, %.
+ *
  * @see fn_visitante_actual
  * @see fn_historial_ruta
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_nombre Nombre de la ruta.
- * throws P0002: el visitante no tiene esa ruta.
- * throws 23001: la ruta tiene recorridos, experiencias o evaluaciones.
- * security Resuelve la identidad mediante fn_visitante_actual.
- * transaction Participa en la transacción del invocador.
  */
 CREATE PROCEDURE sp_eliminar_ruta_dinamica(p_estado VARCHAR, p_municipio VARCHAR, p_nombre VARCHAR)
 LANGUAGE plpgsql
@@ -1812,37 +2066,42 @@ EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
 END;
 $$;
 
--- ------------------------------------------
--- Visibilidad de una ruta para quien la consulta o la recorre (HU-25.1, criterio 3, y
--- adscripción del guía en `sirve`).
--- ------------------------------------------------------------
 /**
- * @brief Determina si una ruta es visible para el visitante indicado.
- * @spec SDD-MR-04
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @param p_visitante visitante (VARCHAR).
- * @param p_rtn rtn (VARCHAR).
- * @param p_licencia licencia (VARCHAR).
- * @return VARCHAR. Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: ruta_turistica, ruta_fija, ruta_dinamica, crea, sirve.
- * @exception no_data_found No hay una ruta llamada % en %, % que puedas consultar..
+ * @brief Comprueba la visibilidad de una ruta para un visitante o guía y
+ * recupera su preferencia.
  *
- * @note Documentación previa conservada:
- * note Regla única de visibilidad para las consultas de HU-04, HU-05, VA-1 y VA-2.
- * param[in] p_estado Estado de la ruta.
- * param[in] p_municipio Municipio de la ruta.
- * param[in] p_ruta Nombre de la ruta.
- * param[in] p_visitante Cédula o pasaporte del visitante de la sesión, o NULL.
- * param[in] p_rtn RTN del guía de la sesión, o NULL.
- * param[in] p_licencia Código de licencia del guía de la sesión, o NULL.
- * return Preferencia de transporte de la ruta dinámica, o NULL si es fija.
- * throws P0002: la ruta no existe o quien consulta no la puede recorrer; las dos
- * responden igual, para no revelar rutas ajenas.
- * security Interna: sin EXECUTE para los roles. El visitante recorre una ruta fija,
- * una dinámica pública o una dinámica suya (HU-25.1, criterio 3); el guía,
- * las rutas a las que está adscrito (`sirve`).
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ *
+ * @param p_visitante Cédula o pasaporte del visitante resuelto por la rutina
+ * invocadora; NULL si no corresponde (VARCHAR).
+ *
+ * @param p_rtn RTN del guía resuelto por la rutina invocadora; NULL si no
+ * corresponde (VARCHAR).
+ *
+ * @param p_licencia Código de licencia del guía (VARCHAR).
+ *
+ * @return VARCHAR. Preferencia de transporte de la ruta dinámica, o NULL
+ * cuando no existe tal preferencia.
+ *
+ * @details Busca la ruta por clave natural. Para un visitante admite una ruta
+ * fija, dinámica pública o creada por él; para un guía exige adscripción en
+ * sirve mediante RTN y licencia. La ausencia de una fila autorizada provoca
+ * no_data_found.
+ *
+ * Una ruta fija puede devolver NULL porque no posee preferencia dinámica;
+ * NULL no significa denegación. Se declara STABLE y recibe la identidad desde
+ * la rutina que la invoca.
+ *
+ * @exception no_data_found No hay una ruta llamada % en %, % que puedas
+ * consultar.
+ *
+ * @security Función auxiliar con privilegios del invocador. Los parámetros de
+ * identidad deben proceder de una resolución confiable de la cuenta; esta
+ * función no autentica por sí misma.
  */
 CREATE FUNCTION fn_ruta_visible(p_estado VARCHAR, p_municipio VARCHAR, p_ruta VARCHAR,
                                 p_visitante VARCHAR, p_rtn VARCHAR, p_licencia VARCHAR)

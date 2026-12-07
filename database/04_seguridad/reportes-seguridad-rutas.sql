@@ -1,34 +1,73 @@
 -- ============================================================
 /**
  * @file database/04_seguridad/reportes-seguridad-rutas.sql
+ *
  * @author Javier Otero
- * @brief Permisos de ejecución de reportes seguridad rutas.
+ *
+ * @brief Autoriza al visitante a consultar el semáforo de seguridad de rutas
+ * (VA-4).
+ *
  * @spec SDD-TP-09
+ *
  * @role rol_visitante
- * @pre Las rutinas y roles indicados deben existir.
- * @security Los permisos se conceden por firma; EXECUTE no concede SELECT ni
- * escritura directa en tablas. Las comprobaciones de identidad y autorización
- * por registro pertenecen a la rutina y, cuando procede, a RLS.
+ *
+ * @privileges
+ * rol_visitante:
+ * 1. fn_seguridad_ruta
+ *
+ * @pre Los roles y las firmas de las rutinas de la fase 03 deben existir. La
+ * construcción se ejecuta con autoridad suficiente para administrar los
+ * privilegios.
+ *
+ * @details La función reúne valoraciones e incidencias activas de una ruta.
+ * El diseño exige resolver la identidad mediante fn_visitante_actual() y
+ * comprobar su visibilidad en fn_ruta_visible().
+ *
+ * @security EXECUTE habilita la invocación de la firma, no SELECT ni
+ * escrituras directas sobre tablas. La visibilidad se comprueba dentro de
+ * fn_seguridad_ruta mediante la sobrecarga de cuatro argumentos de
+ * fn_ruta_visible, con retorno BOOLEAN, definida en patrimonio-hitos.sql.
+ *
+ * @note La fase 00 establece la revocación de EXECUTE por defecto para las
+ * rutinas creadas por rv_owner; este archivo únicamente concede los permisos
+ * enumerados.
+ *
+ * @see specs/territory-heritage/reportes-seguridad-rutas/spec.md
+ *
+ * @see database/03_reglas/reportes-seguridad-rutas.sql
+ *
+ * @see docs/development/security.md
+ *
  * @see SDD-SEG
  */
 -- ============================================================
 
--- 04_seguridad/reportes-seguridad-rutas.sql
--- Responsable: Javier Otero
-
 /**
- * @brief Fija la resolución de nombres de las firmas en esta sesión.
- * @warning Los esquemas de búsqueda deben restringir CREATE a roles de confianza.
+ * @brief Configura la resolución de nombres en la sesión de construcción.
+ *
+ * @details Prioriza rutasvzla para las firmas no calificadas; los demás
+ * esquemas conservan el orden indicado en la sentencia.
+ *
+ * @warning La capacidad de crear objetos en los esquemas de búsqueda debe
+ * reservarse a roles de confianza. Este SET no modifica el search_path fijado
+ * dentro de las rutinas.
  */
 SET search_path TO rutasvzla, pg_catalog;
 
 /**
- * @brief Autoriza la invocación de fn_seguridad_ruta a rol_visitante.
+ * @brief Consultar el semáforo de seguridad de una ruta.
+ *
  * @role rol_visitante
+ *
  * @privilege EXECUTE
- * @details operaciones del visitante según el contrato de la rutina.
- * @security Habilita la rutina por su firma; no habilita acceso directo a tablas ni
- * sustituye sus validaciones.
+ *
+ * @details La función recibe la clave natural de la ruta y construye
+ * indicadores agregados de seguridad e incidencias activas. La autorización
+ * de la ruta corresponde al cuerpo de la función, no a GRANT EXECUTE.
+ *
+ * @security La identidad del visitante se resuelve dentro de la rutina o de
+ * sus auxiliares.
+ *
  * @see fn_seguridad_ruta
  */
 GRANT EXECUTE ON FUNCTION fn_seguridad_ruta(VARCHAR,VARCHAR,VARCHAR) TO rol_visitante;
