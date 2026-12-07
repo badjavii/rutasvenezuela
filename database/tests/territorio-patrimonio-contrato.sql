@@ -1,23 +1,111 @@
 -- ============================================================
 /**
  * @file database/tests/territorio-patrimonio-contrato.sql
- * @brief Contrato de las relaciones de territorio y patrimonio.
+ *
+ * @brief Comprueba el contrato estructural de territorio, patrimonio y
+ * sus relaciones vinculadas.
+ *
  * @spec SDD-TP-07, SDD-TP-06, SDD-TP-04, SDD-TP-05
- * @test Contrato de las relaciones de territorio y patrimonio.
- * @scenario Ejecuta los casos descritos en los comentarios y aserciones del archivo.
- * @expected Las estructuras, claves y restricciones exigidas por las comprobaciones
- * coinciden con el modelo.
+ *
+ * @test Comprueba el contrato estructural de territorio, patrimonio y
+ * sus relaciones vinculadas.
+ *
+ * @scenario Inspecciona el catálogo para contrastar 30 relaciones, sus
+ * claves primarias, conjuntos de atributos y nulabilidad; comprueba 37
+ * referencias, sus columnas ordenadas y acciones, y dos claves
+ * alternas.
+ *
+ * @expected Cada relación y FK coincide con el modelo enumerado;
+ * cuenta_ente_publico.id_cuenta y ente_publico.denominacion tienen
+ * restricciones UNIQUE.
+ *
  * @restriction RR-1, RR-12, RR-4
- * @pre Ejecutar mediante psql después de build.sql en una base de pruebas autorizada.
- * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ *
+ * @pre Ejecutar mediante psql después de build.sql en una base de
+ * pruebas autorizada, con ON_ERROR_STOP habilitado y
+ * plpgsql.check_asserts activo. Los identificadores de ensayo deben
+ * estar libres.
+ *
+ * @details Los casos negativos emplean subbloques EXCEPTION para
+ * revertir los cambios del intento rechazado. Los manejadores verifican
+ * el tipo de error y, cuando se indica, el mensaje o la restricción
+ * específica. Las condiciones IF y las aserciones del script definen
+ * las comprobaciones efectivas.
+ *
+ * @security El ensayo estructural se ejecuta bajo rv_owner y no
+ * pretende comprobar la autorización de las rutinas de aplicación.
+ *
+ * @transaction Las transacciones se revierten. SET CONSTRAINTS ALL
+ * IMMEDIATE adelanta la comprobación de las restricciones diferidas
+ * pendientes en los puntos expresos; ROLLBACK no sustituye esa
+ * comprobación.
+ *
+ * @note No comprueba tipos de datos, todas las reglas CHECK ni la
+ * ejecución de las cascadas con filas reales. Las cuatro referencias
+ * hacia actores ya están incluidas en la lista.
+ *
+ * @post ROLLBACK descarta los cambios transaccionales y los ajustes
+ * locales. No restaura valores consumidos de secuencias ni elimina
+ * variables de psql.
+ *
+ * @see specs/territory-heritage/territorio-catalogo/spec.md
+ *
+ * @see database/03_reglas/territorio-catalogo.sql
+ *
+ * @see specs/territory-heritage/patrimonio-hitos/spec.md
+ *
+ * @see database/03_reglas/patrimonio-hitos.sql
+ *
+ * @see specs/territory-heritage/patrimonio-anclajes-3d/spec.md
+ *
+ * @see database/03_reglas/patrimonio-anclajes-3d.sql
+ *
+ * @see specs/territory-heritage/patrimonio-eventos/spec.md
+ *
+ * @see database/03_reglas/patrimonio-eventos.sql
+ *
+ * @see specs/territory-heritage/instituciones-entes/spec.md
+ *
+ * @see database/03_reglas/instituciones-entes.sql
+ *
+ * @see specs/territory-heritage/incidencias-gestion/spec.md
+ *
+ * @see database/03_reglas/incidencias-gestion.sql
+ *
+ * @see specs/territory-heritage/evaluaciones-publicacion/spec.md
+ *
+ * @see database/03_reglas/evaluaciones-publicacion.sql
+ *
+ * @see database/test.sql
  */
 -- ============================================================
 
--- Contrato estructural independiente del DDL: capítulo 6.1 y RR-1 a RR-12.
--- Las cuatro referencias a actores se comprueban en una iteración de integración.
+
+/**
+ * @brief Iniciar una transacción de ensayo.
+ *
+ * @details Delimita los datos y ajustes de la prueba para revertirlos
+ * sin confirmar los cambios.
+ */
 BEGIN;
--- Preparar el contexto de permisos de prueba: rv_owner.
+
+/**
+ * @brief Adoptar el rol propietario para la preparación.
+ *
+ * @security Las escrituras directas de fixtures no representan los
+ * permisos concedidos a los actores.
+ */
 SET LOCAL ROLE rv_owner;
+
+/**
+ * @brief Configurar la resolución de nombres del ensayo.
+ *
+ * @details Prioriza rutasvzla y mantiene el orden indicado en la
+ * sentencia. LOCAL limita el ajuste a la transacción.
+ *
+ * @warning Reservar CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
 SET LOCAL search_path TO rutasvzla, pg_catalog;
 DO $$
 DECLARE
@@ -28,6 +116,19 @@ DECLARE
     v_nulos TEXT[];
     v_esperados TEXT[];
 BEGIN
+
+    /**
+     * @brief Contrastar las relaciones y los atributos del modelo.
+     *
+     * @details WITH ORDINALITY conserva el orden de conkey;
+     * pg_attribute resuelve los números de atributo.
+     * information_schema.columns permite comparar el conjunto de
+     * nombres y la nulabilidad.
+     *
+     * @expected Claves primarias en el orden enumerado; solo
+     * altura_dentro_estructura de hito y fecha_cierre de incidencia
+     * admiten NULL.
+     */
     FOR v_modelo IN SELECT * FROM (VALUES
         ('estado', 'nombre_estado', ''),
         ('municipio', 'nombre_estado nombre_municipio', ''),
@@ -87,6 +188,16 @@ BEGIN
         END IF;
     END LOOP;
 
+    /**
+     * @brief Contrastar las 37 referencias del modelo.
+     *
+     * @details Se exige contype f, convalidated, origen y destino
+     * correctos y columnas en orden. confupdtype c corresponde a
+     * CASCADE; confdeltype r a RESTRICT y c a CASCADE.
+     *
+     * @expected Todas las FK enumeradas existen, incluidas las cuatro
+     * referencias hacia cuenta y funcionario.
+     */
     FOR v_fk IN SELECT * FROM (VALUES
         ('municipio', 'nombre_estado', 'estado', 'nombre_estado', 'r'),
         ('parroquia', 'nombre_estado nombre_municipio', 'municipio', 'nombre_estado nombre_municipio', 'r'),
@@ -143,12 +254,22 @@ BEGIN
         END IF;
     END LOOP;
 
-    -- Claves alternas RR-4 y RR-12.
+    /**
+     * @brief Verificar la clave alterna de RR-4.
+     *
+     * @expected UNIQUE (id_cuenta) en cuenta_ente_publico.
+     */
     IF NOT EXISTS (SELECT 1 FROM pg_constraint
         WHERE conrelid = 'cuenta_ente_publico'::regclass AND contype = 'u'
           AND pg_get_constraintdef(oid) = 'UNIQUE (id_cuenta)') THEN
         RAISE EXCEPTION 'RR-4: falta unicidad de id_cuenta';
     END IF;
+
+    /**
+     * @brief Verificar la clave alterna de RR-12.
+     *
+     * @expected UNIQUE (denominacion) en ente_publico.
+     */
     IF NOT EXISTS (SELECT 1 FROM pg_constraint
         WHERE conrelid = 'ente_publico'::regclass AND contype = 'u'
           AND pg_get_constraintdef(oid) = 'UNIQUE (denominacion)') THEN
@@ -156,5 +277,12 @@ BEGIN
     END IF;
 END;
 $$;
+
+/**
+ * @brief Revertir los cambios del ensayo.
+ *
+ * @post Los datos y objetos transaccionales se descartan; los valores
+ * consumidos de secuencia y las variables del cliente no se restauran.
+ */
 ROLLBACK;
 \echo 'OK: contrato estructural de 30 relaciones y 37 FK'

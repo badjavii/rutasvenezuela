@@ -2,46 +2,91 @@
 /**
  * @file database/03_reglas/reportes-seguridad-rutas.sql
  * @author Javier Otero
- * @brief Reglas y operaciones de reportes seguridad rutas.
- * @note Las restricciones del gestor conservan la autoridad sobre el resultado.
+ * @brief Calcula el semáforo de seguridad de rutas y el detalle de
+ * incidencias activas vigentes.
  * @spec SDD-TP-09
+ *
+ * @functions
+ * 1. fn_seguridad_ruta
+ *
+ * @pre Las relaciones y restricciones de las fases 01 y 02 deben existir. Las
+ * rutinas auxiliares de otras capacidades deben estar disponibles cuando se
+ * invoquen.
+ *
+ * @note Implementa VA-4. La propuesta de clasificación sin valoraciones está
+ * pendiente de ratificación según la documentación original. No realiza
+ * escrituras.
+ *
+ * @security La rutina resuelve la identidad del visitante y contiene una
+ * comprobación de visibilidad. La compatibilidad de su llamada con la firma
+ * de fn_ruta_visible debe comprobarse.
  */
 -- ============================================================
 
--- ==========================================
--- VA-4: semáforo de seguridad de rutas.
--- Responsable: Javier Otero
--- ==========================================
+/**
+ * @brief Configura la ruta de búsqueda para la sesión de construcción.
+ *
+ * @details Prioriza los objetos del esquema rutasvzla y los esquemas
+ * indicados en la sentencia. Las rutinas que fijan su propio search_path
+ * utilizan esa configuración durante su ejecución.
+ *
+ * @note PostgreSQL conserva sus reglas implícitas para pg_catalog y pg_temp.
+ *
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de
+ * confianza.
+ */
 SET search_path TO rutasvzla, pg_catalog;
 
--- Sin valoraciones: propuesta de la spec pendiente de ratificación
--- (verde sin incidencias, amarillo con no críticas, rojo con crítica).
--- ------------------------------------------------------------
 /**
- * @brief Calcula indicadores de seguridad de la ruta (VA-4).
- * @spec SDD-TP-09
- * @param p_estado Nombre del estado (VARCHAR).
- * @param p_municipio Nombre del municipio (VARCHAR).
- * @param p_ruta Nombre de la ruta (VARCHAR).
- * @return JSONB. Resultado según los parámetros de la rutina.
- * @details Orígenes consultados: evaluacion_experiencia, evalua_ruta, incidencia,
- * afecta_hito, conforma, afecta_tramo, se_ubica_en, esta_en, usa. Delega comprobaciones o
- * cálculos en fn_visitante_actual, fn_ruta_visible, fn_estado_incidencia_vigente. Agrega
- * registros en JSONB.
- * @security Ejecuta con privilegios del propietario. Comprueba o resuelve identidad mediante
- * fn_visitante_actual. Fija search_path a rutasvzla, pg_temp.
- * @exception no_data_found Ruta no disponible.
+ * @brief Calcula el semáforo de seguridad y las incidencias vigentes de una
+ * ruta.
+ *
+ * @param p_estado Estado de la ruta solicitada (VARCHAR).
+ *
+ * @param p_municipio Municipio de la ruta solicitada (VARCHAR).
+ *
+ * @param p_ruta Nombre de la ruta turística (VARCHAR).
+ *
+ * @return JSONB con nivel, promedio_seguridad, cantidad_valoraciones,
+ * sin_valoraciones e incidencias_activas. Cada incidencia incluye
+ * numero_reporte, nivel_severidad, narrativa_evento y fecha_hora_deteccion.
+ * Sin valoraciones la media es NULL; sin incidencias el arreglo es [].
+ *
+ * @details Resuelve al visitante y ejecuta la comprobación de visibilidad
+ * presente en el cuerpo. A continuación calcula avg(indice_seguridad) y
+ * count(*) de las evaluaciones de la ruta mediante evalua_ruta.
+ *
+ * Selecciona incidencias cuyo estado efectivo, obtenido mediante
+ * fn_estado_incidencia_vigente(), sea activa. Tres predicados EXISTS
+ * comprueban si afectan un hito, el tramo de un hito o el tramo de una parada
+ * de la ruta. Al partir de incidencia y combinar los predicados con OR, una
+ * incidencia coincidente por varias vías se contabiliza una sola vez. Cuenta
+ * las activas y las críticas y agrega su detalle en JSONB ordenado por
+ * numero_reporte.
+ *
+ * Clasifica el nivel como rojo si el promedio es inferior a 3 o existe una
+ * crítica; como verde si el promedio es al menos 4 o no hay valoraciones, y
+ * además no existen activas; en cualquier otro caso devuelve amarillo.
+ *
+ * @security Ejecuta con los privilegios del propietario mediante SECURITY
+ * DEFINER y fija search_path a rutasvzla, pg_temp. La autorización funcional
+ * depende de la comprobación de identidad y alcance descrita anteriormente y
+ * de los permisos de fase 04.
+ *
+ * @note Implementa VA-4. El criterio para rutas sin valoraciones es una
+ * propuesta pendiente de ratificación según la documentación original.
+ *
+ * @exception no_data_found (P0002) Si se alcanza el rechazo de ruta no
+ * disponible.
+ *
+ * @warning La llamada original a fn_ruta_visible utiliza cuatro argumentos y
+ * una expresión booleana. La versión de rutas-gestion recibida declara seis
+ * argumentos y retorna VARCHAR; comprobar la compatibilidad en integración.
+ * No se modifica aquí el SQL.
+ *
  * @see fn_visitante_actual
  * @see fn_ruta_visible
  * @see fn_estado_incidencia_vigente
- *
- * @note Documentación previa conservada:
- * param[in] p_estado Valor de estado utilizado en la operación.
- * param[in] p_municipio Valor de municipio utilizado en la operación.
- * param[in] p_ruta Valor de ruta utilizado en la operación.
- * return Resultado de tipo JSONB.
- * throws P0002: registro inexistente.
- * security Comprueba identidad o autorización mediante fn_visitante_actual.
  */
 CREATE FUNCTION fn_seguridad_ruta(p_estado VARCHAR,p_municipio VARCHAR,p_ruta VARCHAR) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = rutasvzla, pg_temp AS $$
@@ -56,7 +101,6 @@ BEGIN
     IF NOT fn_ruta_visible(p_estado,p_municipio,p_ruta,v_visitante) THEN
         RAISE EXCEPTION 'Ruta no disponible' USING ERRCODE='no_data_found';
     END IF;
-    -- Por pasos, sin subconsultas en el SELECT ni WITH.
     -- Valoraciones de la ruta: promedio del índice de seguridad y cantidad.
     SELECT avg(e.indice_seguridad),count(*) INTO v_promedio,v_cantidad
     FROM evaluacion_experiencia e JOIN evalua_ruta r USING(codigo_resena)

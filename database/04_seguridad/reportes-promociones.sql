@@ -1,27 +1,62 @@
 -- ============================================================
 /**
  * @file database/04_seguridad/reportes-promociones.sql
+ *
  * @author Valeria Loreto
- * @brief Autoriza la consulta de RP-2 por firma.
+ *
+ * @brief Autoriza el reporte RP-2 de desempeño de las ediciones de
+ * experiencias.
+ *
  * @spec SDD-AC-06
+ *
  * @role rol_comercio, rol_guia
- * @pre Las rutinas y roles indicados deben existir.
- * @security Los permisos se conceden por firma; EXECUTE no concede SELECT ni
- * escritura directa en tablas. Las comprobaciones de identidad y autorización
- * por registro pertenecen a la rutina y, cuando procede, a RLS.
+ *
+ * @privileges
+ * rol_comercio, rol_guia:
+ * 1. fn_desempeno_experiencias
+ *
+ * @pre Los roles y las firmas de las rutinas de la fase 03 deben existir. El
+ * contexto de construcción debe resolver las firmas en rutasvzla.
+ *
+ * @details La identidad se obtiene mediante fn_actor_experiencias(), sin
+ * aceptar un RIF o una licencia de un tercero como parámetro. La consulta
+ * limita las ediciones a las promovidas por el comercio o dirigidas por el
+ * guía actual.
+ *
+ * @security EXECUTE habilita la invocación de la firma, no SELECT ni
+ * escrituras directas sobre tablas. La función agrega los estados efectivos
+ * de las credenciales, beneficiarios canjeados y montos abonados. El permiso
+ * no habilita la adquisición, cancelación o canje de credenciales.
+ *
+ * @note La fase 00 establece la revocación de EXECUTE por defecto para las
+ * rutinas creadas por rv_owner; este archivo únicamente concede los permisos
+ * enumerados.
+ *
+ * @see specs/actors-commerce/reportes-promociones/spec.md
+ *
+ * @see database/03_reglas/reportes-promociones.sql
+ *
+ * @see docs/development/security.md
+ *
  * @see SDD-SEG
  */
 -- ============================================================
 
 /**
- * @brief Autoriza la invocación de fn_desempeno_experiencias a rol_comercio, rol_guia.
+ * @brief Consultar desempeño por edición (RP-2).
+ *
  * @role rol_comercio, rol_guia
+ *
  * @privilege EXECUTE
- * @details operaciones del comercio dentro de su ámbito autorizado; operaciones del guía
- * dentro de su ámbito autorizado.
- * @security Habilita la rutina por su firma; no habilita acceso directo a tablas ni
- * sustituye sus validaciones.
- * @note RP-2 identifica las experiencias del promotor o guía mediante la cuenta de sesión.
+ *
+ * @details Permite consultar cantidades de credenciales por estado efectivo,
+ * cupos canjeados y montos abonados de las ediciones vinculadas al actor. No
+ * permite leer credenciales individuales de otros actores ni modificar sus
+ * estados mediante este permiso.
+ *
+ * @security La identidad se resuelve mediante fn_actor_experiencias() según
+ * el rol actual.
+ *
  * @see fn_desempeno_experiencias
  */
 GRANT EXECUTE ON FUNCTION rutasvzla.fn_desempeno_experiencias() TO rol_comercio, rol_guia;

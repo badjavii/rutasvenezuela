@@ -1,41 +1,85 @@
 -- ============================================================
 /**
  * @file database/05_datos/movilidad-paradas.sql
+ *
  * @author Sebastián Armas
- * @brief Carga paradas ficticias y sus catálogos compartidos.
+ *
+ * @brief Puebla paradas de transporte, equipamientos, ubicaciones,
+ * horarios y asociaciones.
+ *
  * @spec SDD-MR-02
- * @dataset Modalidades, estados, equipamientos, horarios y una parada asociada a una vía que
- * se cierra después de registrarse.
- * @dependencies movilidad-vias-y-tramos, patrimonio-hitos.
- * @tables parada_transporte, equipamiento_urbano, ubicacion_geografica, se_localiza,
- * esta_en, horario_parada_demo, horario, funciona, cercana
- * @source Datos de demostración elaborados para el proyecto; no representan registros
- * operativos.
- * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
- * build.sql.
- * @note La carga participa en la transacción de construcción; las restricciones diferidas se
- * verifican al confirmar.
+ *
+ * @dataset 13 paradas ficticias, cuatro modalidades, tres estados
+ * operativos, tres niveles de adecuación y seis tipos de equipamiento.
+ *
+ * @source Paradas y datos de transporte simulados; coordenadas
+ * aproximadas, tarifas y horarios de demostración, no información
+ * operativa real.
+ *
+ * @dependencies movilidad-vias-y-tramos.sql (vías y tramos habilitados
+ * inicialmente), patrimonio-hitos.sql (hitos cercanos), catálogos
+ * compartidos de ubicación y horario.
+ *
+ * @tables parada_transporte, equipamiento_urbano, ubicacion_geografica,
+ * se_localiza, esta_en, horario_parada_demo (temporal), horario,
+ * funciona, cercana, via (actualización).
+ *
+ * @pre Ejecutar mediante build.sql, después de las fases 01 a 04 y en
+ * el orden de carga definido allí, con los privilegios de construcción.
+ *
+ * @details HU-16: administración de paradas y asociaciones. HU-04:
+ * paradas vinculadas a hitos. HU-05: escenario de transbordo bloqueado
+ * al cerrar la vía de BUS-GUA-13 después de registrarla.
+ *
+ * @security Carga de construcción; no se conceden permisos ni se
+ * insertan cuentas.
+ *
+ * @transaction La carga participa en la transacción de build.sql. Las
+ * restricciones inmediatas se aplican durante las escrituras; las
+ * diferidas inicialmente se comprueban al confirmar, salvo SET
+ * CONSTRAINTS.
+ *
+ * @note RR-31, RR-32 y RR-33 se comprueban al confirmar según la
+ * documentación original. El uso de ON CONFLICT DO NOTHING se limita a
+ * catálogos compartidos. La tabla temporal de horarios desaparece al
+ * confirmar. RR-101 se relaciona con los intervalos de horario no
+ * superpuestos.
+ *
+ * @see specs/mobility-routes/movilidad-paradas/spec.md
+ *
+ * @see database/build.sql
+ *
+ * @see database/03_reglas/movilidad-paradas.sql
  */
 -- ============================================================
 
--- 05_datos/movilidad-paradas.sql
--- Responsable: Sebastián Armas
-
--- Paradas de transporte FICTICIAS para la demostración (HU-16, HU-04 y HU-05).
--- Coordenadas aproximadas, tarifas y horarios simulados. Usan las vías y tramos de
--- movilidad-vias-y-tramos.sql y los hitos de patrimonio-hitos.sql (Javier).
--- La ubicación y el horario son catálogos compartidos: registrar una parada los crea
--- si no existen (sección 8 de la spec), por eso van con ON CONFLICT DO NOTHING.
--- RR-31, RR-32 y RR-33 se verifican al COMMIT.
---
--- Qué permite demostrar:
--- - Las cuatro modalidades, los tres estados y los tres niveles de adecuación.
--- - Los seis tipos de equipamiento y horarios que cubren la semana.
--- - Paradas con hitos cercanos (HU-04) y una parada en una vía que se cierra
---   después de registrarla: se conserva y sirve para el transbordo bloqueado (HU-05).
-
+/**
+ * @brief Configura la ruta de búsqueda para la carga de datos.
+ *
+ * @details Prioriza rutasvzla para resolver los objetos no calificados.
+ * Los demás esquemas conservan el orden indicado: rutasvzla, public,
+ * extensions. SET configura la búsqueda de la sesión; si la transacción
+ * confirma, puede persistir hasta otra modificación.
+ *
+ * @warning Restringir CREATE en los esquemas de búsqueda a roles de
+ * confianza. Esta sentencia no modifica el search_path fijado dentro de
+ * las rutinas.
+ */
 SET search_path TO rutasvzla, public, extensions;
 
+/**
+ * @brief Catálogo de paradas.
+ *
+ * @details Carga trece terminales con distintas modalidades, tarifas,
+ * niveles de adecuación, estados, frecuencias y aforos. Incluye
+ * BUS-GUA-13 para el escenario posterior de cierre de vía.
+ *
+ * La clave codigo_terminal identifica las filas que se reutilizan en
+ * equipamiento, ubicación, tramo, horario y cercanía. Los nombres y
+ * tarifas son de demostración.
+ *
+ * @see parada_transporte
+ */
 INSERT INTO parada_transporte (codigo_terminal, nombre_parada, modalidad, tarifa_basica, nivel_adecuacion,
                                estado_parada, frecuencia_paso, aforo_maximo) VALUES
     ('MET-CAP-01', 'Estación Capitolio', 'metro', 15.00, 'alta', 'activa', 4, 1200),
@@ -52,6 +96,19 @@ INSERT INTO parada_transporte (codigo_terminal, nombre_parada, modalidad, tarifa
     ('BUS-BQT-12', 'Parada Avenida Cultural', 'autobús', 8.00, 'alta', 'activa', 12, 50),
     ('BUS-GUA-13', 'Parada Puente Guaire', 'autobús', 10.00, 'baja', 'activa', 20, 40);
 
+/**
+ * @brief Equipamiento de las paradas.
+ *
+ * @details Registra los tipos de equipamiento mediante el código de
+ * terminal; una parada puede tener varios, y BUS-GUA-13 no recibe
+ * equipamiento en este bloque.
+ *
+ * Las asociaciones representan seis tipos de equipamiento. La ausencia
+ * de filas de equipamiento de una parada no se sustituye por un valor
+ * ficticio.
+ *
+ * @see equipamiento_urbano
+ */
 INSERT INTO equipamiento_urbano (codigo_terminal, tipo_equipamiento) VALUES
     ('MET-CAP-01', 'techo o marquesina'),
     ('MET-CAP-01', 'iluminación nocturna'),
@@ -83,7 +140,19 @@ INSERT INTO equipamiento_urbano (codigo_terminal, tipo_equipamiento) VALUES
     ('BUS-BQT-12', 'techo o marquesina'),
     ('BUS-BQT-12', 'iluminación nocturna');
 
--- Ubicación de cada parada (RR-31). Las coordenadas son aproximadas.
+/**
+ * @brief Ubicaciones compartidas (RR-31).
+ *
+ * @details Crea las trece coordenadas aproximadas con elevación. ON
+ * CONFLICT DO NOTHING permite reutilizar ubicaciones existentes del
+ * catálogo.
+ *
+ * El catálogo de coordenadas se inserta antes de se_localiza para
+ * satisfacer su referencia. Los conflictos se omiten únicamente en el
+ * catálogo compartido.
+ *
+ * @see ubicacion_geografica
+ */
 INSERT INTO ubicacion_geografica (latitud, longitud, elevacion) VALUES
     (10.5050, -66.9160, 905), (10.5005, -66.9010, 890), (10.4960, -66.8780, 880),
     (10.4960, -66.8540, 872), (10.4935, -66.8490, 875), (10.4690, -66.8450, 925),
@@ -92,6 +161,18 @@ INSERT INTO ubicacion_geografica (latitud, longitud, elevacion) VALUES
     (10.4880, -66.8950, 885)
 ON CONFLICT DO NOTHING;
 
+/**
+ * @brief Asociación de ubicación (RR-31).
+ *
+ * @details Relaciona cada terminal con la clave completa de su
+ * ubicación: latitud, longitud y elevación.
+ *
+ * Se reutiliza la misma terna de coordenadas de la carga anterior. La
+ * relación vincula cada terminal con su punto y no con el centro de un
+ * municipio.
+ *
+ * @see se_localiza
+ */
 INSERT INTO se_localiza (codigo_terminal, latitud, longitud, elevacion) VALUES
     ('MET-CAP-01', 10.5050, -66.9160, 905),
     ('BUS-BOL-02', 10.5005, -66.9010, 890),
@@ -107,7 +188,19 @@ INSERT INTO se_localiza (codigo_terminal, latitud, longitud, elevacion) VALUES
     ('BUS-BQT-12', 10.0660, -69.3220, 562),
     ('BUS-GUA-13', 10.4880, -66.8950, 885);
 
--- Tramo de cada parada (RR-32). Todas las vías están habilitadas en este punto.
+/**
+ * @brief Asignación al tramo (RR-32).
+ *
+ * @details Relaciona cada terminal con el estado, municipio, vía y
+ * número de tramo previamente cargado. Las vías están habilitadas en
+ * este punto; el cierre de Puente Guaire se realiza al final.
+ *
+ * La asociación identifica un tramo por cuatro atributos. La vía Puente
+ * Guaire se cierra después de registrar esta relación para representar
+ * un cambio posterior de disponibilidad.
+ *
+ * @see esta_en
+ */
 INSERT INTO esta_en (codigo_terminal, nombre_estado, nombre_municipio, nombre_via, numero_tramo) VALUES
     ('MET-CAP-01', 'Distrito Capital', 'Libertador', 'Avenida Bolívar', 1),
     ('BUS-BOL-02', 'Distrito Capital', 'Libertador', 'Avenida Bolívar', 2),
@@ -123,7 +216,19 @@ INSERT INTO esta_en (codigo_terminal, nombre_estado, nombre_municipio, nombre_vi
     ('BUS-BQT-12', 'Lara', 'Iribarren', 'Avenida Cultural', 1),
     ('BUS-GUA-13', 'Distrito Capital', 'Libertador', 'Puente Guaire', 1);
 
--- Horarios (RR-33 y RR-101): un intervalo por día, así que no se cruzan.
+/**
+ * @brief Tabla de preparación de horarios.
+ *
+ * @details Almacena arreglos de días y sus intervalos para evitar
+ * repetir manualmente cada día. ON COMMIT DROP elimina esta tabla
+ * temporal al confirmar la transacción.
+ *
+ * La tabla temporal agrupa días que comparten horario; no forma parte
+ * del catálogo persistente. Su ciclo de vida exige ejecutar los bloques
+ * dentro de una transacción común.
+ *
+ * @see horario_parada_demo
+ */
 CREATE TEMPORARY TABLE horario_parada_demo (
     codigo_terminal VARCHAR(30),
     dias VARCHAR(30)[],
@@ -131,6 +236,19 @@ CREATE TEMPORARY TABLE horario_parada_demo (
     hora_cierre TIME
 ) ON COMMIT DROP;
 
+/**
+ * @brief Franjas de funcionamiento (RR-33 y RR-101).
+ *
+ * @details Cada terminal dispone de uno o varios grupos de días. Los
+ * grupos no se superponen para una misma parada; hay como máximo un
+ * intervalo por día.
+ *
+ * Capitolio diferencia días laborables de fines de semana. Otras
+ * paradas funcionan solo determinados días; no se presupone que cada
+ * terminal tenga servicio toda la semana.
+ *
+ * @see horario_parada_demo
+ */
 INSERT INTO horario_parada_demo VALUES
     ('MET-CAP-01', ARRAY['lunes', 'martes', 'miércoles', 'jueves', 'viernes'], '05:30', '23:00'),
     ('MET-CAP-01', ARRAY['sábado', 'domingo'], '06:00', '22:00'),
@@ -147,16 +265,53 @@ INSERT INTO horario_parada_demo VALUES
     ('BUS-BQT-12', ARRAY['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], '06:00', '20:00'),
     ('BUS-GUA-13', ARRAY['lunes', 'martes', 'miércoles', 'jueves', 'viernes'], '06:00', '19:00');
 
+/**
+ * @brief Expansión del catálogo de horarios.
+ *
+ * @details CROSS JOIN LATERAL unnest transforma cada arreglo de días en
+ * filas. DISTINCT reduce las franjas repetidas y ON CONFLICT DO NOTHING
+ * reutiliza las ya existentes.
+ *
+ * LATERAL permite que unnest lea el arreglo de la fila de origen.
+ * DISTINCT opera sobre día y horas, sin el código de terminal, para
+ * compartir claves de horario.
+ *
+ * @see horario
+ */
 INSERT INTO horario (dia_semana, hora_apertura, hora_cierre)
     SELECT DISTINCT d.dia, h.hora_apertura, h.hora_cierre
     FROM horario_parada_demo h CROSS JOIN LATERAL unnest(h.dias) AS d(dia)
 ON CONFLICT DO NOTHING;
 
+/**
+ * @brief Asociación de los horarios a las paradas.
+ *
+ * @details La misma expansión conserva el código de terminal para crear
+ * la relación funciona con cada franja del catálogo.
+ *
+ * A diferencia del catálogo, esta proyección conserva codigo_terminal.
+ * La misma franja puede quedar asociada a varias paradas sin crear otra
+ * fila de horario.
+ *
+ * @see funciona
+ */
 INSERT INTO funciona (codigo_terminal, dia_semana, hora_apertura, hora_cierre)
     SELECT h.codigo_terminal, d.dia, h.hora_apertura, h.hora_cierre
     FROM horario_parada_demo h CROSS JOIN LATERAL unnest(h.dias) AS d(dia);
 
--- Hitos cercanos (HU-16.1, criterio 7).
+/**
+ * @brief Hitos cercanos (HU-16.1, criterio 7).
+ *
+ * @details Asocia terminales con hitos existentes utilizando las cuatro
+ * columnas de la clave patrimonial. Las relaciones permiten consultar
+ * paradas cercanas durante HU-04.
+ *
+ * Se registran once asociaciones de cercanía explícitas. No se calculan
+ * distancias geográficas en esta sentencia; se conservan las relaciones
+ * del escenario.
+ *
+ * @see cercana
+ */
 INSERT INTO cercana (codigo_terminal, nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) VALUES
     ('MET-CAP-01', 'Distrito Capital', 'Libertador', 'Catedral', 'Centro histórico de demostración'),
     ('BUS-BOL-02', 'Distrito Capital', 'Libertador', 'Catedral', 'Centro histórico de demostración'),
@@ -170,7 +325,21 @@ INSERT INTO cercana (codigo_terminal, nombre_estado, nombre_municipio, nombre_pa
     ('BUS-VAL-11', 'Carabobo', 'Valencia', 'Catedral', 'Museo de demostración'),
     ('BUS-BQT-12', 'Lara', 'Iribarren', 'Catedral', 'Espacio cultural de demostración');
 
--- El Puente Guaire se cierra por mantenimiento después de registrar su parada. La
--- parada se conserva (sección 8 de la spec) y su vía queda no operativa (HU-05).
+/**
+ * @brief Cierre posterior de Puente Guaire (HU-05).
+ *
+ * @details Cambia estado_via a cierre total por mantenimiento una vez
+ * registrada BUS-GUA-13. La parada conserva su relación con el tramo;
+ * el escenario permite observar el transbordo bloqueado por el estado
+ * de la vía.
+ *
+ * El UPDATE afecta a la vía identificada por estado, municipio y
+ * nombre. No elimina el tramo ni la parada; las consultas de transbordo
+ * deben distinguir existencia de disponibilidad operativa.
+ *
+ * @see via
+ *
+ * @see fn_paradas_transbordo
+ */
 UPDATE via SET estado_via = 'cierre total por mantenimiento'
 WHERE nombre_estado = 'Distrito Capital' AND nombre_municipio = 'Libertador' AND nombre_via = 'Puente Guaire';

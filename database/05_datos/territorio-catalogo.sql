@@ -1,33 +1,86 @@
 -- ============================================================
 /**
  * @file database/05_datos/territorio-catalogo.sql
+ *
  * @author Javier Otero
- * @brief Carga el subconjunto territorial de referencia.
+ *
+ * @brief Carga el subconjunto territorial de referencia para el
+ * catálogo del proyecto.
+ *
  * @spec SDD-TP-07
- * @dataset Siete entidades federales, diez municipios y sus parroquias seleccionadas;
- * nombres normalizados.
- * @dependencies Tablas estado, municipio y parroquia; orden jerárquico.
+ *
+ * @dataset Siete entidades federales, diez municipios y 93 parroquias
+ * seleccionadas.
+ *
+ * @source
+ * https://github.com/zokeber/venezuela-json/blob/master/venezuela.json
+ *
+ * @dependencies Tablas y claves de estado, municipio y parroquia de las
+ * fases 01 y 02.
+ *
  * @tables estado, municipio, parroquia
- * @source https://github.com/zokeber/venezuela-json/blob/master/venezuela.json
- * @pre Ejecutar después de crear las tablas, claves, reglas y privilegios mediante
- * build.sql.
- * @note La carga participa en la transacción de construcción; las restricciones diferidas se
- * verifican al confirmar.
+ *
+ * @pre Ejecutar mediante build.sql después de crear las tablas, claves,
+ * reglas y privilegios, y de cargar los conjuntos de datos requeridos.
+ *
+ * @details Se conserva la normalización de nombres y tildes de la
+ * muestra original. El conjunto proporciona claves territoriales para
+ * vías, hitos, rutas, competencias y reportes. La identificación del
+ * municipio incluye el estado; Libertador, por ejemplo, aparece en
+ * Distrito Capital y Mérida.
+ *
+ * @transaction Las sentencias participan en la transacción de
+ * construcción. Este archivo se carga primero entre los datos de
+ * build.sql, como rv_owner y con las claves foráneas ya creadas. No es
+ * un censo oficial exhaustivo ni una certificación actualizada de la
+ * división político-territorial.
+ *
+ * @note ON CONFLICT DO NOTHING permite reutilizar claves existentes sin
+ * renombrarlas ni actualizar su información.
+ *
+ * @see specs/territory-heritage/territorio-catalogo/spec.md
+ *
+ * @see database/01_tablas/territorio-catalogo.sql
+ *
+ * @see database/02_claves/territorio-catalogo.sql
+ *
+ * @see database/03_reglas/territorio-catalogo.sql
+ *
+ * @see database/build.sql
  */
 -- ============================================================
 
--- 05_datos/territorio-catalogo.sql
--- Responsable: Javier Otero
-
--- Subconjunto de la división político-territorial para los diez municipios solicitados.
--- Fuente de referencia: https://github.com/zokeber/venezuela-json/blob/master/venezuela.json
--- Normalización de nombres y tildes; no es un censo oficial exhaustivo.
--- Se ejecuta como rv_owner dentro de build.sql, después de crear las FK.
-
+/**
+ * @brief Configura la resolución de nombres en la sesión de
+ * construcción.
+ *
+ * @details Prioriza rutasvzla para las referencias no calificadas de
+ * este archivo. Los demás esquemas mantienen el orden explícito de la
+ * sentencia.
+ *
+ * @warning La creación de objetos en los esquemas de búsqueda debe
+ * limitarse a roles de confianza. Este SET no modifica el search_path
+ * propio de las rutinas.
+ *
+ * @see database/build.sql
+ */
 SET search_path TO rutasvzla, public, extensions;
 
-
--- Estados / entidades federales
+/**
+ * @brief Registrar las siete entidades federales de referencia.
+ *
+ * @details Distrito Capital, Miranda, Mérida, Zulia, Carabobo, Lara y
+ * Falcón forman el conjunto superior de la jerarquía. El nombre
+ * constituye la clave del registro en estado. La carga omite conflictos
+ * sin sustituir nombres existentes.
+ *
+ * Se utiliza la denominación de la muestra original y no se pretende
+ * enumerar todas las entidades federales del país.
+ *
+ * @see estado
+ *
+ * @see municipio
+ */
 INSERT INTO estado (nombre_estado) VALUES
     ('Distrito Capital'),
     ('Miranda'),
@@ -38,8 +91,23 @@ INSERT INTO estado (nombre_estado) VALUES
     ('Falcón')
 ON CONFLICT DO NOTHING;
 
-
--- Municipios
+/**
+ * @brief Registrar los diez municipios seleccionados.
+ *
+ * @details Cada municipio se vincula con su entidad federal mediante
+ * nombre_estado. Libertador aparece tanto en Distrito Capital como en
+ * Mérida; Miranda también es el nombre de un municipio de Falcón. La
+ * clave compuesta evita confundir municipios homónimos.
+ *
+ * Las filas deben existir antes de insertar sus parroquias y las
+ * relaciones territoriales de las demás capacidades.
+ *
+ * @see municipio
+ *
+ * @see estado
+ *
+ * @see parroquia
+ */
 INSERT INTO municipio (nombre_estado, nombre_municipio) VALUES
     ('Distrito Capital', 'Libertador'),
     ('Miranda', 'Chacao'),
@@ -53,8 +121,26 @@ INSERT INTO municipio (nombre_estado, nombre_municipio) VALUES
     ('Falcón', 'Miranda')
 ON CONFLICT DO NOTHING;
 
-
--- Parroquias de los municipios seleccionados
+/**
+ * @brief Registrar las parroquias de los municipios seleccionados.
+ *
+ * @details Se cargan 93 filas: 22 en Libertador de Distrito Capital,
+ * una en Chacao, tres en Baruta, cinco en Sucre, tres en Brión, 15 en
+ * Libertador de Mérida, 18 en Maracaibo, nueve en Valencia, diez en
+ * Iribarren y siete en Miranda de Falcón.
+ *
+ * La clave combina estado, municipio y parroquia. Se preservan nombres
+ * y tildes de la muestra normalizada, incluyendo nombres que se repiten
+ * en diferentes municipios. Las claves se reutilizan en los hitos y
+ * otras referencias del modelo. ON CONFLICT DO NOTHING no actualiza ni
+ * elimina parroquias.
+ *
+ * @see parroquia
+ *
+ * @see municipio
+ *
+ * @see hito
+ */
 INSERT INTO parroquia (nombre_estado, nombre_municipio, nombre_parroquia) VALUES
     ('Distrito Capital', 'Libertador', '23 de Enero'),
     ('Distrito Capital', 'Libertador', 'Altagracia'),

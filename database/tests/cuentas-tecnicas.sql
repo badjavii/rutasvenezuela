@@ -1,20 +1,78 @@
 -- ============================================================
 /**
  * @file database/tests/cuentas-tecnicas.sql
- * @brief Separación de cuentas técnicas y membresías de roles.
+ *
+ * @brief Verifica el aislamiento de los tres logins técnicos.
+ *
  * @spec SDD-SEG
- * @test Separación de cuentas técnicas y membresías de roles.
- * @scenario Ejecuta los casos y las comprobaciones definidos en el script.
- * @expected Cada login puede asumir exclusivamente los roles que le corresponden.
- * @pre Ejecutar mediante psql después de build.sql en un entorno de pruebas autorizado.
- * @note 5 apariciones de ASSERT en el archivo; las excepciones y otras verificaciones
- * también forman parte de los casos.
- * @post ROLLBACK descarta los cambios transaccionales; las secuencias pueden avanzar.
+ *
+ * @test Inspección de atributos y membresías; intentos positivos y
+ * negativos de SET ROLE.
+ *
+ * @scenario Compara los conjuntos exactos de roles de app_rv,
+ * app_rv_auth y app_rv_admin. Cambia la autorización de sesión para
+ * probar que cada login puede adoptar su rol permitido sin asumir los
+ * roles ajenos ensayados.
+ *
+ * @expected Los atributos y opciones de membresía coinciden con el
+ * contrato y los cambios no autorizados generan insufficient_privilege.
+ *
+ * @pre Ejecutar mediante psql después de build.sql en una base de
+ * pruebas autorizada, con ON_ERROR_STOP habilitado y
+ * plpgsql.check_asserts activo. Los identificadores de ensayo no deben
+ * estar ocupados. La sesión debe disponer de autoridad para los cambios
+ * de SESSION AUTHORIZATION y los roles utilizados.
+ *
+ * @details Los bloques con EXCEPTION crean subtransacciones: si se
+ * detecta una infracción, se revierten las operaciones del bloque y se
+ * comprueba el error esperado. RAISE EXCEPTION señala un caso negativo
+ * que no fue rechazado.
+ *
+ * @transaction BEGIN y ROLLBACK delimitan la prueba. Las comprobaciones
+ * diferidas solo se fuerzan donde el script utiliza SET CONSTRAINTS ALL
+ * IMMEDIATE; ROLLBACK no las ejecuta como si fuera COMMIT.
+ *
+ * @security La comprobación requiere el contexto autorizado de pruebas;
+ * no concede acceso permanente a cuentas de la aplicación.
+ *
+ * @note SET SESSION AUTHORIZATION requiere que la sesión de prueba
+ * pueda adoptar esas identidades. No abre conexiones independientes ni
+ * prueba las contraseñas o los pools de Next.js.
+ *
+ * @post ROLLBACK revierte los cambios transaccionales, pero no recupera
+ * valores de secuencias consumidos ni elimina variables de psql. El
+ * mensaje OK, cuando existe, no sustituye la ejecución con parada ante
+ * errores.
+ *
+ * @see database/00_esquema.sql
+ *
+ * @see docs/development/technical-connection-roles.md
+ *
+ * @see database/test.sql
  */
 -- ============================================================
 
--- Verificar la separación efectiva de logins técnicos.
+
+/**
+ * @brief Iniciar la transacción de ensayo.
+ *
+ * @details Las operaciones permanecen en la misma transacción hasta
+ * ROLLBACK; no se confirma la preparación.
+ */
 BEGIN;
+
+/**
+ * @brief Inspeccionar los atributos y membresías de los logins.
+ *
+ * @details FOREACH recorre los tres logins. Se exige LOGIN, NOINHERIT y
+ * ausencia de capacidades administrativas, bypass de RLS y replicación.
+ * array_agg DISTINCT ordena las membresías para compararlas con los
+ * conjuntos esperados, incluida la ausencia de rv_owner y de USAGE
+ * directo.
+ *
+ * @expected Cada login tiene exactamente las membresías directas
+ * enumeradas.
+ */
 DO $$
 DECLARE
     v_login text;
@@ -39,6 +97,15 @@ BEGIN
     END LOOP;
 END $$;
 
+/**
+ * @brief Probar cambios de rol desde el login funcional.
+ *
+ * @details EXECUTE ejecuta los SET LOCAL ROLE dentro de subbloques con
+ * manejadores. Se intentan los roles administrador y autenticación, y
+ * después se adopta visitante fuera del bloque.
+ *
+ * @expected insufficient_privilege para los dos intentos negativos.
+ */
 SET SESSION AUTHORIZATION app_rv;
 DO $$
 BEGIN
@@ -56,6 +123,14 @@ END $$;
 SET LOCAL ROLE rol_visitante;
 RESET SESSION AUTHORIZATION;
 
+/**
+ * @brief Probar el aislamiento del login de autenticación.
+ *
+ * @details Se intenta adoptar rol_visitante; luego se adopta
+ * rol_autenticacion como caso positivo.
+ *
+ * @expected insufficient_privilege para visitante.
+ */
 SET SESSION AUTHORIZATION app_rv_auth;
 DO $$
 BEGIN
@@ -68,6 +143,15 @@ END $$;
 SET LOCAL ROLE rol_autenticacion;
 RESET SESSION AUTHORIZATION;
 
+/**
+ * @brief Probar el aislamiento del login administrativo.
+ *
+ * @details Se intenta adoptar rol_visitante y después se adopta
+ * rol_administrador. RESET SESSION AUTHORIZATION restaura la identidad
+ * de la sesión.
+ *
+ * @expected insufficient_privilege para visitante.
+ */
 SET SESSION AUTHORIZATION app_rv_admin;
 DO $$
 BEGIN
@@ -79,5 +163,13 @@ BEGIN
 END $$;
 SET LOCAL ROLE rol_administrador;
 RESET SESSION AUTHORIZATION;
+
+/**
+ * @brief Revertir la prueba.
+ *
+ * @post Se descartan las modificaciones transaccionales y los ajustes
+ * locales. Las secuencias y variables del cliente no se restauran por
+ * esta operación.
+ */
 ROLLBACK;
 \echo 'OK: cuentas técnicas separadas'
