@@ -17,9 +17,9 @@
  * pendiente de ratificación según la documentación original. No realiza
  * escrituras.
  *
- * @security La rutina resuelve la identidad del visitante y contiene una
- * comprobación de visibilidad. La compatibilidad de su llamada con la firma
- * de fn_ruta_visible debe comprobarse.
+ * @security La rutina resuelve la identidad del visitante y comprueba la
+ * visibilidad mediante la sobrecarga booleana de fn_ruta_visible de cuatro
+ * argumentos, definida en patrimonio-hitos.sql.
  */
 -- ============================================================
 
@@ -79,10 +79,9 @@ SET search_path TO rutasvzla, pg_catalog;
  * @exception no_data_found (P0002) Si se alcanza el rechazo de ruta no
  * disponible.
  *
- * @warning La llamada original a fn_ruta_visible utiliza cuatro argumentos y
- * una expresión booleana. La versión de rutas-gestion recibida declara seis
- * argumentos y retorna VARCHAR; comprobar la compatibilidad en integración.
- * No se modifica aquí el SQL.
+ * @note Se invoca la sobrecarga de cuatro argumentos de fn_ruta_visible,
+ * definida en patrimonio-hitos.sql y con retorno BOOLEAN. Es distinta de
+ * la sobrecarga de seis argumentos de rutas-gestion.sql, que retorna VARCHAR.
  *
  * @see fn_visitante_actual
  * @see fn_ruta_visible
