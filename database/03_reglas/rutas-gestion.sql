@@ -91,6 +91,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que la ruta sea fija o dinámica, nunca las dos ni ninguna (RR-35).
 /**
  * @brief Comprueba la especialización exclusiva de una ruta turística.
  *
@@ -150,6 +151,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que la ruta dinámica tenga el visitante que la creó (RR-36).
 /**
  * @brief Comprueba que una ruta dinámica tenga un visitante creador.
  *
@@ -200,6 +202,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa la secuencia: dos hitos mínimo, orden 1, 2, 3 sin huecos, paradas entre hitos y origen en su municipio (RR-34, RR-108 a RR-111).
 /**
  * @brief Valida la composición y continuidad de la secuencia de hitos y
  * paradas.
@@ -323,6 +326,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que la ruta sea fija o dinámica, exactamente una (RR-35).
 /**
  * @brief Delega la comprobación de la especialización exclusiva de las rutas
  * afectadas.
@@ -364,6 +368,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que la ruta dinámica no quede sin creador (RR-36).
 /**
  * @brief Delega la comprobación de la existencia del creador de las rutas
  * afectadas.
@@ -405,6 +410,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que la secuencia de la ruta siga siendo válida (RR-34, RR-108 a RR-111).
 /**
  * @brief Delega la comprobación de la integridad de la secuencia de las rutas
  * afectadas.
@@ -446,6 +452,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en ruta_turistica: revisa que la ruta sea fija o dinámica, exactamente una (RR-35); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en ruta_turistica.
@@ -469,6 +476,7 @@ CREATE CONSTRAINT TRIGGER tg_ruta_turistica_tipo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_tipo('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
+-- Qué hace: Al insertar, modificar o borrar en ruta_fija: revisa que la ruta sea fija o dinámica, exactamente una (RR-35); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en ruta_fija.
@@ -492,6 +500,7 @@ CREATE CONSTRAINT TRIGGER tg_ruta_fija_tipo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_tipo('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
+-- Qué hace: Al insertar, modificar o borrar en ruta_dinamica: revisa que la ruta sea fija o dinámica, exactamente una (RR-35); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en ruta_dinamica.
@@ -515,6 +524,7 @@ CREATE CONSTRAINT TRIGGER tg_ruta_dinamica_tipo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_tipo('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
+-- Qué hace: Al insertar o modificar en ruta_dinamica: revisa que la ruta dinámica no quede sin creador (RR-36); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en ruta_dinamica.
@@ -538,6 +548,7 @@ CREATE CONSTRAINT TRIGGER tg_ruta_dinamica_creador
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_dinamica_creador('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
+-- Qué hace: Al borrar o modificar en crea: revisa que la ruta dinámica no quede sin creador (RR-36); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en crea.
@@ -561,6 +572,7 @@ CREATE CONSTRAINT TRIGGER tg_crea_creador
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_dinamica_creador('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
+-- Qué hace: Al insertar o modificar en ruta_turistica: revisa que la secuencia de la ruta siga siendo válida (RR-34, RR-108 a RR-111); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en ruta_turistica.
@@ -584,6 +596,7 @@ CREATE CONSTRAINT TRIGGER tg_ruta_turistica_secuencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_secuencia('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
+-- Qué hace: Al insertar, modificar o borrar en conforma: revisa que la secuencia de la ruta siga siendo válida (RR-34, RR-108 a RR-111); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en conforma.
@@ -607,6 +620,7 @@ CREATE CONSTRAINT TRIGGER tg_conforma_secuencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_secuencia('estado_ruta', 'municipio_ruta', 'nombre_ruta');
 
+-- Qué hace: Al insertar, modificar o borrar en usa: revisa que la secuencia de la ruta siga siendo válida (RR-34, RR-108 a RR-111); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en usa.
@@ -629,6 +643,7 @@ CREATE CONSTRAINT TRIGGER tg_usa_secuencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_turistica_secuencia('nombre_estado', 'nombre_municipio', 'nombre_ruta');
 
+-- Qué hace: Revisa que la ruta fija tenga duración, mejor horario y dificultad (RR-107).
 /**
  * @brief Comprueba que las rutas fijas tengan sus datos obligatorios.
  *
@@ -671,6 +686,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en ruta_fija: revisa que la ruta fija tenga duración, mejor horario y dificultad (RR-107).
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en ruta_fija.
@@ -691,6 +707,7 @@ CREATE TRIGGER tg_ruta_fija_datos
     AFTER INSERT OR UPDATE ON ruta_fija
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_fija_datos();
 
+-- Qué hace: Al modificar en ruta_turistica: revisa que la ruta fija tenga duración, mejor horario y dificultad (RR-107).
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en ruta_turistica.
@@ -712,6 +729,7 @@ CREATE TRIGGER tg_ruta_turistica_datos
     AFTER UPDATE OF duracion_estimada, mejor_horario_inicio, nivel_dificultad ON ruta_turistica
     FOR EACH ROW EXECUTE FUNCTION tf_ruta_fija_datos();
 
+-- Qué hace: Borra y vuelve a escribir la secuencia completa de hitos y paradas de una ruta.
 /**
  * @brief Reemplaza la secuencia completa de una ruta con los elementos
  * recibidos.
@@ -992,6 +1010,7 @@ SELECT x.estado_ruta, x.municipio_ruta, x.nombre_ruta,
 FROM v_ruta_paso x
 GROUP BY x.estado_ruta, x.municipio_ruta, x.nombre_ruta;
 
+-- Qué hace: Devuelve la secuencia de una ruta en orden, como JSON.
 /**
  * @brief Recupera la secuencia de una ruta como arreglo JSONB ordenado.
  *
@@ -1021,6 +1040,7 @@ AS $$
     WHERE s.estado_ruta = p_estado AND s.municipio_ruta = p_municipio AND s.nombre_ruta = p_ruta
 $$;
 
+-- Qué hace: Traduce la FK que impide borrar una ruta a un texto («recorridos», «evaluaciones»...).
 /**
  * @brief Traduce el nombre de una restricción referencial a una categoría de
  * historial.
@@ -1051,6 +1071,7 @@ AS $$
     END
 $$;
 
+-- Qué hace: Crea o edita los datos generales de una ruta con mensajes claros si la clave choca.
 /**
  * @brief Inserta o actualiza los datos generales de una ruta turística.
  *
@@ -1123,6 +1144,7 @@ EXCEPTION WHEN unique_violation OR foreign_key_violation THEN
 END;
 $$;
 
+-- Qué hace: Registra una ruta fija con su secuencia (administrador, RR-107).
 /**
  * @brief Registra una ruta fija y su secuencia bajo identidad administrativa.
  *
@@ -1178,6 +1200,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista las rutas fijas con cuántos hitos, paradas y guías tienen (V17).
 /**
  * @brief Lista las rutas fijas junto con sus indicadores de composición.
  *
@@ -1233,6 +1256,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista los hitos y paradas que se pueden poner en una ruta fija.
 /**
  * @brief Lista hitos y paradas disponibles para construir una ruta fija.
  *
@@ -1282,6 +1306,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve una ruta fija con su secuencia y sus guías para editarla.
 /**
  * @brief Consulta los datos, secuencia y guías de una ruta fija.
  *
@@ -1342,6 +1367,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Edita los datos y la secuencia de una ruta fija.
 /**
  * @brief Modifica los datos y la secuencia de una ruta fija existente.
  *
@@ -1416,6 +1442,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra una ruta fija si no tiene recorridos, contrataciones ni evaluaciones.
 /**
  * @brief Elimina una ruta fija cuando sus referencias lo permiten.
  *
@@ -1472,6 +1499,7 @@ EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
 END;
 $$;
 
+-- Qué hace: Busca rutas fijas y dinámicas públicas por categoría de hito y territorio (V02).
 /**
  * @brief Busca rutas públicas o fijas por categoría de hito y territorio.
  *
@@ -1567,6 +1595,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista las categorías para el filtro de Explorar rutas.
 /**
  * @brief Recupera las categorías disponibles para explorar rutas.
  *
@@ -1597,6 +1626,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista estados y municipios para el filtro de Explorar rutas.
 /**
  * @brief Recupera los estados y municipios disponibles para explorar rutas.
  *
@@ -1629,6 +1659,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve la cabecera y la secuencia de una ruta visible para el visitante (V04).
 /**
  * @brief Consulta la cabecera y los puntos de una ruta visible para el
  * visitante.
@@ -1701,6 +1732,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Crea una ruta dinámica del visitante de la sesión (HU-25).
 /**
  * @brief Registra una ruta dinámica a nombre del visitante autenticado.
  *
@@ -1763,6 +1795,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista las rutas dinámicas del visitante de la sesión (V07).
 /**
  * @brief Lista exclusivamente las rutas dinámicas del visitante actual.
  *
@@ -1825,6 +1858,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista los hitos que se pueden agregar a una ruta dinámica.
 /**
  * @brief Lista los hitos disponibles para la secuencia de una ruta dinámica.
  *
@@ -1863,6 +1897,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve una ruta dinámica propia con sus hitos para editarla.
 /**
  * @brief Consulta la configuración y los hitos de una ruta dinámica propia.
  *
@@ -1925,6 +1960,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Edita una ruta dinámica propia.
 /**
  * @brief Modifica una ruta dinámica perteneciente al visitante actual.
  *
@@ -2010,6 +2046,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra una ruta dinámica propia si no tiene historial.
 /**
  * @brief Elimina una ruta propia cuando sus referencias permiten hacerlo.
  *
@@ -2066,6 +2103,7 @@ EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
 END;
 $$;
 
+-- Qué hace: Dice si el visitante o guía puede ver la ruta y devuelve su preferencia de transporte.
 /**
  * @brief Comprueba la visibilidad de una ruta para un visitante o guía y
  * recupera su preferencia.

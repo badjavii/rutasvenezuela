@@ -26,6 +26,7 @@
  */
 -- ============================================================
 
+-- Qué hace: Lista los visitantes con su cuenta para el administrador.
 /**
  * @brief Consulta los perfiles de visitantes asociados a cuentas.
  *
@@ -58,6 +59,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Crea o edita un visitante y su cuenta (administrador).
 /**
  * @brief Registra o actualiza conjuntamente el perfil y la cuenta del
  * visitante.
@@ -144,6 +146,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra un visitante y su cuenta si no tiene actividad (rutas, recorridos, credenciales).
 /**
  * @brief Elimina un visitante y su cuenta únicamente cuando no existe
  * actividad vinculada.

@@ -45,6 +45,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Reporte RP-3: por ruta, recorridos iniciados, completados, abandonados y calificación, con un cursor.
 /**
  * @brief Calcula los indicadores de afluencia, finalización y calidad
  * percibida de las rutas del territorio de competencia de una
@@ -250,6 +251,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve el nombre del ente y sus municipios para los filtros del reporte RP-3.
 /**
  * @brief Consulta la denominación de la institución y los municipios de
  * su competencia para identificar y filtrar RP-3 en V21.

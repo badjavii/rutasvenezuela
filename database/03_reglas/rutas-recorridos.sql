@@ -67,6 +67,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que todo recorrido tenga el visitante que lo hace (RR-44).
 /**
  * @brief Comprueba la participación obligatoria del visitante en el
  * recorrido.
@@ -109,6 +110,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar en recorrido: revisa que todo recorrido tenga el visitante que lo hace (RR-44); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en recorrido.
@@ -131,6 +133,7 @@ CREATE CONSTRAINT TRIGGER tg_recorrido_con_visitante
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_con_visitante();
 
+-- Qué hace: Al borrar o modificar en realiza: revisa que todo recorrido tenga el visitante que lo hace (RR-44); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en realiza.
@@ -154,6 +157,7 @@ CREATE CONSTRAINT TRIGGER tg_realiza_con_visitante
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_con_visitante();
 
+-- Qué hace: Revisa que todo recorrido sea sobre una ruta (RR-45).
 /**
  * @brief Comprueba la asociación obligatoria entre recorrido y ruta.
  *
@@ -193,6 +197,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar en recorrido: revisa que todo recorrido sea sobre una ruta (RR-45); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en recorrido.
@@ -215,6 +220,7 @@ CREATE CONSTRAINT TRIGGER tg_recorrido_con_ruta
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_con_ruta();
 
+-- Qué hace: Al borrar o modificar en sobre: revisa que todo recorrido sea sobre una ruta (RR-45); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en sobre.
@@ -238,6 +244,7 @@ CREATE CONSTRAINT TRIGGER tg_sobre_con_ruta
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_con_ruta();
 
+-- Qué hace: Impide recorrer una ruta privada ajena (RR-112).
 /**
  * @brief Comprueba que la ruta sea permitida al iniciar un recorrido.
  *
@@ -290,6 +297,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar en sobre: impide recorrer una ruta privada ajena (RR-112); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en sobre.
@@ -312,6 +320,7 @@ CREATE CONSTRAINT TRIGGER tg_sobre_ruta_permitida
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_sobre_ruta_permitida();
 
+-- Qué hace: Al insertar en realiza: impide recorrer una ruta privada ajena (RR-112); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en realiza.
@@ -334,6 +343,7 @@ CREATE CONSTRAINT TRIGGER tg_realiza_ruta_permitida
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_sobre_ruta_permitida();
 
+-- Qué hace: Revisa que el hito marcado sea de la ruta y que el paso caiga entre inicio y fin (RR-114).
 /**
  * @brief Verifica la pertenencia del hito a la ruta y la validez temporal del
  * paso.
@@ -387,6 +397,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en transita: revisa que el hito marcado sea de la ruta y que el paso caiga entre inicio y fin (RR-114).
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en transita.
@@ -407,6 +418,7 @@ CREATE TRIGGER tg_transita_paso_valido
     AFTER INSERT OR UPDATE OF fecha_hora_paso ON transita
     FOR EACH ROW EXECUTE FUNCTION tf_transita_paso_valido();
 
+-- Qué hace: Revisa que los pasos sigan dentro del inicio y el fin si cambian las fechas del recorrido (RR-114).
 /**
  * @brief Comprueba que los pasos existentes permanezcan dentro del intervalo
  * del recorrido.
@@ -443,6 +455,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al modificar en recorrido: revisa que los pasos sigan dentro del inicio y el fin si cambian las fechas del recorrido (RR-114).
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en recorrido.
@@ -464,6 +477,7 @@ CREATE TRIGGER tg_recorrido_pasos_en_rango
     AFTER UPDATE OF fecha_hora_inicio, fecha_hora_fin ON recorrido
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_pasos_en_rango();
 
+-- Qué hace: Revisa que un recorrido «completado» haya pasado por todos los hitos (RR-115).
 /**
  * @brief Comprueba la cobertura de los hitos de un recorrido completado.
  *
@@ -510,6 +524,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que el recorrido completado pase por todos los hitos (RR-115).
 /**
  * @brief Delega la verificación de cobertura de un recorrido completado.
  *
@@ -537,6 +552,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en recorrido: revisa que el recorrido completado pase por todos los hitos (RR-115); se comprueba al COMMIT.
 /**
  * @brief Revalida las condiciones de integridad correspondientes a los
  * cambios en recorrido.
@@ -560,6 +576,7 @@ CREATE CONSTRAINT TRIGGER tg_recorrido_completo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_completo();
 
+-- Qué hace: Inicia un recorrido del visitante de la sesión sobre una ruta que puede ver (RR-112).
 /**
  * @brief Crea un recorrido del visitante actual sobre una ruta permitida.
  *
@@ -630,6 +647,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Guarda «Pasé por aquí»: la hora de paso por un hito de un recorrido propio en curso (RR-114).
 /**
  * @brief Registra la hora de paso por un hito de un recorrido propio en
  * curso.
@@ -705,6 +723,7 @@ EXCEPTION WHEN unique_violation THEN
 END;
 $$;
 
+-- Qué hace: Termina un recorrido propio como completado o abandonado y guarda la hora de fin (RR-113).
 /**
  * @brief Finaliza un recorrido propio registrando su estado y hora de cierre.
  *
@@ -795,6 +814,7 @@ SELECT t.id_recorrido, count(*)::INTEGER AS pasos
 FROM transita t
 GROUP BY t.id_recorrido;
 
+-- Qué hace: Lista los recorridos del visitante de la sesión con su avance (V06).
 /**
  * @brief Consulta el historial y el progreso de los recorridos del visitante
  * actual.
@@ -861,6 +881,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve los hitos de un recorrido propio y a qué hora pasó por cada uno.
 /**
  * @brief Recupera los hitos de un recorrido propio y sus horas de paso.
  *

@@ -50,6 +50,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Registra un evento en un hito.
 /**
  * @brief Registra un evento asociado a un hito patrimonial.
  *
@@ -103,6 +104,7 @@ BEGIN
     INSERT INTO evento (nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito,nombre_evento,fecha_inicio) VALUES (p_nombre_estado,p_nombre_municipio,p_nombre_parroquia,p_nombre_hito,p_nombre_evento,p_fecha_inicio);
 END $$;
 
+-- Qué hace: Edita el nombre y la fecha de un evento.
 /**
  * @brief Modifica el nombre y la fecha de inicio de un evento
  * existente.
@@ -160,6 +162,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Registro inexistente' USING ERRCODE='no_data_found'; END IF;
 END $$;
 
+-- Qué hace: Borra un evento de un hito.
 /**
  * @brief Elimina un evento asociado a un hito patrimonial.
  *
@@ -208,6 +211,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Registro inexistente' USING ERRCODE='no_data_found'; END IF;
 END $$;
 
+-- Qué hace: Lista los eventos de un hito.
 /**
  * @brief Consulta los eventos asociados a un hito patrimonial.
  *

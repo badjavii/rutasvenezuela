@@ -42,6 +42,7 @@
  */
 SET search_path TO rutasvzla, pg_catalog;
 
+-- Qué hace: Reporte RP-1: conservación de hitos e incidencias en el territorio del ente.
 /**
  * @brief Calcula los indicadores de conservación patrimonial e
  * incidencias que afectan el territorio de competencia de la
@@ -166,6 +167,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve el territorio que el ente puede usar como filtro del reporte RP-1.
 /**
  * @brief Recupera las claves territoriales que la institución
  * autenticada puede utilizar como filtros de RP-1.

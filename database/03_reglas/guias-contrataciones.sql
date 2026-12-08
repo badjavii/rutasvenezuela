@@ -93,6 +93,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que el guía tenga cuenta, idioma, especialidad y zona (RR-37 a RR-40).
 /**
  * @brief Comprueba las participaciones obligatorias de un guía
  * turístico.
@@ -160,6 +161,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que el guía no se quede sin cuenta, idioma, especialidad ni zona (RR-37 a RR-40).
 /**
  * @brief Revalida las participaciones obligatorias del guía cuando
  * se modifica su identidad o se retiran sus asociaciones.
@@ -194,6 +196,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en guia: revisa que el guía no se quede sin cuenta, idioma, especialidad ni zona (RR-37 a RR-40); se comprueba al COMMIT.
 /**
  * @brief Comprueba las participaciones obligatorias al registrar
  * un guía o modificar su clave profesional.
@@ -216,6 +219,7 @@ CREATE CONSTRAINT TRIGGER tg_guia_completo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
+-- Qué hace: Al borrar o modificar en cuenta_guia: revisa que el guía no se quede sin cuenta, idioma, especialidad ni zona (RR-37 a RR-40); se comprueba al COMMIT.
 /**
  * @brief Revalida la cuenta obligatoria del guía al retirar o
  * modificar su asociación de identidad.
@@ -235,6 +239,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_guia_completo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
+-- Qué hace: Al borrar o modificar en guia_idioma: revisa que el guía no se quede sin cuenta, idioma, especialidad ni zona (RR-37 a RR-40); se comprueba al COMMIT.
 /**
  * @brief Revalida la participación mínima del guía en guia_idioma.
  * @restriction RR-38
@@ -253,6 +258,7 @@ CREATE CONSTRAINT TRIGGER tg_guia_idioma_completo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
+-- Qué hace: Al borrar o modificar en guia_especialidad: revisa que el guía no se quede sin cuenta, idioma, especialidad ni zona (RR-37 a RR-40); se comprueba al COMMIT.
 /**
  * @brief Revalida la participación mínima del guía en
  * guia_especialidad.
@@ -272,6 +278,7 @@ CREATE CONSTRAINT TRIGGER tg_guia_especialidad_completo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
+-- Qué hace: Al borrar o modificar en trabaja: revisa que el guía no se quede sin cuenta, idioma, especialidad ni zona (RR-37 a RR-40); se comprueba al COMMIT.
 /**
  * @brief Revalida la participación mínima del guía en trabaja.
  * @restriction RR-40
@@ -290,6 +297,7 @@ CREATE CONSTRAINT TRIGGER tg_trabaja_completo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_guia_completo();
 
+-- Qué hace: Revisa que la contratación tenga visitante, guía y ruta (RR-41 a RR-43).
 /**
  * @brief Comprueba las participaciones obligatorias de una
  * contratación de guía turístico.
@@ -351,6 +359,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que la contratación no quede sin visitante, guía o ruta (RR-41 a RR-43).
 /**
  * @brief Revalida las participaciones obligatorias de una contratación
  * al registrarla o retirar alguna de sus asociaciones.
@@ -382,6 +391,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar en contratacion: revisa que la contratación no quede sin visitante, guía o ruta (RR-41 a RR-43); se comprueba al COMMIT.
 /**
  * @brief Comprueba las participaciones obligatorias al registrar
  * una contratación.
@@ -401,6 +411,7 @@ CREATE CONSTRAINT TRIGGER tg_contratacion_completa
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_completa();
 
+-- Qué hace: Al borrar o modificar en contrata_visitante: revisa que la contratación no quede sin visitante, guía o ruta (RR-41 a RR-43); se comprueba al COMMIT.
 /**
  * @brief Revalida la asociación obligatoria de la contratación
  * con su visitante.
@@ -420,6 +431,7 @@ CREATE CONSTRAINT TRIGGER tg_contrata_visitante_completa
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_completa();
 
+-- Qué hace: Al borrar o modificar en contrata_guia: revisa que la contratación no quede sin visitante, guía o ruta (RR-41 a RR-43); se comprueba al COMMIT.
 /**
  * @brief Revalida la asociación obligatoria de la contratación
  * con su guía turístico.
@@ -439,6 +451,7 @@ CREATE CONSTRAINT TRIGGER tg_contrata_guia_completa
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_completa();
 
+-- Qué hace: Al borrar o modificar en contrata_ruta: revisa que la contratación no quede sin visitante, guía o ruta (RR-41 a RR-43); se comprueba al COMMIT.
 /**
  * @brief Revalida la asociación obligatoria de la contratación
  * con su ruta fija.
@@ -458,6 +471,7 @@ CREATE CONSTRAINT TRIGGER tg_contrata_ruta_completa
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_completa();
 
+-- Qué hace: Revisa que el guía solo esté adscrito a rutas de sus zonas de trabajo (RR-117).
 /**
  * @brief Comprueba que las rutas adscritas a un guía pertenezcan
  * a sus zonas de trabajo.
@@ -515,6 +529,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que la ruta adscrita esté en una zona del guía (RR-117).
 /**
  * @brief Revalida la correspondencia territorial entre las
  * adscripciones y las zonas de trabajo del guía.
@@ -560,6 +575,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en sirve: revisa que la ruta adscrita esté en una zona del guía (RR-117); se comprueba al COMMIT.
 /**
  * @brief Comprueba que una adscripción nueva o modificada
  * corresponda a una zona de trabajo del guía.
@@ -579,6 +595,7 @@ CREATE CONSTRAINT TRIGGER tg_sirve_en_zona
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_sirve_en_zona();
 
+-- Qué hace: Al borrar o modificar en trabaja: revisa que la ruta adscrita esté en una zona del guía (RR-117); se comprueba al COMMIT.
 /**
  * @brief Comprueba que retirar una zona de trabajo no deje
  * adscripciones del guía sin respaldo territorial.
@@ -598,6 +615,7 @@ CREATE CONSTRAINT TRIGGER tg_trabaja_en_zona
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_sirve_en_zona();
 
+-- Qué hace: Revisa que el guía contratado esté adscrito a esa ruta fija (RR-118).
 /**
  * @brief Comprueba que el guía contratado esté adscrito a la
  * ruta fija correspondiente.
@@ -653,6 +671,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que solo se contrate a un guía adscrito a la ruta (RR-118).
 /**
  * @brief Revalida la adscripción del guía al registrar las
  * asociaciones de una contratación.
@@ -679,6 +698,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar en contrata_guia: revisa que solo se contrate a un guía adscrito a la ruta (RR-118); se comprueba al COMMIT.
 /**
  * @brief Comprueba la adscripción del guía al incorporarlo
  * a una contratación.
@@ -698,6 +718,7 @@ CREATE CONSTRAINT TRIGGER tg_contrata_guia_adscrito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_guia_adscrito();
 
+-- Qué hace: Al insertar en contrata_ruta: revisa que solo se contrate a un guía adscrito a la ruta (RR-118); se comprueba al COMMIT.
 /**
  * @brief Comprueba la adscripción del guía al incorporar
  * la ruta fija a una contratación.
@@ -717,6 +738,7 @@ CREATE CONSTRAINT TRIGGER tg_contrata_ruta_adscrito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_contratacion_guia_adscrito();
 
+-- Qué hace: Convierte la contraseña del guía en un hash bcrypt; nunca se guarda en claro.
 /**
  * @brief Genera el hash de la contraseña de un guía mediante bcrypt.
  *
@@ -751,6 +773,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Reemplaza los idiomas, especialidades y zonas del guía (RR-38 a RR-40).
 /**
  * @brief Sustituye los idiomas, especialidades y zonas de trabajo
  * asociados a un guía turístico.
@@ -838,6 +861,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Registra un guía nuevo con su cuenta, idiomas, especialidades y zonas (administrador).
 /**
  * @brief Registra un guía turístico junto con su cuenta lógica,
  * idiomas, especialidades y zonas de trabajo.
@@ -1085,6 +1109,7 @@ LEFT JOIN v_guia_experiencias x ON x.rtn = g.rtn AND x.codigo_licencia = g.codig
 LEFT JOIN v_guia_contrataciones c ON c.rtn = g.rtn AND c.codigo_licencia = g.codigo_licencia
 LEFT JOIN v_guia_validaciones v ON v.rtn = g.rtn AND v.codigo_licencia = g.codigo_licencia;
 
+-- Qué hace: Lista los guías con sus idiomas, especialidades, zonas y tarifa (V18).
 /**
  * @brief Consulta el resumen administrativo de todos los guías
  * turísticos registrados.
@@ -1127,6 +1152,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve todos los datos de un guía para editarlo.
 /**
  * @brief Consulta el detalle administrativo de un guía turístico.
  *
@@ -1174,6 +1200,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Edita un guía; la contraseña solo cambia si se envía una nueva.
 /**
  * @brief Modifica el perfil profesional, la contraseña opcional
  * y las asociaciones de un guía turístico.
@@ -1264,6 +1291,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra un guía y su cuenta si no tiene contrataciones ni experiencias.
 /**
  * @brief Elimina un guía turístico y su cuenta lógica cuando
  * las restricciones de integridad referencial lo permiten.
@@ -1341,6 +1369,7 @@ EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
 END;
 $$;
 
+-- Qué hace: Asigna un guía a una ruta fija de su zona (RR-117).
 /**
  * @brief Adscribe un guía turístico a una ruta fija ubicada
  * dentro de sus zonas de trabajo.
@@ -1409,6 +1438,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Quita a un guía de una ruta fija (no puede tener contrataciones en ella, RR-118).
 /**
  * @brief Retira la adscripción de un guía turístico a una ruta fija.
  *
@@ -1456,6 +1486,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista los guías adscritos a una ruta fija para que el visitante elija.
 /**
  * @brief Consulta los guías turísticos adscritos a una ruta fija.
  *
@@ -1514,6 +1545,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Registra que el visitante de la sesión contrata a un guía adscrito a la ruta (RR-41 a RR-43, RR-118).
 /**
  * @brief Registra la contratación de un guía turístico adscrito
  * a la ruta fija seleccionada por el visitante actual.

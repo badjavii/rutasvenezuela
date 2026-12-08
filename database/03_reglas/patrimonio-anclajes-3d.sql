@@ -80,6 +80,7 @@ SET search_path TO rutasvzla, public, extensions;
 -- Integridad de la proyección (RR-15)
 -- ============================================================
 
+-- Qué hace: Revisa que cada punto de realidad aumentada proyecte un recurso 3D (RR-15).
 /**
  * @brief Comprueba que un punto geoespacial existente proyecte un
  * recurso 3D.
@@ -143,6 +144,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que el punto no se quede sin recurso 3D (RR-15).
 /**
  * @brief Verifica los puntos afectados por cambios en sus
  * relaciones.
@@ -184,6 +186,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en punto_geoespacial: revisa que el punto no se quede sin recurso 3D (RR-15); se comprueba al COMMIT.
 /**
  * @brief Comprueba la proyección del punto tras cambios en
  * punto_geoespacial.
@@ -210,6 +213,7 @@ CREATE CONSTRAINT TRIGGER tg_punto_geoespacial_punto
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_punto_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en proyecta: revisa que el punto no se quede sin recurso 3D (RR-15); se comprueba al COMMIT.
 /**
  * @brief Comprueba la proyección del punto tras cambios en
  * proyecta.
@@ -240,6 +244,7 @@ CREATE CONSTRAINT TRIGGER tg_proyecta_punto
 -- Gestión administrativa de recursos y anclajes (HU-13 / HU-14)
 -- ============================================================
 
+-- Qué hace: Registra un modelo 3D (formato, versión, tamaño y ruta del archivo).
 /**
  * @brief Registra un recurso tridimensional.
  *
@@ -289,6 +294,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista los modelos 3D registrados.
 /**
  * @brief Lista los recursos tridimensionales registrados.
  *
@@ -323,6 +329,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista los puntos que usan un modelo 3D.
 /**
  * @brief Consulta los puntos que proyectan un recurso
  * tridimensional.
@@ -370,6 +377,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Edita un modelo 3D.
 /**
  * @brief Actualiza el identificador y los atributos de un recurso
  * 3D.
@@ -427,6 +435,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra un modelo 3D.
 /**
  * @brief Elimina un recurso tridimensional por su identificador.
  *
@@ -469,6 +478,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Asocia el modelo 3D y reemplaza los enlaces de un punto (RR-15).
 /**
  * @brief Asocia un recurso y sustituye los hipervínculos de un
  * punto existente.
@@ -541,6 +551,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Registra un punto de realidad aumentada en un hito con su modelo y enlaces (RR-15).
 /**
  * @brief Registra un punto geoespacial con su recurso e
  * hipervínculos.
@@ -625,6 +636,7 @@ FROM punto_hipervinculo h
 GROUP BY h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito, h.latitud, h.longitud,
          h.altitud_respecto_suelo;
 
+-- Qué hace: Lista los puntos de realidad aumentada de un hito.
 /**
  * @brief Consulta los anclajes de un hito con sus recursos e
  * hipervínculos.
@@ -687,6 +699,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Edita la posición, el modelo y los enlaces de un punto.
 /**
  * @brief Actualiza los parámetros, el recurso y los enlaces de un
  * anclaje.
@@ -757,6 +770,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra un punto de realidad aumentada sin borrar el modelo 3D.
 /**
  * @brief Elimina un anclaje sin eliminar el recurso tridimensional
  * reutilizable.
@@ -821,6 +835,7 @@ $$;
 -- Consulta de recursos 3D cercanos (HU-02)
 -- ============================================================
 
+-- Qué hace: Calcula la distancia horizontal en metros entre dos coordenadas.
 /**
  * @brief Calcula la distancia horizontal entre dos coordenadas
  * geográficas.
@@ -889,6 +904,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve los modelos 3D cuyos puntos están dentro del radio de activación del visitante.
 /**
  * @brief Consulta recursos 3D dentro del radio de activación de sus
  * anclajes.

@@ -62,6 +62,7 @@
  */
 SET search_path = rutasvzla, pg_temp;
 
+-- Qué hace: Revisa que cada cuenta pertenezca a uno y solo uno de los seis tipos de actor (RR-61).
 /**
  * @brief Comprueba la participación total y exclusiva de una cuenta entre los
  * seis tipos de actor.
@@ -118,6 +119,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que la cuenta siga siendo de un solo actor (RR-61).
 /**
  * @brief Revalida las asociaciones de una cuenta ante modificaciones de las
  * relaciones de identidad.
@@ -151,6 +153,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta: revisa que la cuenta siga siendo de un solo actor (RR-61); se comprueba al COMMIT.
 /**
  * @brief Comprueba la participación total y exclusiva al modificar cuenta.
  * @restriction RR-61
@@ -169,6 +172,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_visitante: revisa que la cuenta siga siendo de un solo actor (RR-61); se comprueba al COMMIT.
 /**
  * @brief Revalida la especialización de cuenta al modificar cuenta_visitante.
  * @restriction RR-61
@@ -186,6 +190,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_visitante_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_visitante
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_guia: revisa que la cuenta siga siendo de un solo actor (RR-61); se comprueba al COMMIT.
 /**
  * @brief Revalida la especialización de cuenta al modificar cuenta_guia.
  * @restriction RR-61
@@ -203,6 +208,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_guia_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_guia
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_comercio: revisa que la cuenta siga siendo de un solo actor (RR-61); se comprueba al COMMIT.
 /**
  * @brief Revalida la especialización de cuenta al modificar cuenta_comercio.
  * @restriction RR-61
@@ -220,6 +226,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_comercio_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_comercio
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_ente_publico: revisa que la cuenta siga siendo de un solo actor (RR-61); se comprueba al COMMIT.
 /**
  * @brief Revalida la especialización de cuenta al modificar cuenta_ente_publico.
  * @restriction RR-61
@@ -237,6 +244,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_ente_publico_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_ente_publico
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_funcionario: revisa que la cuenta siga siendo de un solo actor (RR-61); se comprueba al COMMIT.
 /**
  * @brief Revalida la especialización de cuenta al modificar cuenta_funcionario.
  * @restriction RR-61
@@ -254,6 +262,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_funcionario_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_funcionario
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_administrador: revisa que la cuenta siga siendo de un solo actor (RR-61); se comprueba al COMMIT.
 /**
  * @brief Revalida la especialización de cuenta al modificar
  * cuenta_administrador.
@@ -272,6 +281,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_administrador_cuenta_actor
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_administrador
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_cuenta_actor();
 
+-- Qué hace: Revisa que el visitante tenga su cuenta (RR-62).
 /**
  * @brief Comprueba que cada visitante existente tenga una cuenta lógica.
  * @restriction RR-62
@@ -305,6 +315,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que el visitante no se quede sin cuenta (RR-62).
 /**
  * @brief Revalida la participación obligatoria del visitante en
  * cuenta_visitante.
@@ -338,6 +349,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en visitante: revisa que el visitante no se quede sin cuenta (RR-62); se comprueba al COMMIT.
 /**
  * @brief Comprueba la participación obligatoria al modificar visitante.
  * @restriction RR-62
@@ -355,6 +367,7 @@ CREATE CONSTRAINT TRIGGER tg_visitante_visitante_identidad
 AFTER INSERT OR UPDATE OR DELETE ON visitante
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_visitante_identidad();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_visitante: revisa que el visitante no se quede sin cuenta (RR-62); se comprueba al COMMIT.
 /**
  * @brief Revalida la participación del visitante al modificar su asociación
  * en cuenta_visitante.
@@ -373,6 +386,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_visitante_visitante_identidad
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_visitante
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_visitante_identidad();
 
+-- Qué hace: Revisa que el funcionario tenga cuenta y pertenezca a un ente (RR-64, RR-68).
 /**
  * @brief Comprueba que cada funcionario existente tenga una cuenta lógica
  * y una adscripción institucional.
@@ -413,6 +427,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que el funcionario no se quede sin cuenta ni sin ente (RR-64, RR-68).
 /**
  * @brief Revalida la cuenta lógica y adscripción institucional del funcionario.
  * @restriction RR-64, RR-68
@@ -445,6 +460,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en funcionario: revisa que el funcionario no se quede sin cuenta ni sin ente (RR-64, RR-68); se comprueba al COMMIT.
 /**
  * @brief Comprueba las participaciones obligatorias al modificar funcionario.
  * @restriction RR-64, RR-68
@@ -462,6 +478,7 @@ CREATE CONSTRAINT TRIGGER tg_funcionario_funcionario_identidad
 AFTER INSERT OR UPDATE OR DELETE ON funcionario
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_funcionario_identidad();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_funcionario: revisa que el funcionario no se quede sin cuenta ni sin ente (RR-64, RR-68); se comprueba al COMMIT.
 /**
  * @brief Revalida la identidad del funcionario al modificar cuenta_funcionario.
  * @restriction RR-64, RR-68
@@ -479,6 +496,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_funcionario_funcionario_identidad
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_funcionario
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_funcionario_identidad();
 
+-- Qué hace: Al insertar, modificar o borrar en pertenece_a: revisa que el funcionario no se quede sin cuenta ni sin ente (RR-64, RR-68); se comprueba al COMMIT.
 /**
  * @brief Revalida la identidad institucional del funcionario al modificar
  * pertenece_a.
@@ -498,6 +516,7 @@ CREATE CONSTRAINT TRIGGER tg_pertenece_a_funcionario_identidad
 AFTER INSERT OR UPDATE OR DELETE ON pertenece_a
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_funcionario_identidad();
 
+-- Qué hace: Revisa que el administrador tenga su cuenta (RR-65).
 /**
  * @brief Comprueba que cada administrador existente tenga una cuenta lógica.
  * @restriction RR-65
@@ -531,6 +550,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que el administrador no se quede sin cuenta (RR-65).
 /**
  * @brief Revalida la participación obligatoria del administrador en
  * cuenta_administrador.
@@ -563,6 +583,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en administrador: revisa que el administrador no se quede sin cuenta (RR-65); se comprueba al COMMIT.
 /**
  * @brief Comprueba la participación obligatoria al modificar administrador.
  * @restriction RR-65
@@ -580,6 +601,7 @@ CREATE CONSTRAINT TRIGGER tg_administrador_administrador_identidad
 AFTER INSERT OR UPDATE OR DELETE ON administrador
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_administrador_identidad();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_administrador: revisa que el administrador no se quede sin cuenta (RR-65); se comprueba al COMMIT.
 /**
  * @brief Revalida la participación del administrador al modificar
  * cuenta_administrador.
@@ -598,6 +620,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_administrador_administrador_identidad
 AFTER INSERT OR UPDATE OR DELETE ON cuenta_administrador
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_administrador_identidad();
 
+-- Qué hace: Devuelve el id de la cuenta que inició sesión, leído del contexto que fija la web en la transacción.
 /**
  * @brief Recupera la identidad lógica de la cuenta desde el contexto
  * transaccional de la aplicación.
@@ -644,6 +667,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve la cédula del administrador de la sesión; falla si la cuenta no es de administrador.
 /**
  * @brief Resuelve la identidad del administrador asociado a la cuenta actual.
  *
@@ -681,6 +705,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve la cédula o pasaporte del visitante de la sesión; falla si no es visitante.
 /**
  * @brief Resuelve la identidad del visitante asociado a la cuenta actual.
  *
@@ -718,6 +743,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve el RIF del comercio de la sesión; falla si la cuenta no es de comercio.
 /**
  * @brief Resuelve la identidad del comercio asociado a la cuenta actual.
  *
@@ -755,6 +781,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve la cédula del funcionario de la sesión; falla si no es funcionario.
 /**
  * @brief Resuelve la identidad del funcionario asociado a la cuenta actual.
  *
@@ -794,6 +821,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve el RIF del ente público de la sesión; falla si no es un ente.
 /**
  * @brief Resuelve la identidad del ente público asociado a la cuenta actual.
  *
@@ -833,6 +861,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve el RTN y la licencia del guía de la sesión; falla si no es guía.
 /**
  * @brief Resuelve la identidad profesional del guía asociado a la cuenta
  * actual.
