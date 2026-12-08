@@ -112,14 +112,17 @@ ALTER ROLE rv_owner NOLOGIN;
  * @role rv_reader
  *
  * @security NOLOGIN y NOINHERIT separan el lector de las cuentas
- * técnicas; NOSUPERUSER, NOCREATEROLE, NOCREATEDB y NOBYPASSRLS limitan
- * los atributos indicados. La política de filas y las concesiones
- * específicas se instalan en fase 04.
+ * técnicas. NOCREATEROLE y NOCREATEDB restringen sus capacidades
+ * administrativas.
  *
- * @note Esta sentencia no establece NOREPLICATION ni revoca todas las
- * membresías previas.
+ * @details Los atributos reservados al superusuario se comprueban
+ * posteriormente mediante pg_roles, sin modificarlos directamente.
+ * Esto permite el aprovisionamiento en PostgreSQL gestionado.
+ *
+ * @note Las políticas RLS y los privilegios específicos del lector
+ * se instalan en la fase 04.
  */
-ALTER ROLE rv_reader NOLOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS;
+ALTER ROLE rv_reader NOLOGIN NOINHERIT NOCREATEROLE NOCREATEDB;
 
 /**
  * @brief Permitir al instalador adoptar el lector interno.
@@ -140,10 +143,16 @@ GRANT rv_reader TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
  *
  * @role rv_reader
  *
+ * @details Adopta temporalmente el rol lector para modificar sus
+ * propios privilegios predeterminados y restablece después el rol
+ * de la sesión. No requiere privilegios de superusuario.
+ *
  * @security No concede ni revoca retroactivamente los privilegios de
  * rutinas ya existentes.
  */
-ALTER DEFAULT PRIVILEGES FOR ROLE rv_reader REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+SET LOCAL ROLE rv_reader;
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+RESET ROLE;
 
 /**
  * @brief Deshabilitar LOGIN de los seis roles de actor y de
@@ -169,16 +178,63 @@ ALTER ROLE rol_autenticacion NOLOGIN;
  * @role app_rv, app_rv_auth, app_rv_admin
  *
  * @security LOGIN habilita la autenticación; NOINHERIT evita la
- * herencia automática de privilegios por defecto. NOSUPERUSER,
- * NOCREATEROLE, NOCREATEDB, NOBYPASSRLS y NOREPLICATION restringen sus
- * capacidades.
+ * herencia automática de privilegios por defecto. NOCREATEROLE y
+ * NOCREATEDB restringen sus capacidades administrativas.
+ *
+ * @details La ausencia de SUPERUSER, BYPASSRLS y REPLICATION se
+ * comprueba posteriormente mediante pg_roles para mantener la
+ * compatibilidad con PostgreSQL gestionado en Supabase.
  *
  * @note No se establece PASSWORD; las claves se aprovisionan fuera del
  * repositorio.
  */
-ALTER ROLE app_rv LOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS NOREPLICATION;
-ALTER ROLE app_rv_auth LOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS NOREPLICATION;
-ALTER ROLE app_rv_admin LOGIN NOINHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS NOREPLICATION;
+ALTER ROLE app_rv LOGIN NOINHERIT NOCREATEROLE NOCREATEDB;
+ALTER ROLE app_rv_auth LOGIN NOINHERIT NOCREATEROLE NOCREATEDB;
+ALTER ROLE app_rv_admin LOGIN NOINHERIT NOCREATEROLE NOCREATEDB;
+
+/**
+ * @brief Verificar la ausencia de atributos administrativos elevados
+ * en los doce roles de RutasVenezuela.
+ *
+ * @spec SDD-SEG
+ *
+ * @details Consulta pg_roles para comprobar SUPERUSER, REPLICATION,
+ * BYPASSRLS, CREATEROLE y CREATEDB sin modificar atributos reservados
+ * al superusuario.
+ *
+ * @security Conserva las restricciones del modelo de seguridad tanto
+ * en PostgreSQL local como en Supabase.
+ *
+ * @exception P0001 Si alguno de los roles posee atributos elevados.
+ *
+ * @transaction Una infracción interrumpe la construcción e impide
+ * confirmar el aprovisionamiento.
+ *
+ * @see docs/development/security.md
+ *
+ * @see docs/development/supabase-setup.md
+ */
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_roles
+        WHERE rolname IN (
+            'rv_owner', 'rv_reader',
+            'app_rv', 'app_rv_auth', 'app_rv_admin',
+            'rol_visitante', 'rol_guia', 'rol_comercio',
+            'rol_ente', 'rol_funcionario',
+            'rol_administrador', 'rol_autenticacion'
+        )
+        AND (
+            rolsuper OR rolreplication OR rolbypassrls
+            OR rolcreaterole OR rolcreatedb
+        )
+    ) THEN
+        RAISE EXCEPTION
+            'Un rol de RutasVenezuela tiene privilegios elevados';
+    END IF;
+END
+$$;
 
 /**
  * @brief Fijar la zona horaria de las tres cuentas técnicas.
@@ -394,6 +450,10 @@ GRANT USAGE ON SCHEMA rutasvzla
  *
  * @role rv_owner
  *
+ * @details Adopta temporalmente el rol propietario para modificar sus
+ * propios privilegios predeterminados. RESET ROLE restablece el rol
+ * de la sesión antes de continuar la construcción.
+ *
  * @security Las rutinas creadas por el propietario requieren sus
  * concesiones explícitas. No modifica las ACL de funciones existentes
  * ni de objetos creados por otros roles.
@@ -402,4 +462,6 @@ GRANT USAGE ON SCHEMA rutasvzla
  *
  * @see database/tests/00_esquema.sql
  */
-ALTER DEFAULT PRIVILEGES FOR ROLE rv_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+SET LOCAL ROLE rv_owner;
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+RESET ROLE;
