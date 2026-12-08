@@ -108,4 +108,4 @@ javier(refactor/database)-tests-doxygen,Javier Otero,refactor,database,Documenta
 javier(refactor/database)-jobs-doxygen,Javier Otero,refactor,database,Documentar instalación y ejecución de RR-91,develop,develop,2026-12-06,https://github.com/badjavii/rutasvenezuela/pull/110,merged,2026-12-06
 javier(refactor/database)-entrypoints-doxygen,Javier Otero,refactor,database,Documentar scripts principales y convenciones SQL,develop,develop,2026-12-06,https://github.com/badjavii/rutasvenezuela/pull/111,ready_for_pr,2026-12-06
 javier(refactor/database)-final-refinements,Javier Otero,refactor,database,Finalize database layer documentation and refinements,develop,develop,2026-12-06,,ready_for_pr,2026-12-07
-javier(fix/database)-supabase-compatibility,Javier Otero,fix,database,Support managed PostgreSQL role provisioning,develop,develop,2026-12-07,,in_progress,2026-12-07
+javier(fix/database)-supabase-compatibility,Javier Otero,fix,database,Support managed PostgreSQL role provisioning,develop,develop,2026-12-07,,ready_for_pr,2026-12-07
