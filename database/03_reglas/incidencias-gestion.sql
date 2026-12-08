@@ -86,6 +86,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que la incidencia afecte un hito o tramos, tenga autor y un estado coherente (RR-18, RR-84 a RR-92).
 /**
  * @brief Comprueba la integridad relacional de una incidencia,
  * su objetivo, cuenta generadora y estado operativo.
@@ -280,6 +281,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa las reglas de la incidencia cuando cambian ella o sus vínculos (RR-18, RR-84 a RR-92).
 /**
  * @brief Revalida las restricciones relacionales de las incidencias
  * ante modificaciones de sus entidades y asociaciones.
@@ -317,6 +319,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en incidencia: revisa las reglas de la incidencia cuando cambian ella o sus vínculos (RR-18, RR-84 a RR-92); se comprueba al COMMIT.
 /**
  * @brief Comprueba la integridad relacional al registrar,
  * modificar o eliminar una incidencia.
@@ -341,6 +344,7 @@ CREATE CONSTRAINT TRIGGER tg_incidencia_incidencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en genera: revisa las reglas de la incidencia cuando cambian ella o sus vínculos (RR-18, RR-84 a RR-92); se comprueba al COMMIT.
 /**
  * @brief Revalida las incidencias al modificar sus asociaciones
  * con las cuentas generadoras.
@@ -361,6 +365,7 @@ CREATE CONSTRAINT TRIGGER tg_genera_incidencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en afecta_hito: revisa las reglas de la incidencia cuando cambian ella o sus vínculos (RR-18, RR-84 a RR-92); se comprueba al COMMIT.
 /**
  * @brief Revalida las incidencias al modificar sus asociaciones
  * con hitos patrimoniales.
@@ -381,6 +386,7 @@ CREATE CONSTRAINT TRIGGER tg_afecta_hito_incidencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en afecta_tramo: revisa las reglas de la incidencia cuando cambian ella o sus vínculos (RR-18, RR-84 a RR-92); se comprueba al COMMIT.
 /**
  * @brief Revalida las incidencias al modificar sus asociaciones
  * con tramos de la infraestructura de movilidad.
@@ -401,6 +407,7 @@ CREATE CONSTRAINT TRIGGER tg_afecta_tramo_incidencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en cierra: revisa las reglas de la incidencia cuando cambian ella o sus vínculos (RR-18, RR-84 a RR-92); se comprueba al COMMIT.
 /**
  * @brief Revalida las incidencias al modificar sus asociaciones
  * de cierre.
@@ -421,6 +428,7 @@ CREATE CONSTRAINT TRIGGER tg_cierra_incidencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en prorroga: revisa las reglas de la incidencia cuando cambian ella o sus vínculos (RR-18, RR-84 a RR-92); se comprueba al COMMIT.
 /**
  * @brief Revalida las incidencias al modificar sus prórrogas.
  * @restriction RR-92
@@ -439,6 +447,7 @@ CREATE CONSTRAINT TRIGGER tg_prorroga_incidencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en verifica: revisa las reglas de la incidencia cuando cambian ella o sus vínculos (RR-18, RR-84 a RR-92); se comprueba al COMMIT.
 /**
  * @brief Revalida las incidencias al modificar sus asociaciones
  * de verificación.
@@ -459,6 +468,7 @@ CREATE CONSTRAINT TRIGGER tg_verifica_incidencia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_incidencia_relaciones();
 
+-- Qué hace: Revisa las incidencias si se modifica o borra una conexión entre tramos (RR-85).
 /**
  * @brief Revalida las incidencias afectadas por la modificación
  * o eliminación de una conexión entre tramos.
@@ -524,6 +534,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al modificar o borrar en conecta: revisa las incidencias si se modifica o borra una conexión entre tramos (RR-85); se comprueba al COMMIT.
 /**
  * @brief Comprueba que modificar o eliminar una conexión no
  * invalide las incidencias que afectan sus tramos.
@@ -546,6 +557,7 @@ CREATE CONSTRAINT TRIGGER tg_conecta_incidencias
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_conecta_verificar_incidencias();
 
+-- Qué hace: Revisa las incidencias si cambia la identidad de la cuenta que las reportó (RR-86 a RR-88).
 /**
  * @brief Revalida las incidencias generadas por cuentas cuyas
  * asociaciones de identidad fueron modificadas.
@@ -587,6 +599,7 @@ BEGIN
     RETURN NULL;
 END $$;
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_visitante: revisa las incidencias si cambia la identidad de la cuenta que las reportó (RR-86 a RR-88); se comprueba al COMMIT.
 /**
  * @brief Revalida las incidencias al modificar las asociaciones
  * de identidad de visitantes.
@@ -605,6 +618,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_visitante_incidencias
     AFTER INSERT OR UPDATE OR DELETE ON cuenta_visitante
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_actor_verificar_incidencias();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_guia: revisa las incidencias si cambia la identidad de la cuenta que las reportó (RR-86 a RR-88); se comprueba al COMMIT.
 /**
  * @brief Revalida las incidencias al modificar las asociaciones
  * de identidad de guías turísticos.
@@ -623,6 +637,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_guia_incidencias
     AFTER INSERT OR UPDATE OR DELETE ON cuenta_guia
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_actor_verificar_incidencias();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_funcionario: revisa las incidencias si cambia la identidad de la cuenta que las reportó (RR-86 a RR-88); se comprueba al COMMIT.
 /**
  * @brief Revalida las incidencias al modificar las asociaciones
  * de identidad de funcionarios.
@@ -642,6 +657,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_funcionario_incidencias
     AFTER INSERT OR UPDATE OR DELETE ON cuenta_funcionario
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_actor_verificar_incidencias();
 
+-- Qué hace: Revisa los cierres si cambia la competencia del ente del funcionario (RR-90).
 /**
  * @brief Revalida los cierres de incidencias ante modificaciones
  * de la adscripción o competencia territorial institucional.
@@ -680,6 +696,7 @@ BEGIN
     RETURN NULL;
 END $$;
 
+-- Qué hace: Al modificar o borrar en pertenece_a: revisa los cierres si cambia la competencia del ente del funcionario (RR-90); se comprueba al COMMIT.
 /**
  * @brief Revalida los cierres cuando se modifica o elimina
  * la adscripción institucional de un funcionario.
@@ -698,6 +715,7 @@ CREATE CONSTRAINT TRIGGER tg_pertenece_a_cierres
     AFTER UPDATE OR DELETE ON pertenece_a
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_competencia_verificar_cierres();
 
+-- Qué hace: Al modificar o borrar en competencia: revisa los cierres si cambia la competencia del ente del funcionario (RR-90); se comprueba al COMMIT.
 /**
  * @brief Revalida los cierres cuando se modifican o eliminan
  * las competencias territoriales de los entes públicos.
@@ -717,6 +735,7 @@ CREATE CONSTRAINT TRIGGER tg_competencia_cierres
     AFTER UPDATE OR DELETE ON competencia
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_competencia_verificar_cierres();
 
+-- Qué hace: Pasa a «vencida» las incidencias activas cuyo plazo terminó a una fecha dada (RR-91).
 /**
  * @brief Sincroniza los estados operativos de las incidencias
  * activas y vencidas respecto de una fecha de evaluación.
@@ -798,6 +817,7 @@ BEGIN
     RETURN v_cambios;
 END $$;
 
+-- Qué hace: Ejecuta la actualización de vencimientos con la fecha de hoy en Venezuela (RR-91).
 /**
  * @brief Ejecuta la sincronización de vencimientos utilizando
  * la fecha actual de Venezuela.
@@ -827,6 +847,7 @@ LANGUAGE sql SET search_path = rutasvzla, pg_temp AS $$
     SELECT fn_actualizar_vencimientos((statement_timestamp() AT TIME ZONE 'America/Caracas')::date);
 $$;
 
+-- Qué hace: Devuelve el estado real de una incidencia según su fecha límite (RR-91).
 /**
  * @brief Calcula el estado operativo efectivo de una incidencia
  * según su fecha límite de resolución.
@@ -879,6 +900,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve los municipios que toca una incidencia.
 /**
  * @brief Recupera los municipios afectados por una incidencia.
  *
@@ -916,6 +938,7 @@ LANGUAGE sql STABLE SET search_path = rutasvzla, pg_temp AS $$
     SELECT t.nombre_estado,t.nombre_municipio FROM afecta_tramo t WHERE t.numero_reporte=p_reporte;
 $$;
 
+-- Qué hace: Revisa que el funcionario de la sesión tenga competencia sobre la incidencia (RR-90).
 /**
  * @brief Comprueba la competencia territorial del funcionario
  * actual sobre una incidencia.
@@ -979,6 +1002,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Registra una incidencia sobre un hito o tramos; la de visitante nace preliminar (RR-18, RR-84 a RR-88).
 /**
  * @brief Registra una incidencia junto con su cuenta generadora
  * y los objetivos afectados.
@@ -1107,6 +1131,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista las incidencias del territorio del funcionario de la sesión.
 /**
  * @brief Consulta las incidencias correspondientes al territorio
  * de competencia del funcionario actual.
@@ -1170,6 +1195,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: El funcionario confirma (activa) o descarta una incidencia preliminar (RR-87, RR-88).
 /**
  * @brief Verifica una incidencia preliminar y determina si
  * debe confirmarse o descartarse.
@@ -1258,6 +1284,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Amplía la fecha límite de una incidencia con una justificación (RR-92).
 /**
  * @brief Registra una prórroga para ampliar la fecha límite
  * de resolución de una incidencia.
@@ -1341,6 +1368,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Cierra (resuelve) una incidencia activa; solo un funcionario competente (RR-89, RR-90).
 /**
  * @brief Registra el cierre de una incidencia cuyo estado
  * operativo efectivo sea activo.
@@ -1418,6 +1446,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista los hitos y tramos que se pueden elegir al reportar una incidencia.
 /**
  * @brief Recupera las opciones de hitos y tramos que pueden
  * seleccionarse al reportar una incidencia.
@@ -1497,6 +1526,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve el detalle de las incidencias del territorio del funcionario con su plazo real.
 /**
  * @brief Consulta el detalle de las incidencias correspondientes
  * al territorio de competencia del funcionario actual.

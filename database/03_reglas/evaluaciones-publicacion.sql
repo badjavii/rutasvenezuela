@@ -61,6 +61,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que la evaluación tenga un solo objetivo y un recorrido que la respalde (RR-19, RR-95 a RR-100).
 /**
  * @brief Comprueba la integridad relacional de una evaluación,
  * su objetivo y el recorrido que la respalda.
@@ -185,6 +186,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa las reglas de la evaluación cuando cambian ella o sus vínculos (RR-19, RR-95 a RR-100).
 /**
  * @brief Revalida las restricciones relacionales de las evaluaciones
  * ante modificaciones de sus entidades y asociaciones.
@@ -221,6 +223,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en evaluacion_experiencia: revisa las reglas de la evaluación cuando cambian ella o sus vínculos (RR-19, RR-95 a RR-100); se comprueba al COMMIT.
 /**
  * @brief Comprueba la integridad relacional al modificar una
  * evaluación de experiencia.
@@ -244,6 +247,7 @@ CREATE CONSTRAINT TRIGGER tg_evaluacion_experiencia_evaluacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en respaldada_por: revisa las reglas de la evaluación cuando cambian ella o sus vínculos (RR-19, RR-95 a RR-100); se comprueba al COMMIT.
 /**
  * @brief Revalida las evaluaciones al modificar sus asociaciones
  * con los recorridos de respaldo.
@@ -264,6 +268,7 @@ CREATE CONSTRAINT TRIGGER tg_respaldada_por_evaluacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en evalua_hito: revisa las reglas de la evaluación cuando cambian ella o sus vínculos (RR-19, RR-95 a RR-100); se comprueba al COMMIT.
 /**
  * @brief Revalida las evaluaciones al modificar sus asociaciones
  * con hitos patrimoniales.
@@ -284,6 +289,7 @@ CREATE CONSTRAINT TRIGGER tg_evalua_hito_evaluacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en evalua_ruta: revisa las reglas de la evaluación cuando cambian ella o sus vínculos (RR-19, RR-95 a RR-100); se comprueba al COMMIT.
 /**
  * @brief Revalida las evaluaciones al modificar sus asociaciones
  * con rutas turísticas.
@@ -304,6 +310,7 @@ CREATE CONSTRAINT TRIGGER tg_evalua_ruta_evaluacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_evaluacion_relaciones();
 
+-- Qué hace: Revisa que las evaluaciones sigan siendo válidas si cambia el recorrido que las respalda (RR-96 a RR-100).
 /**
  * @brief Revalida las evaluaciones respaldadas por los recorridos
  * afectados por una modificación.
@@ -357,6 +364,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al modificar en recorrido: revisa que las evaluaciones sigan siendo válidas si cambia el recorrido que las respalda (RR-96 a RR-100); se comprueba al COMMIT.
 /**
  * @brief Revalida las evaluaciones cuando se modifica su recorrido
  * de respaldo.
@@ -379,6 +387,7 @@ CREATE CONSTRAINT TRIGGER tg_recorrido_evaluaciones
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_verificar_evaluaciones();
 
+-- Qué hace: Al modificar o borrar en sobre: revisa que las evaluaciones sigan siendo válidas si cambia el recorrido que las respalda (RR-96 a RR-100); se comprueba al COMMIT.
 /**
  * @brief Revalida las evaluaciones cuando se modifica o elimina
  * la asociación de un recorrido con su ruta turística.
@@ -398,6 +407,7 @@ CREATE CONSTRAINT TRIGGER tg_sobre_evaluaciones
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_verificar_evaluaciones();
 
+-- Qué hace: Al modificar o borrar en transita: revisa que las evaluaciones sigan siendo válidas si cambia el recorrido que las respalda (RR-96 a RR-100); se comprueba al COMMIT.
 /**
  * @brief Revalida las evaluaciones cuando se modifican o eliminan
  * los pasos históricos de un recorrido.
@@ -420,6 +430,7 @@ CREATE CONSTRAINT TRIGGER tg_transita_evaluaciones
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_recorrido_verificar_evaluaciones();
 
+-- Qué hace: Crea la evaluación respaldada por un recorrido terminado del visitante de la sesión (RR-19, RR-98, RR-99).
 /**
  * @brief Crea una evaluación de experiencia respaldada por un
  * recorrido perteneciente al visitante actual.
@@ -506,6 +517,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Publica la evaluación de una ruta que el visitante completó (RR-96).
 /**
  * @brief Publica una evaluación sobre una ruta turística respaldada
  * por un recorrido completado del visitante actual.
@@ -575,6 +587,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Publica la evaluación de un hito por el que el visitante pasó (RR-97).
 /**
  * @brief Publica una evaluación sobre un hito patrimonial visitado
  * durante un recorrido terminado del visitante actual.
@@ -755,6 +768,7 @@ LEFT JOIN v_evaluacion_hito_recorrido eh
         = (t.nombre_estado,t.nombre_municipio,t.nombre_parroquia,t.nombre_hito)
 GROUP BY t.id_recorrido;
 
+-- Qué hace: Lista los recorridos del visitante y qué rutas e hitos puede evaluar todavía.
 /**
  * @brief Consulta los recorridos del visitante actual y determina
  * las rutas e hitos que pueden ser evaluados.

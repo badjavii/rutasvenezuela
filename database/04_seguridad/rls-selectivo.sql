@@ -71,6 +71,7 @@
  */
 SET search_path TO rutasvzla, pg_catalog;
 
+-- Qué hace: Política RLS: dice si la sesión es ese ente o un funcionario suyo.
 /**
  * @brief Determina si la cuenta transaccional representa a una institución,
  * directamente o mediante la adscripción de un funcionario.
@@ -117,6 +118,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Política RLS: dice si la incidencia toca un municipio de competencia del ente de la sesión.
 /**
  * @brief Comprueba si una incidencia afecta al menos un municipio de
  * competencia de la institución representada por la cuenta.

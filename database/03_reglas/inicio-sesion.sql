@@ -24,6 +24,7 @@
 SET search_path TO rutasvzla, public, extensions;
 
 -- ------------------------------------------------------------
+-- Qué hace: Comprueba identificador y contraseña (bcrypt) y crea una sesión de 30 minutos.
 /**
  * @brief Comprueba las credenciales y crea una sesión individual de 30 minutos.
  * @spec SDD-AC-01
@@ -129,6 +130,7 @@ END;
 $$;
 
 -- ------------------------------------------------------------
+-- Qué hace: Dice si una sesión sigue vigente y devuelve su cuenta y su rol.
 /**
  * @brief Comprueba la vigencia de una sesión y la pertenencia de su cuenta al rol.
  * @spec SDD-AC-01
@@ -175,6 +177,7 @@ END;
 $$;
 
 -- ------------------------------------------------------------
+-- Qué hace: Revoca una sesión (cerrar sesión) sin tocar las de otros dispositivos.
 /**
  * @brief Revoca una sesión individual sin cerrar las demás sesiones de la cuenta.
  * @spec SDD-AC-01

@@ -67,6 +67,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Calcula la distancia en metros entre dos puntos, contando la diferencia de altura.
 /**
  * @brief Calcula una aproximación de la distancia geográfica
  * entre dos puntos, considerando su diferencia de elevación.
@@ -284,6 +285,7 @@ SELECT ps.estado_ruta, ps.municipio_ruta, ps.nombre_ruta, ps.orden, ps.tipo, ps.
                                    ORDER BY ps.orden), 0) AS acumulado_m
 FROM v_punto_ruta_paso ps;
 
+-- Qué hace: Devuelve los hitos y paradas de una ruta en orden, con la distancia acumulada.
 /**
  * @brief Consulta los puntos ordenados de una ruta turística
  * junto con sus coordenadas y distancias acumuladas.
@@ -337,6 +339,7 @@ AS $$
     ORDER BY a.orden
 $$;
 
+-- Qué hace: Calcula la distancia hasta un comercio desde el inicio de la ruta o desde la posición del visitante.
 /**
  * @brief Estima la distancia de llegada a un establecimiento
  * comercial desde el inicio de una ruta o desde la posición
@@ -528,6 +531,7 @@ SELECT d.rif_juridico,
 FROM disponible d
 GROUP BY d.rif_juridico;
 
+-- Qué hace: Lista los comercios de un tipo cerca de la ruta con su distancia y tiempo de llegada (HU-04).
 /**
  * @brief Consulta los servicios comerciales de una categoría
  * determinada que se encuentran próximos a una ruta turística,
@@ -954,6 +958,7 @@ JOIN afecta_tramo a ON a.nombre_estado = t.te AND a.nombre_municipio = t.tm
 JOIN incidencia i ON i.numero_reporte = a.numero_reporte
 GROUP BY t.codigo_terminal;
 
+-- Qué hace: Lista las paradas de la ruta, si sirven para transbordo y sus incidencias (HU-05).
 /**
  * @brief Consulta las paradas de transporte de una ruta
  * turística, su disponibilidad para transbordo y las

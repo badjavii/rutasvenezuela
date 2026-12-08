@@ -27,6 +27,7 @@
  */
 -- ============================================================
 
+-- Qué hace: Reporte RP-2: ventas, canjes y cancelaciones de credenciales por experiencia del comercio o guía.
 /**
  * @brief Calcula el desempeño de las credenciales digitales de cada
  * edición de experiencia del comercio promotor o guía autenticado

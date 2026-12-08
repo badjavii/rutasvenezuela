@@ -41,6 +41,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que todo comercio tenga su cuenta para entrar al sistema (RR-63).
 /**
  * @brief Comprueba que cada comercio existente tenga una cuenta lógica.
  * @restriction RR-63
@@ -85,6 +86,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en comercio: revisa que todo comercio tenga su cuenta para entrar al sistema (RR-63); se comprueba al COMMIT.
 /**
  * @brief Verifica la participación obligatoria del comercio en cuenta_comercio.
  * @restriction RR-63
@@ -104,6 +106,7 @@ CREATE CONSTRAINT TRIGGER tg_comercio_con_cuenta
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_comercio_con_cuenta();
 
+-- Qué hace: Al borrar o modificar en cuenta_comercio: revisa que todo comercio tenga su cuenta para entrar al sistema (RR-63); se comprueba al COMMIT.
 /**
  * @brief Revalida la participación del comercio al retirar o modificar su vínculo
  * en cuenta_comercio.
@@ -126,6 +129,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_comercio_con_cuenta
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_comercio_con_cuenta();
 
+-- Qué hace: Revisa que todo comercio tenga registrada su ubicación (RR-66).
 /**
  * @brief Comprueba que cada comercio existente tenga una ubicación geográfica.
  * @restriction RR-66
@@ -169,6 +173,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en comercio: revisa que todo comercio tenga registrada su ubicación (RR-66); se comprueba al COMMIT.
 /**
  * @brief Verifica la participación obligatoria del comercio en ubicado.
  * @restriction RR-66
@@ -187,6 +192,7 @@ CREATE CONSTRAINT TRIGGER tg_comercio_con_ubicacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_comercio_con_ubicacion();
 
+-- Qué hace: Al borrar o modificar en ubicado: revisa que todo comercio tenga registrada su ubicación (RR-66); se comprueba al COMMIT.
 /**
  * @brief Revalida la ubicación obligatoria al retirar o modificar una asociación
  * en ubicado.
@@ -206,6 +212,7 @@ CREATE CONSTRAINT TRIGGER tg_ubicado_con_ubicacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_comercio_con_ubicacion();
 
+-- Qué hace: Revisa que todo comercio tenga al menos un horario de atención (RR-67).
 /**
  * @brief Comprueba que cada comercio existente tenga al menos un intervalo de
  * disponibilidad.
@@ -251,6 +258,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en comercio: revisa que todo comercio tenga al menos un horario de atención (RR-67); se comprueba al COMMIT.
 /**
  * @brief Verifica la participación mínima del comercio en disponible.
  * @restriction RR-67
@@ -270,6 +278,7 @@ CREATE CONSTRAINT TRIGGER tg_comercio_con_horario
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_comercio_con_horario();
 
+-- Qué hace: Al borrar o modificar en disponible: revisa que todo comercio tenga al menos un horario de atención (RR-67); se comprueba al COMMIT.
 /**
  * @brief Revalida la disponibilidad mínima al retirar o modificar los horarios
  * asociados a un comercio.
@@ -290,6 +299,7 @@ CREATE CONSTRAINT TRIGGER tg_disponible_con_horario
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_comercio_con_horario();
 
+-- Qué hace: Impide que un comercio tenga dos horarios que se crucen el mismo día (RR-119).
 /**
  * @brief Rechaza horarios solapados de un mismo comercio y día.
  * @restriction RR-119
@@ -335,6 +345,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en disponible: impide que un comercio tenga dos horarios que se crucen el mismo día (RR-119).
 /**
  * @brief Comprueba la ausencia de solapamientos al insertar o modificar un horario.
  * @restriction RR-119

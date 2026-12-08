@@ -37,6 +37,7 @@
  */
 SET search_path TO rutasvzla, pg_catalog;
 
+-- Qué hace: Calcula el semáforo de seguridad de una ruta con sus incidencias vigentes (VA-4).
 /**
  * @brief Calcula el semáforo de seguridad y las incidencias vigentes de una
  * ruta.
