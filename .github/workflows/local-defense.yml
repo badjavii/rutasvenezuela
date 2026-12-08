@@ -1,0 +1,38 @@
+name: Local defense stack
+on:
+  pull_request:
+    branches: [develop, main]
+    paths: ['compose.yaml', 'compose.remote.yaml', '.env.supabase.example', 'docker/**', 'scripts/defense.py', 'scripts/verify-local-audit.py', 'web/**', 'database/**', '.github/workflows/local-defense.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python
+        run: python3 -m py_compile scripts/defense.py
+      - name: Validate independent remote Compose profile
+        run: docker compose --env-file .env.supabase.example -f compose.remote.yaml config --quiet
+      - name: Initialize database and scheduler
+        run: python3 scripts/defense.py init
+      - name: Run SQL tests
+        run: python3 scripts/defense.py test
+      - name: Preserve database on second init
+        run: python3 scripts/defense.py init
+      - name: Verify native audit and secret suppression
+        run: python3 scripts/verify-local-audit.py
+      - name: Start web
+        run: python3 scripts/defense.py start web
+      - name: Verify offline restart
+        run: python3 scripts/defense.py start web --offline
+      - name: Smoke test HTTP
+        run: curl --retry 20 --retry-delay 2 --retry-all-errors --fail http://127.0.0.1:3000/ -o /dev/null
+      - name: Report startup failure
+        if: failure()
+        run: python3 scripts/defense.py logs all
+      - name: Stop stack
+        if: always()
+        run: python3 scripts/defense.py down
