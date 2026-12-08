@@ -73,6 +73,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que la experiencia tenga promotor, guía y destinos válidos (RR-69 a RR-71, RR-124 a RR-126).
 /**
  * @brief Comprueba la integridad de los vínculos obligatorios y los
  * destinos de una edición de experiencia turística.
@@ -172,6 +173,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Anota qué experiencias revisar cuando cambian sus vínculos.
 /**
  * @brief Determina qué ediciones deben verificarse después de modificar
  * una relación de experiencias.
@@ -207,6 +209,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en experiencia_turistica: anota qué experiencias revisar cuando cambian sus vínculos; se comprueba al COMMIT.
 /**
  * @brief Programa la comprobación de experiencias ante cambios en la
  * edición base.
@@ -233,6 +236,7 @@ CREATE CONSTRAINT TRIGGER tg_experiencia_turistica_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON experiencia_turistica
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+-- Qué hace: Al insertar, modificar o borrar en promueve: anota qué experiencias revisar cuando cambian sus vínculos; se comprueba al COMMIT.
 /**
  * @brief Programa la comprobación de experiencias ante cambios en la
  * asociación con el comercio promotor.
@@ -261,6 +265,7 @@ CREATE CONSTRAINT TRIGGER tg_promueve_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON promueve
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+-- Qué hace: Al insertar, modificar o borrar en dirige: anota qué experiencias revisar cuando cambian sus vínculos; se comprueba al COMMIT.
 /**
  * @brief Programa la comprobación de experiencias ante cambios en la
  * asociación con el guía.
@@ -289,6 +294,7 @@ CREATE CONSTRAINT TRIGGER tg_dirige_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON dirige
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+-- Qué hace: Al insertar, modificar o borrar en transcurre: anota qué experiencias revisar cuando cambian sus vínculos; se comprueba al COMMIT.
 /**
  * @brief Programa la comprobación de experiencias ante cambios en la
  * asociación con la ruta.
@@ -317,6 +323,7 @@ CREATE CONSTRAINT TRIGGER tg_transcurre_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON transcurre
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+-- Qué hace: Al insertar, modificar o borrar en incluye: anota qué experiencias revisar cuando cambian sus vínculos; se comprueba al COMMIT.
 /**
  * @brief Programa la comprobación de experiencias ante cambios en los
  * hitos incluidos.
@@ -345,6 +352,7 @@ CREATE CONSTRAINT TRIGGER tg_incluye_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON incluye
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+-- Qué hace: Al insertar, modificar o borrar en incluye_comercio: anota qué experiencias revisar cuando cambian sus vínculos; se comprueba al COMMIT.
 /**
  * @brief Programa la comprobación de experiencias ante cambios en los
  * comercios incluidos.
@@ -373,6 +381,7 @@ CREATE CONSTRAINT TRIGGER tg_incluye_comercio_vinculos
 AFTER INSERT OR UPDATE OR DELETE ON incluye_comercio
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencia_vinculos();
 
+-- Qué hace: Revisa las experiencias de una ruta si cambia su composición (RR-125, RR-126).
 /**
  * @brief Revalida las experiencias vinculadas a una ruta cuya
  * composición o clasificación ha cambiado.
@@ -422,6 +431,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al modificar o borrar en conforma: revisa las experiencias de una ruta si cambia su composición (RR-125, RR-126); se comprueba al COMMIT.
 /**
  * @brief Programa la comprobación de experiencias ante cambios en la
  * pertenencia de los hitos a la ruta.
@@ -449,6 +459,7 @@ CREATE CONSTRAINT TRIGGER tg_conforma_experiencias
 AFTER UPDATE OR DELETE ON conforma
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencias_de_ruta();
 
+-- Qué hace: Al modificar o borrar en ruta_dinamica: revisa las experiencias de una ruta si cambia su composición (RR-125, RR-126); se comprueba al COMMIT.
 /**
  * @brief Programa la comprobación de experiencias ante cambios en el
  * tipo o la visibilidad de la ruta dinámica.
@@ -476,6 +487,7 @@ CREATE CONSTRAINT TRIGGER tg_ruta_dinamica_experiencias
 AFTER UPDATE OR DELETE ON ruta_dinamica
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencias_de_ruta();
 
+-- Qué hace: Al modificar o borrar en ruta_fija: revisa las experiencias de una ruta si cambia su composición (RR-125, RR-126); se comprueba al COMMIT.
 /**
  * @brief Programa la comprobación de experiencias ante cambios en la
  * especialización de la ruta fija.
@@ -503,6 +515,7 @@ CREATE CONSTRAINT TRIGGER tg_ruta_fija_experiencias
 AFTER UPDATE OR DELETE ON ruta_fija
 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tf_experiencias_de_ruta();
 
+-- Qué hace: Lista las rutas que pueden mostrar promociones al visitante (RR-126).
 /**
  * @brief Recupera las rutas que pueden ofrecer promociones al
  * visitante.
@@ -542,6 +555,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista las promociones vigentes de una ruta (RR-126).
 /**
  * @brief Consulta las promociones vigentes asociadas a la ruta
  * seleccionada por el visitante.
@@ -601,6 +615,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve si la sesión es un comercio o un guía que gestiona experiencias.
 /**
  * @brief Resuelve la identidad del comercio promotor o del guía que
  * opera sobre experiencias.
@@ -756,6 +771,7 @@ SELECT i.titulo,i.fecha_activacion,jsonb_agg(s.razon_social ORDER BY s.razon_soc
 FROM incluye_comercio i JOIN comercio s USING(rif_juridico)
 GROUP BY i.titulo,i.fecha_activacion;
 
+-- Qué hace: Devuelve las listas que necesita el formulario de experiencias.
 /**
  * @brief Construye los catálogos y la identidad propia requeridos por
  * el formulario de experiencias.
@@ -824,6 +840,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista las experiencias del comercio o guía de la sesión.
 /**
  * @brief Consulta las ediciones de experiencia en las que participa el
  * comercio promotor o guía autenticado.
@@ -877,6 +894,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Registra una experiencia turística propia con lo que incluye.
 /**
  * @brief Registra una edición de experiencia turística junto con sus
  * asociaciones obligatorias y sus inclusiones.
@@ -961,6 +979,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Comprueba que la experiencia sea de la sesión y la bloquea antes de editarla o borrarla.
 /**
  * @brief Verifica la pertenencia de una edición al actor autenticado y
  * bloquea los registros necesarios antes de modificarla o eliminarla.
@@ -1015,6 +1034,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Edita una experiencia propia sin dejar fuera credenciales ya vendidas (RR-134).
 /**
  * @brief Actualiza los atributos de una edición propia sin excluir las
  * credenciales ya asociadas.
@@ -1089,6 +1109,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra una experiencia propia.
 /**
  * @brief Elimina una edición de experiencia perteneciente al comercio
  * promotor o guía autenticado.

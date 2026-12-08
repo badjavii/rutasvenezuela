@@ -110,3 +110,4 @@ javier(refactor/database)-entrypoints-doxygen,Javier Otero,refactor,database,Doc
 javier(refactor/database)-final-refinements,Javier Otero,refactor,database,Finalize database layer documentation and refinements,develop,develop,2026-12-06,,ready_for_pr,2026-12-07
 javier(fix/database)-supabase-compatibility,Javier Otero,fix,database,Support managed PostgreSQL role provisioning,develop,develop,2026-12-07,,ready_for_pr,2026-12-07
 sebastian(feat/database)-realistic-demo-volume,Sebastián Armas,feat,database,Ampliar los datos de prueba con un volumen realista,develop,develop,2026-12-07,,ready_for_pr,2026-12-07
+sebastian(docs/database)-routine-briefs,Sebastián Armas,docs,database,Resumir en una línea qué hace cada rutina y trigger,develop,develop,2026-12-07,,ready_for_pr,2026-12-07

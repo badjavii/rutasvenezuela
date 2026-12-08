@@ -62,6 +62,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que la credencial tenga comprador, un único destino y el validador correcto (RR-72, RR-73, RR-128 a RR-130).
 /**
  * @brief Comprueba las participaciones obligatorias de una credencial,
  * la exclusividad de su destino y la correspondencia de su validador.
@@ -134,6 +135,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa los vínculos obligatorios de la credencial cuando cambian sus tablas (RR-72, RR-73, RR-128 a RR-130).
 /**
  * @brief Revalida las relaciones obligatorias de una credencial ante
  * modificaciones de las tablas que intervienen en su adquisición,
@@ -267,6 +269,7 @@ UNION ALL
 SELECT id_cuenta, 'Comercio · ' || razon_social || ' · ' || rif_juridico, rif_juridico
 FROM cuenta_comercio JOIN comercio USING (rif_juridico);
 
+-- Qué hace: Devuelve los hitos, comercios y experiencias que se pueden elegir al comprar una credencial.
 /**
  * @brief Recupera las opciones necesarias para adquirir una
  * credencial digital.
@@ -324,6 +327,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Dice si el destino está abierto en la fecha y hora pedidas (RR-132).
 /**
  * @brief Determina si un destino se encuentra disponible en la fecha
  * y hora indicadas.
@@ -390,6 +394,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Compra una credencial digital para el visitante de la sesión con su destino y validador (RR-127 a RR-134).
 /**
  * @brief Registra una credencial digital junto con su adquirente,
  * destino reservado, validador y experiencia turística opcional.
@@ -528,6 +533,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Calcula desde cuándo una credencial queda vencida (RR-131).
 /**
  * @brief Calcula el instante a partir del cual una credencial se
  * considera vencida.
@@ -554,6 +560,7 @@ LANGUAGE sql IMMUTABLE STRICT AS $$
     SELECT date_trunc('minute',p_fecha) + interval '1 minute';
 $$;
 
+-- Qué hace: Devuelve el estado real de la credencial: emitida, canjeada, cancelada o vencida (RR-131).
 /**
  * @brief Determina el estado efectivo de una credencial según su
  * estado almacenado y su vencimiento.
@@ -583,6 +590,7 @@ LANGUAGE sql STABLE AS $$
                 THEN 'vencido' ELSE p_estado END;
 $$;
 
+-- Qué hace: Lista las credenciales compradas por el visitante de la sesión.
 /**
  * @brief Consulta las credenciales adquiridas por el visitante actual.
  *
@@ -638,6 +646,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Cancela una credencial propia que esté emitida y no vencida (RR-131).
 /**
  * @brief Cancela una credencial emitida y no vencida perteneciente
  * al visitante actual.
@@ -694,6 +703,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Le dice al guía o comercio si una credencial es válida para usarse ahora (RR-129 a RR-132).
 /**
  * @brief Comprueba la validez de una credencial desde la perspectiva
  * de un guía o comercio.
@@ -814,6 +824,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Marca la credencial como canjeada cuando la valida quien corresponde y en su horario.
 /**
  * @brief Ejecuta el canje de una credencial cuando su validador
  * autorizado y las condiciones temporales permiten utilizarla.

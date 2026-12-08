@@ -27,6 +27,7 @@
  */
 -- ============================================================
 
+-- Qué hace: Lista los entes a los que se puede adscribir un funcionario.
 /**
  * @brief Consulta las instituciones disponibles para la adscripción de
  * funcionarios.
@@ -64,6 +65,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista los funcionarios con su cuenta y su ente para el administrador.
 /**
  * @brief Consulta los funcionarios registrados, sus cuentas lógicas y
  * las instituciones a las que pertenecen.
@@ -120,6 +122,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Crea o edita un funcionario con su cuenta y su ente (administrador).
 /**
  * @brief Registra un funcionario o modifica su perfil, cuenta lógica
  * y adscripción institucional.
@@ -224,6 +227,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra un funcionario si nunca verificó ni cerró incidencias.
 /**
  * @brief Elimina un funcionario, su adscripción institucional y su
  * cuenta lógica, preservando el historial de gestión de incidencias.

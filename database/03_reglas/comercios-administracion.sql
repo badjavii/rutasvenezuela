@@ -58,6 +58,7 @@ SELECT d.rif_juridico,
 FROM disponible d
 GROUP BY d.rif_juridico;
 
+-- Qué hace: Lista los comercios con sus datos para la vista del administrador.
 /**
  * @brief Consulta los comercios registrados y sus datos administrativos.
  *
@@ -121,6 +122,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Crea o edita un comercio con su cuenta, ubicación y horarios (administrador).
 /**
  * @brief Registra un comercio o modifica sus datos, cuenta lógica, ubicación
  * geográfica y horarios de disponibilidad.
@@ -270,6 +272,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra un comercio y su cuenta si no tiene registros que lo impidan.
 /**
  * @brief Elimina un comercio y su cuenta lógica cuando las restricciones
  * de integridad referencial lo permiten.

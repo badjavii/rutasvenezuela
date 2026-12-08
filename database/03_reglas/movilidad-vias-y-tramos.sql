@@ -76,6 +76,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que toda vía tenga al menos un tramo (RR-29).
 /**
  * @brief Comprueba que cada vía existente posea al menos un tramo.
  * @restriction RR-29
@@ -146,6 +147,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en via: revisa que toda vía tenga al menos un tramo (RR-29); se comprueba al COMMIT.
 /**
  * @brief Comprueba la participación mínima de una vía en tramo
  * al registrarla o modificar su clave natural.
@@ -173,6 +175,7 @@ CREATE CONSTRAINT TRIGGER tg_via_con_tramo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_via_con_tramo();
 
+-- Qué hace: Al borrar o modificar en tramo: revisa que toda vía tenga al menos un tramo (RR-29); se comprueba al COMMIT.
 /**
  * @brief Revalida la participación mínima de una vía al eliminar
  * un tramo o modificar la vía a la que pertenece.
@@ -198,6 +201,7 @@ CREATE CONSTRAINT TRIGGER tg_tramo_via_con_tramo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_via_con_tramo();
 
+-- Qué hace: Revisa que toda vía permita al menos un modo de movilidad (RR-30).
 /**
  * @brief Comprueba que cada vía existente permita al menos
  * un modo de movilidad.
@@ -265,6 +269,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en via: revisa que toda vía permita al menos un modo de movilidad (RR-30); se comprueba al COMMIT.
 /**
  * @brief Comprueba la participación mínima de una vía en via_modo
  * al registrarla o modificar su clave natural.
@@ -288,6 +293,7 @@ CREATE CONSTRAINT TRIGGER tg_via_con_modo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_via_con_modo();
 
+-- Qué hace: Al borrar o modificar en via_modo: revisa que toda vía permita al menos un modo de movilidad (RR-30); se comprueba al COMMIT.
 /**
  * @brief Revalida los modos obligatorios de una vía al retirar
  * o modificar sus asociaciones de movilidad.
@@ -312,6 +318,7 @@ CREATE CONSTRAINT TRIGGER tg_via_modo_via_con_modo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_via_con_modo();
 
+-- Qué hace: Registra una vía con sus modos y sus primeros tramos (RR-29, RR-30).
 /**
  * @brief Registra una vía junto con sus modos de movilidad
  * permitidos y sus tramos iniciales.
@@ -602,6 +609,7 @@ SELECT o.nombre_estado, o.nombre_municipio, o.nombre_via, o.numero_tramo,
 FROM v_tramo_vecino o
 GROUP BY o.nombre_estado, o.nombre_municipio, o.nombre_via, o.numero_tramo;
 
+-- Qué hace: Lista las vías con sus características y número de tramos y paradas (V16).
 /**
  * @brief Consulta las vías registradas, sus características
  * operativas y sus indicadores de infraestructura.
@@ -687,6 +695,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Edita una vía: clave, tipo, terreno, estado y modos.
 /**
  * @brief Modifica la identidad territorial, las características
  * operativas y los modos de movilidad permitidos de una vía.
@@ -814,6 +823,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra una vía con sus tramos si ninguno tiene paradas ni incidencias.
 /**
  * @brief Elimina una vía y sus relaciones dependientes cuando
  * las restricciones de integridad referencial lo permiten.
@@ -910,6 +920,7 @@ EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
 END;
 $$;
 
+-- Qué hace: Agrega un tramo al final de una vía y le asigna el siguiente número.
 /**
  * @brief Incorpora un nuevo tramo a una vía existente y genera
  * su número identificador dentro de dicha vía.
@@ -1015,6 +1026,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista los tramos de una vía y con qué otros tramos se conectan.
 /**
  * @brief Consulta los tramos de una vía y sus conexiones
  * con otros tramos de la infraestructura vial.
@@ -1086,6 +1098,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Cambia si un tramo tiene escalinata o desnivel.
 /**
  * @brief Modifica las características de accesibilidad
  * de un tramo de la infraestructura vial.
@@ -1163,6 +1176,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Conecta dos tramos; la conexión se guarda una sola vez (RR-103).
 /**
  * @brief Registra una conexión entre dos tramos de la
  * infraestructura vial.
@@ -1273,6 +1287,7 @@ WHEN foreign_key_violation THEN
 END;
 $$;
 
+-- Qué hace: Quita la conexión entre dos tramos, sin importar el orden en que se den.
 /**
  * @brief Elimina la conexión existente entre dos tramos,
  * independientemente del orden utilizado para registrar
@@ -1359,6 +1374,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra un tramo si no deja la vía sin tramos y no tiene paradas (RR-29).
 /**
  * @brief Elimina un tramo de la infraestructura vial cuando
  * las restricciones relacionales y referenciales lo permiten.

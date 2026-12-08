@@ -53,6 +53,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que el ente tenga cuenta y competencias acordes a su nivel territorial (RR-16, RR-17, RR-82).
 /**
  * @brief Comprueba las participaciones obligatorias del ente público
  * y la correspondencia de sus competencias con su nivel territorial.
@@ -120,6 +121,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa las reglas del ente cuando cambian sus datos o competencias (RR-16, RR-17, RR-82).
 /**
  * @brief Revalida las restricciones del ente público ante
  * modificaciones de sus entidades y asociaciones.
@@ -156,6 +158,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en ente_publico: revisa las reglas del ente cuando cambian sus datos o competencias (RR-16, RR-17, RR-82); se comprueba al COMMIT.
 /**
  * @brief Comprueba la integridad relacional al modificar un ente
  * público.
@@ -178,6 +181,7 @@ CREATE CONSTRAINT TRIGGER tg_ente_publico_ente
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ente_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en competencia: revisa las reglas del ente cuando cambian sus datos o competencias (RR-16, RR-17, RR-82); se comprueba al COMMIT.
 /**
  * @brief Revalida las competencias territoriales al modificar
  * las asociaciones de un ente público con los municipios.
@@ -201,6 +205,7 @@ CREATE CONSTRAINT TRIGGER tg_competencia_ente
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ente_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en cuenta_ente_publico: revisa las reglas del ente cuando cambian sus datos o competencias (RR-16, RR-17, RR-82); se comprueba al COMMIT.
 /**
  * @brief Revalida la participación obligatoria del ente público
  * en cuenta_ente_publico.
@@ -220,6 +225,7 @@ CREATE CONSTRAINT TRIGGER tg_cuenta_ente_publico_ente
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_ente_relaciones();
 
+-- Qué hace: Convierte la contraseña del ente en un hash bcrypt.
 /**
  * @brief Genera el hash de una contraseña de acceso institucional
  * mediante bcrypt.
@@ -255,6 +261,7 @@ BEGIN
     RETURN extensions.crypt(p_contrasena, extensions.gen_salt('bf', 10));
 END $$;
 
+-- Qué hace: Reemplaza los municipios de competencia de un ente (RR-16, RR-82).
 /**
  * @brief Sustituye el conjunto de competencias territoriales
  * asociadas a un ente público.
@@ -309,6 +316,7 @@ BEGIN
         FROM jsonb_to_recordset(p_municipios) AS m(nombre_estado TEXT,nombre_municipio TEXT);
 END $$;
 
+-- Qué hace: Registra un ente público con su cuenta y sus competencias (administrador).
 /**
  * @brief Registra un ente público junto con su cuenta lógica y
  * sus competencias territoriales.
@@ -386,6 +394,7 @@ BEGIN
     PERFORM fn_verificar_ente(p_rif);
 END $$;
 
+-- Qué hace: Lista los entes públicos registrados.
 /**
  * @brief Consulta los entes públicos registrados en el sistema.
  *
@@ -412,6 +421,7 @@ BEGIN
     RETURN QUERY SELECT e.* FROM ente_publico e ORDER BY e.denominacion,e.rif_institucional;
 END $$;
 
+-- Qué hace: Lista los municipios de competencia de un ente.
 /**
  * @brief Consulta las competencias territoriales de un ente público.
  *
@@ -444,6 +454,7 @@ BEGIN
         ORDER BY c.nombre_estado,c.nombre_municipio;
 END $$;
 
+-- Qué hace: Edita un ente, su contraseña opcional y sus competencias.
 /**
  * @brief Modifica los datos institucionales, la contraseña opcional
  * y las competencias territoriales de un ente público.
@@ -525,6 +536,7 @@ BEGIN
     PERFORM fn_verificar_ente(p_nuevo_rif);
 END $$;
 
+-- Qué hace: Borra un ente y su cuenta si no tiene funcionarios.
 /**
  * @brief Elimina un ente público, sus competencias territoriales
  * y su cuenta lógica cuando las restricciones lo permiten.

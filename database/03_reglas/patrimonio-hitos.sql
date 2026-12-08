@@ -87,6 +87,7 @@ SET search_path TO rutasvzla, public, extensions;
 -- Integridad de hitos y sus relaciones
 -- ============================================================
 
+-- Qué hace: Revisa que el hito tenga categoría, ubicación y horario solo si no es de libre acceso (RR-13, RR-14, RR-75, RR-77).
 /**
  * @brief Comprueba las participaciones y horarios obligatorios de
  * un hito.
@@ -202,6 +203,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Revisa que el hito siga cumpliendo sus asociaciones obligatorias (RR-13, RR-14, RR-75, RR-77).
 /**
  * @brief Verifica los hitos afectados por cambios en sus
  * relaciones.
@@ -247,6 +249,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar, modificar o borrar en hito: revisa que el hito siga cumpliendo sus asociaciones obligatorias (RR-13, RR-14, RR-75, RR-77); se comprueba al COMMIT.
 /**
  * @brief Comprueba la integridad del hito tras cambios en hito.
  *
@@ -272,6 +275,7 @@ CREATE CONSTRAINT TRIGGER tg_hito_verificar_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en clasifica: revisa que el hito siga cumpliendo sus asociaciones obligatorias (RR-13, RR-14, RR-75, RR-77); se comprueba al COMMIT.
 /**
  * @brief Comprueba la integridad del hito tras cambios en
  * clasifica.
@@ -297,6 +301,7 @@ CREATE CONSTRAINT TRIGGER tg_clasifica_verificar_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en registra: revisa que el hito siga cumpliendo sus asociaciones obligatorias (RR-13, RR-14, RR-75, RR-77); se comprueba al COMMIT.
 /**
  * @brief Comprueba la integridad del hito tras cambios en registra.
  *
@@ -322,6 +327,7 @@ CREATE CONSTRAINT TRIGGER tg_registra_verificar_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
+-- Qué hace: Al insertar, modificar o borrar en abre: revisa que el hito siga cumpliendo sus asociaciones obligatorias (RR-13, RR-14, RR-75, RR-77); se comprueba al COMMIT.
 /**
  * @brief Comprueba la integridad del hito tras cambios en abre.
  *
@@ -347,6 +353,7 @@ CREATE CONSTRAINT TRIGGER tg_abre_verificar_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_hito_verificar_relaciones();
 
+-- Qué hace: Revisa que el tramo donde está el hito sea de su mismo municipio (RR-79).
 /**
  * @brief Comprueba que el tramo asociado pertenezca al municipio
  * del hito.
@@ -393,6 +400,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en se_ubica_en: revisa que el tramo donde está el hito sea de su mismo municipio (RR-79); se comprueba al COMMIT.
 /**
  * @brief Verifica la pertenencia territorial tras cambios en
  * se_ubica_en.
@@ -421,6 +429,7 @@ CREATE CONSTRAINT TRIGGER tg_se_ubica_en_municipio
 -- Gestión administrativa de categorías (HU-11)
 -- ============================================================
 
+-- Qué hace: Registra una categoría de hito.
 /**
  * @brief Registra una categoría patrimonial.
  *
@@ -457,6 +466,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista las categorías de hito.
 /**
  * @brief Lista las categorías patrimoniales.
  *
@@ -490,6 +500,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Cambia el nombre de una categoría.
 /**
  * @brief Modifica la denominación de una categoría.
  *
@@ -531,6 +542,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra una categoría si ningún hito queda sin categoría (RR-13).
 /**
  * @brief Elimina una categoría sin dejar hitos sin clasificación.
  *
@@ -605,6 +617,7 @@ $$;
 -- Gestión administrativa de hitos (HU-10)
 -- ============================================================
 
+-- Qué hace: Reemplaza la ubicación, categorías, horarios y tramo de un hito.
 /**
  * @brief Reemplaza la ubicación, categorías, horarios y tramo de un
  * hito.
@@ -729,6 +742,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Registra un hito con su ubicación, categorías y horarios (administrador).
 /**
  * @brief Registra un hito con sus asociaciones obligatorias y
  * opcionales.
@@ -797,6 +811,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista los hitos para el administrador.
 /**
  * @brief Lista los hitos patrimoniales para administración.
  *
@@ -829,6 +844,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Arma la ficha completa de un hito.
 /**
  * @brief Construye la ficha integral de un hito.
  *
@@ -905,6 +921,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Devuelve la ficha de un hito para editarlo.
 /**
  * @brief Consulta la ficha integral de un hito para administración.
  *
@@ -948,6 +965,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Edita la clave, los datos y las asociaciones de un hito.
 /**
  * @brief Actualiza la clave, los atributos y las asociaciones de un
  * hito.
@@ -1033,6 +1051,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra un hito y sus asociaciones si no está en ninguna ruta.
 /**
  * @brief Elimina un hito y sus asociaciones propias.
  *
@@ -1099,6 +1118,7 @@ $$;
 -- Ficha patrimonial para visitantes (HU-01)
 -- ============================================================
 
+-- Qué hace: Dice si una ruta es visible para un visitante (fija, pública o propia).
 /**
  * @brief Determina si una ruta es visible para el visitante
  * indicado.
@@ -1146,6 +1166,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Arma la ficha del hito para el visitante, con eventos y rutas que puede ver.
 /**
  * @brief Construye la ficha patrimonial de un hito para el
  * visitante autenticado.

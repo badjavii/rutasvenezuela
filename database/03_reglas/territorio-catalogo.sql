@@ -48,6 +48,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Registra un estado.
 /**
  * @brief Registra un estado en el catálogo territorial.
  *
@@ -74,6 +75,7 @@ BEGIN
     INSERT INTO estado (nombre_estado) VALUES (p_nombre_estado);
 END $$;
 
+-- Qué hace: Cambia el nombre de un estado; ON UPDATE CASCADE lo propaga.
 /**
  * @brief Modifica la clave natural de un estado.
  *
@@ -110,6 +112,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Registro inexistente' USING ERRCODE='no_data_found'; END IF;
 END $$;
 
+-- Qué hace: Borra un estado si no tiene municipios.
 /**
  * @brief Elimina un estado identificado por su clave natural.
  *
@@ -140,6 +143,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Registro inexistente' USING ERRCODE='no_data_found'; END IF;
 END $$;
 
+-- Qué hace: Lista los estados.
 /**
  * @brief Consulta el catálogo de estados.
  *
@@ -164,6 +168,7 @@ BEGIN
     RETURN QUERY SELECT t.* FROM estado t ORDER BY t.nombre_estado;
 END $$;
 
+-- Qué hace: Registra un municipio en un estado.
 /**
  * @brief Registra un municipio en el catálogo territorial.
  *
@@ -193,6 +198,7 @@ BEGIN
     INSERT INTO municipio (nombre_estado,nombre_municipio) VALUES (p_nombre_estado,p_nombre_municipio);
 END $$;
 
+-- Qué hace: Cambia el nombre de un municipio; ON UPDATE CASCADE lo propaga.
 /**
  * @brief Modifica la clave natural de un municipio.
  *
@@ -234,6 +240,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Registro inexistente' USING ERRCODE='no_data_found'; END IF;
 END $$;
 
+-- Qué hace: Borra un municipio si nada depende de él.
 /**
  * @brief Elimina un municipio identificado por su clave natural.
  *
@@ -267,6 +274,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Registro inexistente' USING ERRCODE='no_data_found'; END IF;
 END $$;
 
+-- Qué hace: Lista los municipios de un estado.
 /**
  * @brief Consulta el catálogo de municipios del territorio indicado.
  *
@@ -293,6 +301,7 @@ BEGIN
     RETURN QUERY SELECT t.* FROM municipio t WHERE t.nombre_estado=p_nombre_estado ORDER BY t.nombre_estado, t.nombre_municipio;
 END $$;
 
+-- Qué hace: Registra una parroquia en un municipio.
 /**
  * @brief Registra una parroquia en el catálogo territorial.
  *
@@ -324,6 +333,7 @@ BEGIN
     INSERT INTO parroquia (nombre_estado,nombre_municipio,nombre_parroquia) VALUES (p_nombre_estado,p_nombre_municipio,p_nombre_parroquia);
 END $$;
 
+-- Qué hace: Cambia el nombre de una parroquia; ON UPDATE CASCADE lo propaga.
 /**
  * @brief Modifica la clave natural de una parroquia.
  *
@@ -370,6 +380,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Registro inexistente' USING ERRCODE='no_data_found'; END IF;
 END $$;
 
+-- Qué hace: Borra una parroquia si no tiene hitos.
 /**
  * @brief Elimina una parroquia identificado por su clave natural.
  *
@@ -405,6 +416,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Registro inexistente' USING ERRCODE='no_data_found'; END IF;
 END $$;
 
+-- Qué hace: Lista las parroquias de un municipio.
 /**
  * @brief Consulta el catálogo de parroquias del territorio indicado.
  *

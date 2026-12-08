@@ -21,6 +21,7 @@
  */
 -- ============================================================
 
+-- Qué hace: Devuelve las evaluaciones publicadas de una ruta que el visitante puede ver.
 /**
  * @brief Consulta las evaluaciones publicadas sobre una ruta turística
  * que el visitante actual está autorizado a visualizar.

@@ -76,6 +76,7 @@
  */
 SET search_path TO rutasvzla, public, extensions;
 
+-- Qué hace: Revisa que toda parada tenga su ubicación (RR-31).
 /**
  * @brief Comprueba que cada parada de transporte existente tenga
  * una ubicación geográfica asociada.
@@ -125,6 +126,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en parada_transporte: revisa que toda parada tenga su ubicación (RR-31); se comprueba al COMMIT.
 /**
  * @brief Comprueba la participación obligatoria de la parada
  * de transporte en se_localiza.
@@ -148,6 +150,7 @@ CREATE CONSTRAINT TRIGGER tg_parada_transporte_con_ubicacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_parada_transporte_con_ubicacion();
 
+-- Qué hace: Al borrar o modificar en se_localiza: revisa que toda parada tenga su ubicación (RR-31); se comprueba al COMMIT.
 /**
  * @brief Revalida la ubicación obligatoria al retirar o modificar
  * una asociación en se_localiza.
@@ -168,6 +171,7 @@ CREATE CONSTRAINT TRIGGER tg_se_localiza_con_ubicacion
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_parada_transporte_con_ubicacion();
 
+-- Qué hace: Revisa que toda parada esté en un tramo de una vía (RR-32).
 /**
  * @brief Comprueba que cada parada de transporte existente
  * se encuentre asociada a un tramo de la infraestructura vial.
@@ -216,6 +220,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en parada_transporte: revisa que toda parada esté en un tramo de una vía (RR-32); se comprueba al COMMIT.
 /**
  * @brief Comprueba la participación obligatoria de la parada
  * de transporte en esta_en.
@@ -235,6 +240,7 @@ CREATE CONSTRAINT TRIGGER tg_parada_transporte_con_tramo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_parada_transporte_con_tramo();
 
+-- Qué hace: Al borrar o modificar en esta_en: revisa que toda parada esté en un tramo de una vía (RR-32); se comprueba al COMMIT.
 /**
  * @brief Revalida la asociación obligatoria de la parada
  * con un tramo al modificar esta_en.
@@ -255,6 +261,7 @@ CREATE CONSTRAINT TRIGGER tg_esta_en_con_tramo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_parada_transporte_con_tramo();
 
+-- Qué hace: Revisa que toda parada tenga al menos un horario (RR-33).
 /**
  * @brief Comprueba que cada parada de transporte existente
  * tenga al menos un horario de funcionamiento.
@@ -304,6 +311,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en parada_transporte: revisa que toda parada tenga al menos un horario (RR-33); se comprueba al COMMIT.
 /**
  * @brief Comprueba la participación mínima de la parada
  * de transporte en funciona.
@@ -323,6 +331,7 @@ CREATE CONSTRAINT TRIGGER tg_parada_transporte_con_horario
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_parada_transporte_con_horario();
 
+-- Qué hace: Al borrar o modificar en funciona: revisa que toda parada tenga al menos un horario (RR-33); se comprueba al COMMIT.
 /**
  * @brief Revalida la disponibilidad mínima de la parada
  * al retirar o modificar sus horarios.
@@ -343,6 +352,7 @@ CREATE CONSTRAINT TRIGGER tg_funciona_con_horario
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION tf_parada_transporte_con_horario();
 
+-- Qué hace: Impide que una parada tenga dos horarios que se crucen el mismo día (RR-101).
 /**
  * @brief Rechaza intervalos de funcionamiento solapados
  * para una misma parada y día de la semana.
@@ -394,6 +404,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en funciona: impide que una parada tenga dos horarios que se crucen el mismo día (RR-101).
 /**
  * @brief Comprueba la ausencia de solapamientos al registrar
  * o modificar los intervalos de funcionamiento de una parada.
@@ -416,6 +427,7 @@ CREATE TRIGGER tg_funciona_sin_cruce
     AFTER INSERT OR UPDATE OF dia_semana, hora_apertura, hora_cierre ON funciona
     FOR EACH ROW EXECUTE FUNCTION tf_funciona_sin_cruce();
 
+-- Qué hace: Impide poner o mover una parada a una vía cerrada por mantenimiento.
 /**
  * @brief Comprueba que una parada nueva o trasladada se encuentre
  * en un tramo perteneciente a una vía habilitada.
@@ -473,6 +485,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Al insertar o modificar en esta_en: impide poner o mover una parada a una vía cerrada por mantenimiento.
 /**
  * @brief Comprueba la habilitación de la vía al registrar
  * o modificar el tramo asociado a una parada.
@@ -495,6 +508,7 @@ CREATE TRIGGER tg_esta_en_via_habilitada
     AFTER INSERT OR UPDATE OF nombre_estado, nombre_municipio, nombre_via, numero_tramo ON esta_en
     FOR EACH ROW EXECUTE FUNCTION tf_esta_en_via_habilitada();
 
+-- Qué hace: Registra una parada con su equipamiento, ubicación, tramo y horarios (RR-31 a RR-33).
 /**
  * @brief Registra una parada de transporte junto con su equipamiento,
  * ubicación geográfica, tramo y horarios de funcionamiento.
@@ -654,6 +668,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Lista las paradas con filtros por territorio y vía (V16).
 /**
  * @brief Consulta las paradas de transporte registradas,
  * aplicando filtros territoriales y de infraestructura vial.
@@ -838,6 +853,7 @@ SELECT u.codigo_terminal,
 FROM usa u
 GROUP BY u.codigo_terminal;
 
+-- Qué hace: Devuelve todos los datos de una parada para editarla.
 /**
  * @brief Consulta la información administrativa completa
  * de una parada de transporte.
@@ -921,6 +937,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Edita una parada: datos, equipamiento, ubicación, tramo y horarios.
 /**
  * @brief Modifica los datos de una parada de transporte,
  * incluyendo su identidad, equipamiento, ubicación, tramo
@@ -1110,6 +1127,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Marca un hito como cercano a una parada.
 /**
  * @brief Registra la asociación de cercanía entre una parada
  * de transporte y un hito patrimonial.
@@ -1170,6 +1188,7 @@ WHEN foreign_key_violation THEN
 END;
 $$;
 
+-- Qué hace: Quita la marca de hito cercano de una parada.
 /**
  * @brief Retira la asociación de cercanía entre una parada
  * de transporte y un hito patrimonial.
@@ -1225,6 +1244,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Borra una parada si no forma parte de ninguna ruta.
 /**
  * @brief Elimina una parada de transporte cuando las restricciones
  * de integridad referencial lo permiten.

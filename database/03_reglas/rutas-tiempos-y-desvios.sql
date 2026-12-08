@@ -193,6 +193,7 @@ JOIN via vi ON vi.nombre_estado = v.estado AND vi.nombre_municipio = v.municipio
 LEFT JOIN v_tramo_primera_activa pa ON pa.te = v.estado AND pa.tm = v.municipio AND pa.tv = v.via
                                    AND pa.tn = v.tramo;
 
+-- Qué hace: Calcula por hito cuántos pasaron, cuántos abandonaron y el tiempo real entre hitos (VA-1).
 /**
  * @brief Calcula indicadores de paso, abandono y tiempo real entre hitos de
  * una ruta.
@@ -359,6 +360,7 @@ BEGIN
 END;
 $$;
 
+-- Qué hace: Propone tramos conectados como desvío cuando la ruta tiene incidencias (VA-2).
 /**
  * @brief Consulta alternativas de desvío para tramos de una ruta con
  * incidencias.
