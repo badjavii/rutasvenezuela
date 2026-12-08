@@ -332,6 +332,8 @@ SET LOCAL search_path TO rutasvzla, public, extensions;
 \ir 05_datos/evaluaciones-publicacion.sql
 \ir 05_datos/credenciales-gestion.sql
 \ir 05_datos/reportes-promociones.sql
+-- Volumen realista para la demostración (Sebastián), al final: usa todo lo anterior.
+\ir 05_datos/volumen-ampliado.sql
 \endif
 
 /**
